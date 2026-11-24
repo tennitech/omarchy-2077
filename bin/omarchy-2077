@@ -146,6 +146,13 @@ install_plugins() {
       (cd "$root/shell/kit" && tar cf - .) | tar xf - -C "$target/kit"
     fi
     if [[ $enable == enable ]]; then
+      # The shell knows a new plugin directory only after a scan, which
+      # rescanPlugins starts without waiting for it to finish.
+      omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+      for _ in {1..20}; do
+        omarchy-shell shell listPlugins 2>/dev/null | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
+        sleep 0.25
+      done
       omarchy-plugin-enable "$id" >/dev/null || log "warning: could not enable $id"
     fi
   done
