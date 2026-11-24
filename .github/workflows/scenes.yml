@@ -27,7 +27,8 @@ env:
 
 jobs:
   scenes:
-    runs-on: ubuntu-24.04
+    # Same runner as upstream's test.yml: its /dev/shm holds the 4 GB image.
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +49,7 @@ jobs:
       # Same fetch as upstream's test workflow: straight into RAM.
       - name: Fetch the VM image
         run: |
+          df -h /dev/shm | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p /dev/shm/image && cd /dev/shm/image
           curl -fsS --retry 3 -o latest.json "$SITE/stable/latest.json"
           jq -r '"Image: Omarchy \(.omarchy_version), kernel \(.kernel)"' latest.json | tee -a "$GITHUB_STEP_SUMMARY"
