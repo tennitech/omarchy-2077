@@ -15,7 +15,7 @@ Item {
   property color color: caution ? Tokens.color.gold : Tokens.color.red
   // Track thickness.
   property real thickness: Nc.line(Tokens.shape.strokeStrong * 2)
-  property bool fx: true
+  property bool fx: Nc.fxOf(root)
 
   readonly property real position: to !== from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
   readonly property color ink: enabled ? color : Tokens.color.redDark

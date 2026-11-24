@@ -260,7 +260,7 @@ not repeated in the tables:
 |---|---|---|
 | `enabled` | `true` | Item's own flag. `false` draws the disabled look and ignores input. |
 | `selected` | `false` | The control is the chosen one of its group. |
-| `fx` | `true` | Glow and scanlines. Bind to the surface's effects switch. |
+| `fx` | `Nc.fxOf()` | Glow and scanlines. Bind to the surface's effects switch. |
 | `hasCursor` | `false` | Draw the focus look without holding keyboard focus (a list's current row). |
 | `tappable` | `true` | A click or Enter/Space fires `activated()`. |
 | `showAs` | `""` | Force a look: `"hover"`, `"focus"` or `"pressed"`. For the gallery and scenes only. |
@@ -301,7 +301,7 @@ Footer hints: a row of chip and label pairs. Anchor its right edge. Not an
 | Property | Default | Meaning |
 |---|---|---|
 | `model` | `[]` | Entries `{ key, label }` or `{ icon, label }`; `enabled: false` dims one. |
-| `fx` | `true` | Label glow on hover. |
+| `fx` | `Nc.fxOf()` | Label glow on hover. |
 | `triggered(index)` | signal | A hint was clicked. |
 
 ```qml
@@ -460,7 +460,7 @@ body, right of the lip and under the title. Not an `NcControl`.
 | `accent` | `"red"` | `"red"` or `"cyan"` (tooltips and live panels). |
 | `lip` | `Nc.px(Tokens.shape.rowPitch)` | Width of the lighter band down the left edge; `0` draws none. |
 | `padding` | `Nc.px(Tokens.shape.chamfer.lg)` | Space around the body. |
-| `fx` | `true` | Glow and scanlines. |
+| `fx` | `Nc.fxOf()` | Glow and scanlines. |
 
 ```qml
 NcCard { title: strings.replace; NcLabel { text: strings.replaceBody; style: "body" } }
@@ -478,7 +478,7 @@ A thin track with a brighter fill. Not an `NcControl`.
 | `caution` | `false` | Gold fill with hazard stripes. |
 | `color` | red, or gold with `caution` | Fill colour; pass `Tokens.color.green` for a positive value. |
 | `thickness` | `Nc.line(Tokens.shape.strokeStrong * 2)` | Track height. |
-| `fx` | `true` | Glow on the fill. |
+| `fx` | `Nc.fxOf()` | Glow on the fill. |
 
 ```qml
 NcProgress { value: battery; showLabel: true; caution: battery < 0.2 }

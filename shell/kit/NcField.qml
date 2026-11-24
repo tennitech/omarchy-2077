@@ -8,7 +8,7 @@ Item {
 
   // "disabled", "pressed", "focus", "hover", "selected" or "rest".
   property string look: "rest"
-  property bool fx: true
+  property bool fx: Nc.fxOf(root)
 
   readonly property color line: look === "focus" || look === "pressed" ? Tokens.color.cyan : look === "selected" ? Tokens.color.cyanDim : look === "hover" ? Tokens.color.red : look === "disabled" ? Tokens.color.panelRed1 : Tokens.color.redDark
 

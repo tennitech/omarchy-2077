@@ -13,7 +13,7 @@ Item {
   // Width of the left lip; 0 for none.
   property real lip: Nc.px(Tokens.shape.rowPitch)
   property real padding: Nc.px(Tokens.shape.chamfer.lg)
-  property bool fx: true
+  property bool fx: Nc.fxOf(root)
 
   readonly property bool cyan: accent === "cyan"
   readonly property color line: !enabled ? Tokens.color.redDark : cyan ? Tokens.color.cyan : Tokens.color.red

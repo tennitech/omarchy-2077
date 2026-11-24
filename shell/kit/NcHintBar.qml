@@ -7,7 +7,7 @@ Row {
   id: root
 
   property var model: []
-  property bool fx: true
+  property bool fx: Nc.fxOf(root)
 
   signal triggered(int index)
 
