@@ -128,7 +128,7 @@ jobs:
             git -C "$work" push -q origin ci-evidence
             img="https://github.com/$GITHUB_REPOSITORY/blob/ci-evidence/$dir/contact-sheet.png?raw=true"
             body=$(printf '<!-- nc77-scenes -->\n### Scenes at %s\n\n%s\n\n![contact sheet](%s)\n\n[Run and full `out/` artifact](%s)\n' \
-              "${SHA::7}" "$(cat out/scenes.md 2>/dev/null | grep '^- ' || true)" "$img" "$RUN_URL")
+              "${SHA::7}" "$(sed -n 's/^- \([^:]*\):.*/- \1/p' out/scenes.md 2>/dev/null || true)" "$img" "$RUN_URL")
           else
             body=$(printf '<!-- nc77-scenes -->\n### Scenes at %s\n\nNo contact sheet: the run failed before capturing. [Run](%s)\n' "${SHA::7}" "$RUN_URL")
           fi

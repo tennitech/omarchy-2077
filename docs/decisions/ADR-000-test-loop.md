@@ -33,6 +33,8 @@ Timings (`tools/vm up`, 4 vCPUs, 6 GiB, image already cached; "ready" = SSH up, 
 4. Motion work: `tools/shots motion <scene>` gives `out/motion/<scene>.mp4` (60fps) and `out/motion/<scene>-strip.png`.
 5. `tools/vm down` at the end.
 
+On the CI runner this repository gets (private: 2 CPUs, 7 GiB, KVM) the image fetch takes 45 s and `tools/vm up` 44 s to a settled desktop. Its 3.9 GB `/dev/shm` cannot hold the 4.2 GB image (growing it fails with "Disk quota exceeded"), so `scenes.yml` fetches into `/dev/shm` like upstream when it fits and into the runner's temp disk otherwise.
+
 CI (`scenes.yml`) runs the same scenes on every PR that touches `shell/`, `theme/`, `fx/`, `apps/`, `bin/`, `tools/` or `tests/scenes/` and posts the contact sheet; it is the check, not the iteration loop. A machine without KVM still reaches the desktop in under 3 minutes with TCG, which is under the 5-minute rule, so it uses the same local loop, only slower; the CI-artifact loop (`gh run download`) is the fallback only for a machine that cannot run QEMU at all.
 
 ## Consequences and harness facts
