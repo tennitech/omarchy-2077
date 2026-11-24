@@ -71,8 +71,11 @@ for size in 32 48 96; do
   else
     for name in "${names[@]}"; do args+=("$work/$size/$name.png"); done
   fi
-  geometry="+8+8"
-  (( size == 96 )) && geometry="+24+8"
+  if (( size == 96 )); then
+    geometry="+24+8"
+  else
+    geometry="+8+8"
+  fi
   montage "${args[@]}" -tile "${columns}x" -geometry "$geometry" -background "$bg" \
     -fill "$label" -font DejaVu-Sans -pointsize 10 "$work/row-$size.png"
   rows+=("$work/row-$size.png")

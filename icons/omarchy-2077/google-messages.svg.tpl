@@ -4,5 +4,5 @@
   <g fill="none" stroke="{{ icon_main }}" stroke-width="3" stroke-linecap="square">
     <path d="M14 16H50V40H26L17 48V40H14Z"/>
   </g>
-  <path stroke="{{ icon_mark }}" stroke-width="3" d="M23 28H41"/>
+  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M23 28H41"/>
 </svg>
