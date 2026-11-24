@@ -30,6 +30,7 @@ backups=$state/backup
 # its line; <id> is a directory under shell/plugins/. "enable" turns it on at
 # install (and off again at uninstall); without it the plugin is only copied.
 plugins=(
+  "nc77.gallery enable"
 )
 
 die() { echo "omarchy-2077: $*" >&2; exit 1; }

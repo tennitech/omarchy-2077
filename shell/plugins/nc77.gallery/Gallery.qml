@@ -1,0 +1,173 @@
+// Kit gallery: every kit component on a 1920x1080 sheet, one page at a time.
+// omarchy-shell shell summon nc77.gallery '{"page":3,"fx":"off"}'
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Wayland
+import QtQuick
+import qs.Commons as Commons
+import qs.Ui
+import "kit"
+
+Item {
+  id: root
+
+  property string omarchyPath: Quickshell.env("OMARCHY_PATH")
+  property var shell: null
+  property var manifest: null
+
+  property bool opened: false
+  property int page: 0
+  property bool fx: true
+  readonly property var pages: ["type", "colour", "primitives"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml"]
+
+  function open(payloadJson) {
+    var payload = {}
+    try {
+      payload = JSON.parse(payloadJson || "{}") || {}
+    } catch (e) {
+      payload = {}
+    }
+    var n = Math.floor(Number(payload.page))
+    if (n >= 1 && n <= root.pages.length) root.page = n - 1
+    root.fx = payload.fx !== "off"
+    root.opened = true
+    Qt.callLater(function() { keys.forceActiveFocus() })
+  }
+
+  function close() {
+    root.opened = false
+  }
+
+  function dismiss() {
+    root.opened = false
+    if (root.shell && typeof root.shell.hide === "function")
+      root.shell.hide((root.manifest && root.manifest.id) || "nc77.gallery")
+  }
+
+  function turn(by) {
+    root.page = (root.page + by + root.pages.length) % root.pages.length
+  }
+
+  Commons.Translations {
+    id: strings
+
+    directory: Qt.resolvedUrl("i18n")
+  }
+
+  OverlayWindow {
+    id: panel
+
+    shown: root.opened
+    WlrLayershell.namespace: "nc77-gallery"
+
+    readonly property real margin: Nc.px(Tokens.shape.rowPitch)
+
+    NcCutRect {
+      anchors.fill: parent
+      chamfer: 0
+      outlineWidth: 0
+      fill: Tokens.color.bg
+    }
+
+    // The red wash: strongest at the top, gone by mid-height.
+    NcCutRect {
+      width: parent.width
+      height: parent.height / 2
+      chamfer: 0
+      outlineWidth: 0
+      fill: Tokens.color.bgRedTop
+      fillEnd: Tokens.color.bg
+      fillVertical: true
+    }
+
+    Item {
+      id: keys
+
+      anchors.fill: parent
+      focus: true
+      Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Escape) root.dismiss()
+        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) root.turn(1)
+        else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) root.turn(-1)
+        else if (event.key === Qt.Key_F) root.fx = !root.fx
+        else return
+        event.accepted = true
+      }
+    }
+
+    Row {
+      id: header
+
+      x: panel.margin
+      y: Nc.px(Tokens.shape.controlHeight)
+      spacing: Nc.px(Tokens.shape.controlHeight)
+
+      NcLabel {
+        text: strings.t("title")
+        style: "heading"
+        color: Tokens.color.red
+      }
+
+      Repeater {
+        model: root.pages
+
+        NcLabel {
+          required property string modelData
+          required property int index
+          readonly property bool current: index === root.page
+
+          anchors.baseline: parent.children[0].baseline
+          text: strings.t("page." + modelData)
+          style: "tab"
+          color: current ? Tokens.color.cyanHot : Tokens.color.red
+          glow: current && root.fx
+          glowColor: Tokens.color.cyan
+        }
+      }
+    }
+
+    NcLabel {
+      anchors.right: parent.right
+      anchors.rightMargin: panel.margin
+      anchors.baseline: header.baseline
+      text: strings.t(root.fx ? "fx.on" : "fx.off") + "    " + strings.t("hint")
+      style: "bodyMin"
+      color: Tokens.color.redMid
+    }
+
+    NcRule {
+      id: rule
+
+      x: panel.margin
+      y: Nc.px(Tokens.shape.barRule.y)
+      width: parent.width - panel.margin * 2
+      thickness: Nc.line(Tokens.shape.barRule.thickness)
+      glow: root.fx
+    }
+
+    Loader {
+      id: sheet
+
+      x: panel.margin
+      y: rule.y + Nc.px(Tokens.shape.rowPitch / 2)
+      width: parent.width - panel.margin * 2
+      height: parent.height - y - Nc.px(Tokens.shape.rowPitch / 2)
+      source: Qt.resolvedUrl(root.pageFiles[root.page])
+    }
+
+    Binding {
+      target: sheet.item
+      property: "strings"
+      value: strings
+      when: sheet.status === Loader.Ready
+    }
+
+    Binding {
+      target: sheet.item
+      property: "fx"
+      value: root.fx
+      when: sheet.status === Loader.Ready
+    }
+  }
+}
