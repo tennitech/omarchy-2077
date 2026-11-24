@@ -77,6 +77,7 @@ Every surface is built from these primitives (the kit, `shell/kit/`). Build them
 | `NcLabel` | Text with a style name from section 3; handles caps, tracking, glow | all text |
 | `NcMicro` | Block of generated microtext (hex pairs, serials, tiny barcode bars) seeded by a string so it is stable | decoration |
 | `NcScan` | Scanline + noise overlay (shader), clipped to its parent shape | fills |
+| `NcGlass` | Glass pane of a menu column: tint, streaked scanlines, side lines, spill (shader) | flat fill + outline |
 | `NcGlow` | Coloured blur behind an item | actives |
 | `NcSelector` | Field 450x40 with `◁ value ▷`, small pip row under the value showing position | settings |
 | `NcToggle` | Two halves 222x38 with 6px gap: `OFF | ON`; the chosen half is solid (red for OFF, cyan for ON) with dark text, the other is a ghost outline with dim text; chamfer on the outer bottom corners | settings |

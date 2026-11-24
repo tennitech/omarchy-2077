@@ -155,6 +155,29 @@ The shader source is `shaders/scan.frag`; the shipped `scan.frag.qsb` is baked
 from it with `qsb --qt6 -o shaders/scan.frag.qsb shaders/scan.frag`. Rebake
 after editing the source.
 
+## NcGlass
+
+The glass pane of a menu column (`main-menu`): a tint over whatever is behind
+it, thinner across and towards the top and bottom, with scanlines whose rows
+run in uneven streaks and block a little of the scene, a brighter line down
+each side and some light spilled outside (`Tokens.shape.glass`). The pattern
+is a hash of the pixel position, so it is the same on every run. With effects
+off it is an `NcCutRect` with `fill` and `outline` on the same bounds.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `fx` | `Nc.fxOf()` | Effects switch. |
+| `tint` | `Tokens.color.red` | The light the glass adds. |
+| `fill`, `outline` | `glassRed`, `panelRed2` | The effects-off pane. |
+| `strength` | `1` | Scales the tint. |
+| `phase` | `0` | Vertical offset of the scanlines in device px; animate it for drift. |
+
+```qml
+NcGlass { x: Nc.px(137); width: Nc.px(463); height: parent.height }
+```
+
+The shader source is `shaders/glass.frag`, baked like `scan.frag`.
+
 ## NcGlow
 
 Coloured blur of another item's silhouette. Declare it before `target`, as a
