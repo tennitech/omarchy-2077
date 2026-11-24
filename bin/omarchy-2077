@@ -4,6 +4,8 @@
 #   omarchy-2077 install [--dev]   theme, fonts, plugins and app configs into the home directory, then switch to the theme
 #   omarchy-2077 uninstall         undo every recorded change and go back to the previous theme
 #   omarchy-2077 status            what is installed, and whether it still matches the record
+#   omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]
+#                                  interface sounds: switch, level, pick or import a pack
 #
 # Writes only under ~/.config, ~/.local/share and ~/.local/state/omarchy-2077
 # (docs/ARCHITECTURE.md). Every change is recorded in
@@ -25,19 +27,22 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077
 manifest=$state/manifest.json
 backups=$state/backup
+sounds=$data/omarchy-2077/sounds
+sfx_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/sfx.json
 
 # Plugins to install, one "<id> [enable]" per line. A plugin's own task adds
 # its line; <id> is a directory under shell/plugins/. "enable" turns it on at
 # install (and off again at uninstall); without it the plugin is only copied.
 plugins=(
   "nc77.gallery enable"
+  "nc77.sfx enable"
 )
 
 die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
 # The manifest: { version, mode, source, previous_theme, entries: [ { path,
-# kind, backup } ] }. kind is theme, background, fonts, plugin or dir (a parent directory
+# kind, backup } ] }. kind is theme, background, fonts, sounds, plugin or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
 # Each change is written to the manifest before it is made, so an interrupted
 # install or uninstall can be run again without losing a backup.
@@ -158,6 +163,14 @@ install_plugins() {
   done
 }
 
+# The generated pack from sounds/default; packs the user imports sit beside it
+# and are theirs, so uninstall leaves them.
+install_sounds() {
+  claim "$sounds/default" sounds
+  mkdir "$sounds/default"
+  cp -- "$root"/sounds/default/*.wav "$root/sounds/default/pack.json" "$sounds/default/"
+}
+
 # App configs that live outside the theme directory (apps/, T15): the Starship
 # prompt and the fastfetch layout replace the user's files, which are kept and
 # put back at uninstall; the tmux snippet and the Ghostty shader go in our own
@@ -219,6 +232,7 @@ install() {
   install_theme "$mode"
   keep_background
   install_fonts
+  install_sounds
   install_plugins
   install_apps
 
@@ -271,6 +285,11 @@ uninstall() {
     rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
   fi
 
+  rm -f "$sfx_config"
+  rmdir "$(dirname "$sfx_config")" 2>/dev/null || true
+  local own=("$sounds"/*/)
+  (( ${#own[@]} == 0 )) || log "kept the imported sound packs in $sounds"
+
   rm -f "$manifest"
   rmdir "$backups" 2>/dev/null || true
   rmdir "$state" 2>/dev/null || true
@@ -293,10 +312,97 @@ status() {
   (( bad == 0 )) || return 2
 }
 
+# Settings the nc77.sfx service watches; the reload makes a running shell pick
+# them up even where the file did not exist yet.
+sfx_set() {
+  local current='{}'
+  command -v jq >/dev/null || die "jq is required"
+  [[ -f $sfx_config ]] && current=$(<"$sfx_config")
+  mkdir -p "$(dirname "$sfx_config")"
+  jq "$@" <<<"$current" >"$sfx_config.tmp" || { rm -f "$sfx_config.tmp"; die "could not update $sfx_config"; }
+  mv "$sfx_config.tmp" "$sfx_config"
+  omarchy-shell nc77.sfx reload >/dev/null 2>&1 || true
+}
+
+valid_pack_name() { [[ $1 =~ ^[A-Za-z0-9._-]+$ && $1 != "." && $1 != ".." ]]; }
+
+# Copies the user's own files into $sounds/<name>/<event>.wav, picking each
+# event's file (events from the default pack's pack.json, never from the map)
+# by the names listed for it in <dir>/import-map.json, or else in
+# sounds/import-map.example.json. Files that are not WAV are converted with
+# ffmpeg to 48 kHz 16-bit mono. Events with no file link to the default pack's.
+sfx_import() {
+  local dir=${1:-} name=${2:-imported} map event target staging found file count=0
+  [[ -n $dir && -d $dir ]] || die "usage: omarchy-2077 sfx import <dir> [name]"
+  if ! valid_pack_name "$name" || [[ $name == "default" ]]; then
+    die "pack name must be letters, digits, '.', '_' or '-', and not 'default'"
+  fi
+  command -v jq >/dev/null || die "jq is required"
+  map=$dir/import-map.json
+  [[ -f $map ]] || map=$root/sounds/import-map.example.json
+  jq -e '.events | type == "object"' "$map" >/dev/null 2>&1 || die "$map has no events object"
+  target=$sounds/$name
+  mkdir -p "$sounds"
+  staging=$(mktemp -d "$sounds/.import-XXXXXX")
+  while IFS= read -r event; do
+    found=""
+    while IFS= read -r file; do
+      [[ -z $file || $file == */* ]] && continue
+      found=$(find "$dir" -type f -iname "$file" -print -quit)
+      [[ -n $found ]] && break
+    done < <(jq -r --arg e "$event" '.events[$e] // [] | if type == "string" then [.] else . end | .[]' "$map")
+    [[ -n $found ]] || continue
+    if [[ ${found,,} == *.wav ]]; then
+      cp -- "$found" "$staging/$event.wav"
+    else
+      ffmpeg -loglevel error -nostdin -y -i "$found" -ac 1 -ar 48000 -c:a pcm_s16le "$staging/$event.wav" \
+        || { log "warning: could not convert $found"; continue; }
+    fi
+    count=$((count + 1))
+  done < <(jq -r '.events[]' "$root/sounds/default/pack.json")
+  if (( count == 0 )); then
+    rm -rf "$staging"
+    die "no file in $dir matched $map"
+  fi
+  for file in "$root"/sounds/default/*.wav; do
+    [[ -e $staging/${file##*/} ]] || ln -s "../default/${file##*/}" "$staging/${file##*/}"
+  done
+  rm -rf "$target"
+  mv "$staging" "$target"
+  # Same file names as before, so a running player would keep the old clips.
+  omarchy-shell nc77.sfx reloadPack >/dev/null 2>&1 || true
+  log "imported $count sounds into $target; events without one use the default pack"
+  log "use it with: omarchy-2077 sfx pack $name"
+}
+
+sfx() {
+  case ${1:-} in
+    on) sfx_set '.enabled = true' ;;
+    off) sfx_set '.enabled = false' ;;
+    volume)
+      if [[ ! ${2:-} =~ ^[0-9]{1,3}$ ]] || (( 10#$2 > 100 )); then
+        die "usage: omarchy-2077 sfx volume <0-100>"
+      fi
+      sfx_set --argjson v "$((10#$2))" '.volume = $v'
+      ;;
+    pack)
+      valid_pack_name "${2:-}" || die "usage: omarchy-2077 sfx pack <name>"
+      [[ -d $sounds/$2 ]] || die "no sound pack $2 in $sounds"
+      sfx_set --arg p "$2" '.pack = $p'
+      ;;
+    import) shift; sfx_import "$@" ;;
+    "")
+      if [[ -f $sfx_config ]]; then cat "$sfx_config"; else echo '{}'; fi
+      ;;
+    *) die "usage: omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]" ;;
+  esac
+}
+
 cmd=${1:-}; shift || true
 case $cmd in
   install) install "$@" ;;
   uninstall) uninstall ;;
   status) status ;;
-  *) sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  sfx) sfx "$@" ;;
+  *) sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
