@@ -88,7 +88,7 @@ QtObject {
   readonly property QtObject type: QtObject {
     readonly property QtObject micro: QtObject {
       readonly property string family: "Orbitron"
-      readonly property int px: 9
+      readonly property int px: 6
       readonly property int weight: 500
       readonly property bool caps: true
       readonly property real tracking: 0.08
@@ -102,7 +102,7 @@ QtObject {
     }
     readonly property QtObject body: QtObject {
       readonly property string family: "Rajdhani"
-      readonly property int px: 22
+      readonly property int px: 23
       readonly property int weight: 500
       readonly property bool caps: false
       readonly property int tracking: 0
@@ -130,21 +130,21 @@ QtObject {
     }
     readonly property QtObject tab: QtObject {
       readonly property string family: "Rajdhani"
-      readonly property int px: 24
+      readonly property int px: 26
       readonly property int weight: 500
       readonly property bool caps: true
       readonly property real tracking: 0.02
     }
     readonly property QtObject menu: QtObject {
       readonly property string family: "Rajdhani"
-      readonly property int px: 26
+      readonly property int px: 27
       readonly property int weight: 500
       readonly property bool caps: true
       readonly property int tracking: 0
     }
     readonly property QtObject heading: QtObject {
       readonly property string family: "Rajdhani"
-      readonly property int px: 26
+      readonly property int px: 27
       readonly property int weight: 600
       readonly property bool caps: true
       readonly property int tracking: 0
@@ -158,7 +158,7 @@ QtObject {
     }
     readonly property QtObject stat: QtObject {
       readonly property string family: "Rajdhani"
-      readonly property int px: 30
+      readonly property int px: 38
       readonly property int weight: 500
       readonly property bool caps: false
       readonly property int tracking: 0
@@ -178,9 +178,12 @@ QtObject {
       readonly property int sm: 6
       readonly property int md: 10
       readonly property int lg: 16
+      readonly property int field: 15
+      readonly property int toggle: 13
     }
     readonly property string chamferDefaultCorner: "bottom-right"
-    readonly property int controlHeight: 36
+    readonly property int controlHeight: 40
+    readonly property int toggleHeight: 38
     readonly property int rowPitch: 47
     readonly property int controlWidth: 450
     readonly property int toggleGap: 6
@@ -193,18 +196,29 @@ QtObject {
       readonly property int radius: 3
       readonly property real stroke: 1.5
     }
+    readonly property int iconSize: 26
+    readonly property QtObject bracket: QtObject {
+      readonly property int arm: 8
+      readonly property int thickness: 3
+    }
+    readonly property QtObject rule: QtObject {
+      readonly property int notch: 16
+      readonly property real fade: 0.1
+    }
     readonly property QtObject barRule: QtObject {
       readonly property int thickness: 2
       readonly property int y: 76
-      readonly property int sagitta: 6
+      readonly property int sagitta: 3
     }
     readonly property QtObject scanline: QtObject {
       readonly property int period: 3
       readonly property real alpha: 0.1
+      readonly property real grain: 0.02
     }
     readonly property QtObject glow: QtObject {
       readonly property int blur: 12
       readonly property real alpha: 0.55
+      readonly property int reach: 12
     }
   }
   readonly property QtObject motion: QtObject {
