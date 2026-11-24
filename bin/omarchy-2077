@@ -4,6 +4,7 @@
 #   omarchy-2077 install [--dev]   theme, fonts and plugins into the home directory, then switch to the theme
 #   omarchy-2077 uninstall         undo every recorded change and go back to the previous theme
 #   omarchy-2077 status            what is installed, and whether it still matches the record
+#   omarchy-2077 cursor [<name>]   show or pick the cursor theme: omarchy-2077 or omarchy-2077-square
 #
 # Writes only under ~/.config, ~/.local/share and ~/.local/state/omarchy-2077
 # (docs/ARCHITECTURE.md). Every change is recorded in
@@ -32,11 +33,15 @@ backups=$state/backup
 plugins=(
 )
 
+# Cursor themes built by cursors/build; the first is the one install selects.
+cursor_themes=(omarchy-2077 omarchy-2077-square)
+
 die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
 # The manifest: { version, mode, source, previous_theme, entries: [ { path,
-# kind, backup } ] }. kind is theme, background, fonts, plugin or dir (a parent directory
+# kind, backup } ] }, plus cursor and previous_cursor (the cursor-theme setting
+# before install). kind is theme, background, fonts, plugin, cursor or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
 # Each change is written to the manifest before it is made, so an interrupted
 # install or uninstall can be run again without losing a backup.
@@ -150,6 +155,60 @@ install_plugins() {
   done
 }
 
+# Themes go to ~/.local/share/icons. The selected one becomes the user's
+# "default" cursor theme: Omarchy's session starts with XCURSOR_THEME=default
+# and hands that name to hyprctl setcursor (default/hypr/startup-cursor.lua),
+# and XWayland, GTK and Qt read it too. default/ carries the Xcursor Inherits
+# line and a hyprcursor manifest pointing at the selected theme's shapes. The
+# GTK setting and Hyprland's live cursor are switched as well.
+install_cursors() {
+  local name target selected
+  for name in "${cursor_themes[@]}"; do
+    [[ -d $root/cursors/themes/$name ]] || die "$root/cursors/themes/$name is missing; run cursors/build"
+    target=$data/icons/$name
+    claim "$target" cursor
+    if [[ $1 == dev ]]; then
+      ln -s "$root/cursors/themes/$name" "$target"
+    else
+      mkdir "$target"
+      (cd "$root/cursors/themes/$name" && tar cf - .) | tar xf - -C "$target"
+    fi
+  done
+  edit_manifest --arg c "$(cursor_setting)" 'if has("previous_cursor") then . else .previous_cursor = $c end'
+  selected=$(jq -r '.cursor // ""' "$manifest")
+  set_cursor "${selected:-${cursor_themes[0]}}"
+}
+
+cursor_setting() { gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'" || true; }
+
+# Hyprland's own cursor, now; a new session reads the default theme above.
+live_cursor() {
+  hyprctl version >/dev/null 2>&1 || return 0
+  hyprctl setcursor "$1" "${XCURSOR_SIZE:-24}" >/dev/null 2>&1 || log "warning: hyprctl setcursor $1 failed"
+}
+
+set_cursor() {
+  local name=$1 target=$data/icons/default
+  [[ " ${cursor_themes[*]} " == *" $name "* ]] || die "no cursor theme $name (choose: ${cursor_themes[*]})"
+  claim "$target" cursor
+  mkdir "$target"
+  printf '[Icon Theme]\nName=Default\nInherits=%s\n' "$name" >"$target/index.theme"
+  sed "s/^name = .*/name = default/" "$data/icons/$name/manifest.hl" >"$target/manifest.hl"
+  ln -s "../$name/hyprcursors" "$target/hyprcursors"
+  gsettings set org.gnome.desktop.interface cursor-theme "$name" 2>/dev/null || true
+  live_cursor "$name"
+  edit_manifest --arg c "$name" '.cursor = $c'
+}
+
+cursor() {
+  [[ -f $manifest ]] || die "not installed"
+  if [[ -z ${1:-} ]]; then
+    jq -r '.cursor // "none"' "$manifest"
+  else
+    set_cursor "$1"
+  fi
+}
+
 current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
 
 install() {
@@ -175,13 +234,14 @@ install() {
   keep_background
   install_fonts
   install_plugins
+  install_cursors "$mode"
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
 }
 
 uninstall() {
-  local prev active=0 path kind backup line id enable
+  local prev active=0 path kind backup line id enable cursor_prev
   [[ -f $manifest ]] || { log "not installed"; return 0; }
   rm -f "$manifest.tmp"
 
@@ -225,6 +285,14 @@ uninstall() {
     rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
   fi
 
+  cursor_prev=$(jq -r '.previous_cursor // ""' "$manifest")
+  if [[ -n $cursor_prev ]]; then
+    gsettings set org.gnome.desktop.interface cursor-theme "$cursor_prev" 2>/dev/null || true
+  fi
+  if jq -e 'has("cursor")' "$manifest" >/dev/null; then
+    live_cursor "${XCURSOR_THEME:-default}"
+  fi
+
   rm -f "$manifest"
   rmdir "$backups" 2>/dev/null || true
   rmdir "$state" 2>/dev/null || true
@@ -243,6 +311,7 @@ status() {
     [[ $kind == dir ]] && continue
     if [[ -e $path ]]; then echo "ok       $kind  $path"; else echo "missing  $kind  $path"; bad=1; fi
   done < <(jq -r '.entries[] | [.path, .kind] | @tsv' "$manifest")
+  echo "cursor: $(jq -r '.cursor // "none"' "$manifest") (setting: $(cursor_setting))"
   if [[ $(current_theme) != "$theme" ]]; then echo "the current theme is not $theme"; bad=1; fi
   (( bad == 0 )) || return 2
 }
@@ -252,5 +321,6 @@ case $cmd in
   install) install "$@" ;;
   uninstall) uninstall ;;
   status) status ;;
-  *) sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  cursor) cursor "$@" ;;
+  *) sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
