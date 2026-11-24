@@ -52,7 +52,7 @@ jobs:
           curl -fsS --retry 3 -o /tmp/latest.json "$SITE/stable/latest.json"
           # Private-repo runners have a 4 GB /dev/shm (half of RAM): grow it to
           # hold the image; tmpfs pages can go to swap if the guest needs RAM.
-          need=$(( $(jq -r .vm.size /tmp/latest.json) / 1048576 + 512 ))
+          need=$(( $(jq -r .vm.size /tmp/latest.json) / 1048576 + 1536 ))
           (( $(df -m --output=avail /dev/shm | tail -1) >= need )) || sudo mount -o remount,size=${need}M /dev/shm
           echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem/ {print $2}') GiB RAM, /dev/shm $(df -h --output=size /dev/shm | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p /dev/shm/image && cd /dev/shm/image
@@ -64,7 +64,7 @@ jobs:
           done
           url=$(jq -r .vm.url latest.json)
           started=$SECONDS
-          aria2c --quiet -x 16 -s 16 -o base.qcow2 "$url"
+          aria2c --console-log-level=warn --summary-interval=0 --file-allocation=none -x 16 -s 16 -o base.qcow2 "$url"
           echo "Fetched $(stat -c %s base.qcow2) bytes in $(( SECONDS - started )) s" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$(jq -r .vm.sha256 latest.json)  base.qcow2" | sha256sum -c -
 
