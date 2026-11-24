@@ -1,0 +1,37 @@
+# Ghostty in the Omarchy 2077 look: paper text on the night background, a cyan
+# block cursor, glass at 92% for Hyprland's blur, solid red selection with cyan
+# text. Font, size and the 14px padding stay Omarchy's (~/.config/ghostty/config).
+# Source: theme/src/ghostty.conf.in.
+
+background = {{ color.bg }}
+foreground = {{ color.paper }}
+background-opacity = 0.92
+background-blur = true
+
+cursor-style = block
+cursor-color = {{ color.cyan }}
+cursor-text = {{ color.bg }}
+
+selection-background = {{ color.redRow }}
+selection-foreground = {{ color.cyan }}
+
+palette = 0={{ color.bg }}
+palette = 1={{ color.red }}
+palette = 2={{ color.green }}
+palette = 3={{ color.gold }}
+palette = 4={{ palette.blue }}
+palette = 5={{ color.magenta }}
+palette = 6={{ color.cyan }}
+palette = 7={{ color.paper }}
+palette = 8={{ color.cyanDim }}
+palette = 9={{ color.redHot }}
+palette = 10={{ palette.bright_green }}
+palette = 11={{ color.yellow }}
+palette = 12={{ palette.bright_blue }}
+palette = 13={{ palette.bright_magenta }}
+palette = 14={{ color.cyanHot }}
+palette = 15={{ palette.bright_foreground }}
+
+# The CRT shader at FX level subtle or full. omarchy-2077 install writes this
+# file for the current level (empty at off); without it nothing is added.
+config-file = ?"~/.local/state/omarchy-2077/ghostty-fx.conf"

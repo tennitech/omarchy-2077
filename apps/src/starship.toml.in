@@ -1,0 +1,38 @@
+# Starship prompt in the Omarchy 2077 look: two chamfered segments, the path
+# with red caps on a faint red fill and git in faint cyan, then a cyan prompt
+# character that turns red after a failed command. Installed to
+# ~/.config/starship.toml by omarchy-2077 install, which keeps the user's own
+# file and puts it back at uninstall. Source: apps/src/starship.toml.in.
+
+add_newline = true
+command_timeout = 200
+format = "${custom.path}$git_branch$git_status$status$character"
+
+# Starship has no case option, so the path segment is a custom module that
+# prints the directory in capitals, shortened to its last two parts.
+[custom.path]
+when = true
+shell = ["bash", "--noprofile", "--norc"]
+command = 'p=$PWD; [[ $p == "$HOME" || $p == "$HOME"/* ]] && p="~${p#"$HOME"}"; IFS=/ read -ra a <<<"${p#/}"; (( ${#a[@]} > 2 )) && p="…/${a[-2]}/${a[-1]}"; printf "%s" "${p^^}"; [[ -w . ]] || printf " RO"'
+style = "fg:{{ color.red }} bg:{{ color.redFaint }}"
+format = "[▌](fg:{{ color.red }} bg:{{ color.redFaint }})[ $output ]($style)[](fg:{{ color.redFaint }}) "
+
+[git_branch]
+symbol = ""
+style = "fg:{{ color.cyan }} bg:{{ color.cyanFaint }}"
+format = "[▌](fg:{{ color.cyan }} bg:{{ color.cyanFaint }})[ $symbol$branch ]($style)[](fg:{{ color.cyanFaint }}) "
+
+[git_status]
+style = "fg:{{ color.cyan }}"
+format = "([$all_status$ahead_behind]($style) )"
+
+[status]
+disabled = false
+symbol = ""
+style = "bold fg:{{ color.red }}"
+format = "[$status]($style) "
+
+[character]
+success_symbol = "[▸](bold fg:{{ color.cyan }})"
+error_symbol = "[▸](bold fg:{{ color.red }})"
+vimcmd_symbol = "[◂](bold fg:{{ color.cyan }})"
