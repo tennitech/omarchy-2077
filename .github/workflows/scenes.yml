@@ -49,9 +49,14 @@ jobs:
       # Same fetch as upstream's test workflow: straight into RAM.
       - name: Fetch the VM image
         run: |
-          df -h /dev/shm | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -fsS --retry 3 -o /tmp/latest.json "$SITE/stable/latest.json"
+          # Private-repo runners have a 4 GB /dev/shm (half of RAM): grow it to
+          # hold the image; tmpfs pages can go to swap if the guest needs RAM.
+          need=$(( $(jq -r .vm.size /tmp/latest.json) / 1048576 + 512 ))
+          (( $(df -m --output=avail /dev/shm | tail -1) >= need )) || sudo mount -o remount,size=${need}M /dev/shm
+          echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem/ {print $2}') GiB RAM, /dev/shm $(df -h --output=size /dev/shm | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p /dev/shm/image && cd /dev/shm/image
-          curl -fsS --retry 3 -o latest.json "$SITE/stable/latest.json"
+          mv /tmp/latest.json .
           jq -r '"Image: Omarchy \(.omarchy_version), kernel \(.kernel)"' latest.json | tee -a "$GITHUB_STEP_SUMMARY"
           unpacked=$(jq -r .vm.unpacked latest.json)
           for file in vmlinuz initrd cmdline; do
@@ -64,7 +69,9 @@ jobs:
           echo "$(jq -r .vm.sha256 latest.json)  base.qcow2" | sha256sum -c -
 
       - name: Boot
-        run: tools/vm up 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          MEM=$(( $(free -m | awk '/^Mem/ {print $2}') / 2 ))M SMP=$(nproc) tools/vm up 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Install the mod
         run: tools/vm sync
