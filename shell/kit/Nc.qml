@@ -11,14 +11,6 @@ QtObject {
   // Logical pixels per canvas pixel: output height over the 1080 canvas.
   readonly property real s: monitor && monitor.height > 0 ? monitor.height / dpr / Tokens.canvas.h : 1
 
-  // Values DESIGN.md section 4 gives that design/tokens.json does not hold yet.
-  // They are derived from existing tokens here, in one place, until the T04
-  // tokens: PR adds them; nothing else in the kit derives a size.
-  readonly property real bracketArm: Tokens.shape.chamfer.md + Tokens.shape.strokeStrong
-  readonly property real iconSize: Tokens.shape.keyChip.size
-  readonly property real ruleNotch: Tokens.shape.chamfer.lg
-  readonly property real grainAlpha: Tokens.fx.filmGrain.subtle
-
   // Snaps a logical length or position to whole device pixels.
   function snap(v) {
     return Math.round(v * dpr) / dpr

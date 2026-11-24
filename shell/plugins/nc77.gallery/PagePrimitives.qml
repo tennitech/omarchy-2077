@@ -15,6 +15,7 @@ Item {
   readonly property real cellHeight: Nc.snap((height - gap * 2) / 3)
   readonly property real fieldWidth: Math.min(cellWidth, Nc.px(Tokens.shape.controlWidth))
   readonly property real fieldHeight: Nc.px(Tokens.shape.controlHeight)
+  readonly property real toggleHeight: Nc.px(Tokens.shape.toggleHeight)
   readonly property real half: Nc.px((Tokens.shape.controlWidth - Tokens.shape.toggleGap) / 2)
   readonly property real pitch: Nc.px(Tokens.shape.rowPitch)
   readonly property real small: Nc.px(Tokens.shape.chamfer.sm)
@@ -46,7 +47,7 @@ Item {
       anchors.top: title.bottom
       width: parent.width
       color: Tokens.color.cyanDim
-      fade: Tokens.shape.scanline.alpha
+      fade: Nc.px(Tokens.shape.rule.fadeLength)
     }
 
     Column {
@@ -75,6 +76,7 @@ Item {
         NcCutRect {
           width: root.fieldWidth
           height: root.fieldHeight
+          chamfer: Nc.px(Tokens.shape.chamfer.field)
           fill: Tokens.color.field
           fillEnd: Tokens.color.fieldAlt
           outline: Tokens.color.redDark
@@ -88,7 +90,8 @@ Item {
 
         NcCutRect {
           width: root.half
-          height: root.fieldHeight
+          height: root.toggleHeight
+          chamfer: Nc.px(Tokens.shape.chamfer.toggle)
           bottomRight: 0
           bottomLeft: chamfer
           fill: Tokens.color.redDim
@@ -98,7 +101,8 @@ Item {
         NcCutRect {
           x: root.half + Nc.px(Tokens.shape.toggleGap)
           width: root.half
-          height: root.fieldHeight
+          height: root.toggleHeight
+          chamfer: Nc.px(Tokens.shape.chamfer.toggle)
           fill: Tokens.color.cyan
           outlineWidth: 0
         }
@@ -148,9 +152,9 @@ Item {
         NcFrame {
           width: root.fieldWidth
           height: root.pitch + root.small
-          outline: Tokens.color.redMid
+          outline: Tokens.color.panelRed2
           doubleGap: Nc.px(Tokens.shape.chamfer.md - Tokens.shape.stroke)
-          doubleWidth: Nc.line(Tokens.shape.strokeStrong)
+          doubleCount: 2
           notchLength: Nc.px(Tokens.shape.chamfer.md * 2)
           notchDepth: Nc.px(Tokens.shape.strokeStrong)
 
@@ -171,7 +175,7 @@ Item {
         NcFrame {
           width: Nc.px(Tokens.shape.controlWidth / 2 + Tokens.shape.controlHeight)
           height: root.pitch
-          outline: Tokens.color.redMid
+          outline: Tokens.color.redDark
           tabWidth: Nc.px(Tokens.shape.rowPitch + Tokens.shape.chamfer.lg)
           tabDepth: Nc.px(Tokens.shape.strokeStrong * 2)
           doubleGap: Nc.px(Tokens.shape.chamfer.sm)
@@ -222,6 +226,7 @@ Item {
           NcBrackets {
             width: root.pitch * 2
             height: root.pitch * 2
+            thickness: Nc.line(Tokens.shape.stroke)
           }
         }
 
@@ -233,11 +238,10 @@ Item {
           NcBrackets {
             width: root.pitch * 2 + root.small * 2
             height: root.pitch * 2
-            thickness: Nc.line(Tokens.shape.strokeStrong * 2)
 
             NcCutRect {
               anchors.fill: parent
-              anchors.margins: root.small
+              z: -1
               chamfer: Nc.px(Tokens.shape.chamfer.lg)
               fill: Tokens.color.panelRed1
               outline: Tokens.color.redDark
@@ -256,7 +260,7 @@ Item {
           { key: "rule.plain" },
           { key: "rule.strong", strong: true, glow: true },
           { key: "rule.sag", strong: true, glow: true, sag: Tokens.shape.barRule.sagitta },
-          { key: "rule.fade", fade: Tokens.fx.vignette.subtle, cyan: true },
+          { key: "rule.fade", fade: Tokens.shape.rule.fadeLength, cyan: true },
           { key: "rule.notch", notches: true }
         ]
 
@@ -273,7 +277,7 @@ Item {
             color: ruleCell.modelData.cyan ? Tokens.color.cyanDim : Tokens.color.red
             thickness: Nc.line(ruleCell.modelData.strong ? Tokens.shape.strokeStrong : Tokens.shape.stroke)
             sag: Nc.px(ruleCell.modelData.sag || 0)
-            fade: ruleCell.modelData.fade || 0
+            fade: Nc.px(ruleCell.modelData.fade || 0)
             notches: ruleCell.modelData.notches === true
             glow: ruleCell.modelData.glow === true && root.fx
           }
@@ -292,7 +296,7 @@ Item {
             { key: "scan.off", strength: 0 },
             { key: "scan.on", strength: 1 },
             { key: "scan.strong", strength: 3 },
-            { key: "scan.glass", strength: 8, rows: 2, glass: true }
+            { key: "scan.glass", strength: 8, glass: true }
           ]
 
           Specimen {
@@ -345,8 +349,9 @@ Item {
           NcLabel {
             text: root.t("sample.number")
             style: "stat"
-            color: Tokens.color.red
+            color: Tokens.color.cyanHot
             glow: root.fx
+            glowColor: Tokens.color.cyan
           }
         }
       }
@@ -484,7 +489,7 @@ Item {
 
               source: Qt.resolvedUrl("kit/icons/" + modelData.file + ".svg")
               color: modelData.color
-              size: Nc.px(Nc.iconSize * modelData.scale)
+              size: Nc.px(Tokens.shape.iconSize * modelData.scale)
             }
           }
         }

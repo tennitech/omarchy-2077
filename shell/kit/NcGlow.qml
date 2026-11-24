@@ -10,7 +10,8 @@ Item {
   property color color: Tokens.color.cyan
   // The FX-off path: no glow is drawn while false.
   property bool active: true
-  property real blur: Nc.px(Tokens.shape.glow.blur)
+  // Distance from the silhouette at which the light is still visible.
+  property real reach: Nc.px(Tokens.shape.glow.reach)
   property real strength: Tokens.shape.glow.alpha
 
   MultiEffect {
@@ -20,7 +21,8 @@ Item {
     autoPaddingEnabled: true
     blurEnabled: true
     blur: 1
-    blurMax: Math.max(2, Math.round(root.blur * Nc.dpr))
+    // A MultiEffect blur fades out at about half its blurMax.
+    blurMax: Math.max(2, Math.round(root.reach * 2 * Nc.dpr))
     // Flatten the silhouette to white, then tint it: the light takes the
     // glow colour whatever the target is painted with.
     contrast: -1

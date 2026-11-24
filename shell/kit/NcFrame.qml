@@ -2,6 +2,8 @@
 // parallel to one edge; on the left edge the strip between the two is the lip,
 // which can take its own fill. The raised tab and the notch come from
 // NcCutRect (tabWidth, tabDepth, notchLength, notchDepth).
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 NcCutRect {
@@ -12,6 +14,9 @@ NcCutRect {
   // "left", "right", "top" or "bottom".
   property string doubleEdge: "left"
   property real doubleWidth: outlineWidth
+  // Lines drawn at the gap, one doubleWidth apart: 2 gives the paired line
+  // of a list header.
+  property int doubleCount: 1
   // Fill of the lip: the strip between the left edge and its second line.
   property color lipFill: "transparent"
 
@@ -38,12 +43,19 @@ NcCutRect {
     outlineWidth: 0
   }
 
-  Rectangle {
-    visible: root.doubleGap > 0
-    color: root.outline
-    x: root.doubleVertical ? (root.doubleEdge === "left" ? root.doubleGap : root.width - root.doubleGap - width) : root.doubleStart
-    y: root.doubleVertical ? root.doubleStart : (root.doubleEdge === "top" ? root.doubleGap : root.height - root.doubleGap - height)
-    width: root.doubleVertical ? root.doubleWidth : root.width - root.doubleStart - root.doubleEnd
-    height: root.doubleVertical ? root.height - root.doubleStart - root.doubleEnd : root.doubleWidth
+  Repeater {
+    model: root.doubleGap > 0 ? root.doubleCount : 0
+
+    Rectangle {
+      required property int index
+      // Offset of this line from the edge.
+      readonly property real gap: root.doubleGap + index * root.doubleWidth * 2
+
+      color: root.outline
+      x: root.doubleVertical ? (root.doubleEdge === "left" ? gap : root.width - gap - width) : root.doubleStart
+      y: root.doubleVertical ? root.doubleStart : (root.doubleEdge === "top" ? gap : root.height - gap - height)
+      width: root.doubleVertical ? root.doubleWidth : root.width - root.doubleStart - root.doubleEnd
+      height: root.doubleVertical ? root.height - root.doubleStart - root.doubleEnd : root.doubleWidth
+    }
   }
 }

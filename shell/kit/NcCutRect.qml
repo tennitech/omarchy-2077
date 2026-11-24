@@ -76,6 +76,8 @@ Item {
 
   Shape {
     anchors.fill: parent
+    // Above the children: a lip fill or scanlines never cover the outline.
+    z: 1
     visible: root.outlineWidth > 0 && root.outline.a > 0
     preferredRendererType: Shape.CurveRenderer
 

@@ -63,21 +63,27 @@ Item {
 
     readonly property real margin: Nc.px(Tokens.shape.rowPitch)
 
+    // The ground: a red wash from the top down to washEnd, then on to bgDeep.
     NcCutRect {
-      anchors.fill: parent
-      chamfer: 0
-      outlineWidth: 0
-      fill: Tokens.color.bg
-    }
+      id: wash
 
-    // The red wash: strongest at the top, gone by mid-height.
-    NcCutRect {
       width: parent.width
-      height: parent.height / 2
+      height: Nc.px(Tokens.shape.washEnd)
       chamfer: 0
       outlineWidth: 0
       fill: Tokens.color.bgRedTop
       fillEnd: Tokens.color.bg
+      fillVertical: true
+    }
+
+    NcCutRect {
+      anchors.top: wash.bottom
+      width: parent.width
+      height: parent.height - wash.height
+      chamfer: 0
+      outlineWidth: 0
+      fill: Tokens.color.bg
+      fillEnd: Tokens.color.bgDeep
       fillVertical: true
     }
 
@@ -143,6 +149,7 @@ Item {
       y: Nc.px(Tokens.shape.barRule.y)
       width: parent.width - panel.margin * 2
       thickness: Nc.line(Tokens.shape.barRule.thickness)
+      sag: Nc.px(Tokens.shape.barRule.sagitta)
       glow: root.fx
     }
 

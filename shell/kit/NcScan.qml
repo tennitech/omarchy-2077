@@ -42,7 +42,7 @@ Item {
     readonly property vector2d pixelSize: Qt.vector2d(width * Nc.dpr, height * Nc.dpr)
     readonly property real period: Math.max(2, Math.round(Tokens.shape.scanline.period * Nc.s * Nc.dpr))
     readonly property real lineAlpha: Tokens.shape.scanline.alpha * root.strength
-    readonly property real noiseAlpha: Nc.grainAlpha * root.grain
+    readonly property real noiseAlpha: Tokens.shape.scanline.grainAlpha * root.grain
     readonly property real phase: root.phase
     readonly property real darkRows: Math.max(1, Math.min(period - 1, Math.round(root.rows * Nc.s * Nc.dpr)))
     readonly property color lineColor: root.lineColor

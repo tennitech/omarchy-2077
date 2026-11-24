@@ -12,7 +12,7 @@ Column {
   property int chars: 28
   // Number of bars in the block above the text; 0 draws none.
   property int bars: 0
-  property color color: Tokens.color.redMid
+  property color color: Tokens.color.redDark
   // Changing it redraws the block with other digits (idle motion).
   property int salt: 0
 
@@ -23,11 +23,12 @@ Column {
     return { bars: blocks, rows: rows }
   }
 
-  spacing: Nc.line(Tokens.shape.strokeStrong)
+  // Lines sit at Tokens.shape.microPitch whatever the glyph height.
+  readonly property real pitch: Nc.px(Tokens.shape.microPitch)
 
   Row {
     visible: root.bars > 0
-    height: Nc.px(Tokens.type.micro.px)
+    height: root.pitch
 
     Repeater {
       model: root.content.bars
@@ -53,12 +54,22 @@ Column {
   Repeater {
     model: root.content.rows
 
-    NcLabel {
+    Item {
+      id: row
+
       required property string modelData
 
-      text: modelData
-      style: "micro"
-      color: root.color
+      width: label.width
+      height: root.pitch
+
+      NcLabel {
+        id: label
+
+        anchors.verticalCenter: parent.verticalCenter
+        text: row.modelData
+        style: "micro"
+        color: root.color
+      }
     }
   }
 }

@@ -7,7 +7,7 @@ Item {
 
   property url source
   property color color: Tokens.color.red
-  property real size: Nc.px(Nc.iconSize)
+  property real size: Nc.px(Tokens.shape.iconSize)
 
   implicitWidth: size
   implicitHeight: size

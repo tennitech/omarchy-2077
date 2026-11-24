@@ -40,7 +40,6 @@ Scale and pixel snapping, derived from the focused monitor.
 | `px(n)` | Canvas px to logical px, snapped to device pixels. |
 | `line(n)` | Canvas line width to logical px, at least one device pixel. |
 | `snap(v)` | Snaps a logical length to device pixels. |
-| `bracketArm`, `iconSize`, `ruleNotch`, `grainAlpha` | Canvas values derived from existing tokens until the T04 `tokens:` PR adds them. |
 
 ```qml
 width: Nc.px(Tokens.shape.controlWidth)
@@ -79,6 +78,7 @@ second line parallel to one edge. It has every `NcCutRect` property, plus:
 | `doubleGap` | `0` | Distance of the second line from the edge; `0` draws none. |
 | `doubleEdge` | `"left"` | `"left"`, `"right"`, `"top"` or `"bottom"`. |
 | `doubleWidth` | `outlineWidth` | Width of the second line. |
+| `doubleCount` | `1` | Lines drawn at the gap, one `doubleWidth` apart. |
 | `lipFill` | transparent | Fill of the strip between the left edge and its second line. |
 
 ```qml
@@ -92,8 +92,8 @@ Four L-shaped corner marks around the item's bounds.
 | Property | Default | Meaning |
 |---|---|---|
 | `color` | `Tokens.color.red` | Colour of the marks. |
-| `arm` | `Nc.px(Nc.bracketArm)` | Length of each arm. |
-| `thickness` | `Nc.line(Tokens.shape.stroke)` | Line width. |
+| `arm` | `Nc.px(Tokens.shape.bracket.arm)` | Length of each arm. |
+| `thickness` | `Nc.line(Tokens.shape.bracket.thickness)` | Line width. |
 
 ```qml
 NcBrackets { anchors.fill: tile; color: Tokens.color.cyan }
@@ -108,9 +108,9 @@ Horizontal rule. Its height is the thickness plus the sag.
 | `color` | `Tokens.color.red` | Line colour. |
 | `thickness` | `Nc.line(Tokens.shape.stroke)` | Line width. |
 | `sag` | `0` | Sagitta of the bow: positive sags at the centre, negative rises. |
-| `fade` | `0` | Share of the length (0 to 0.5) that fades out at each end. |
+| `fade` | `0` | Length at each end over which the line fades in from nothing; `Nc.px(Tokens.shape.rule.fadeLength)` for a section rule. |
 | `notches` | `false` | Short thicker blocks under both ends. |
-| `notchLength` | `Nc.px(Nc.ruleNotch)` | Length of each notch. |
+| `notchLength` | `Nc.px(Tokens.shape.rule.notch)` | Length of each notch. |
 | `glow` | `false` | Glow behind the line. |
 
 ```qml
@@ -152,7 +152,7 @@ sibling with the same bounds, so the light sits behind it.
 | `target` | `null` | The item to glow. |
 | `color` | `Tokens.color.cyan` | Glow colour. |
 | `active` | `true` | Draws nothing while `false`. |
-| `blur` | `Nc.px(Tokens.shape.glow.blur)` | Blur radius. |
+| `reach` | `Nc.px(Tokens.shape.glow.reach)` | Distance from the silhouette at which the light is still visible. |
 | `strength` | `Tokens.shape.glow.alpha` | Glow alpha. |
 
 ```qml
@@ -191,7 +191,7 @@ the same on every run. Never use it for real information.
 | `lines` | `3` | Lines of pseudo-text. |
 | `chars` | `28` | Characters per line. |
 | `bars` | `0` | Bars in the block above the text; `0` draws none. |
-| `color` | `Tokens.color.redMid` | Colour. |
+| `color` | `Tokens.color.redDark` | Colour. |
 | `salt` | `0` | Change it to redraw with other digits (idle motion). |
 
 ```qml
@@ -207,7 +207,7 @@ An SVG drawn in one token colour, whatever colours the file uses. Icons live in
 |---|---|---|
 | `source` | none | URL of the SVG. |
 | `color` | `Tokens.color.red` | Tint. |
-| `size` | `Nc.px(Nc.iconSize)` | Width and height. |
+| `size` | `Nc.px(Tokens.shape.iconSize)` | Width and height. |
 
 ```qml
 NcIcon { source: Qt.resolvedUrl("kit/icons/arrow.svg"); color: Tokens.color.cyan }

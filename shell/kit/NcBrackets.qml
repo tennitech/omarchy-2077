@@ -6,8 +6,8 @@ Item {
   id: root
 
   property color color: Tokens.color.red
-  property real arm: Nc.px(Nc.bracketArm)
-  property real thickness: Nc.line(Tokens.shape.stroke)
+  property real arm: Nc.px(Tokens.shape.bracket.arm)
+  property real thickness: Nc.line(Tokens.shape.bracket.thickness)
 
   Repeater {
     model: 4

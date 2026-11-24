@@ -12,11 +12,13 @@ Item {
   property real thickness: Nc.line(Tokens.shape.stroke)
   // Sagitta of the bow: positive sags at the centre, negative rises.
   property real sag: 0
-  // Share of the length, 0 to 0.5, that fades out at each end.
+  // Length at each end over which the line fades in from nothing; 0 is no
+  // fade. Tokens.shape.rule.fadeLength is the section-rule value.
   property real fade: 0
+  readonly property real fadeShare: width > 0 ? Math.min(0.5, fade / width) : 0
   // Short thicker blocks under both ends.
   property bool notches: false
-  property real notchLength: Nc.px(Nc.ruleNotch)
+  property real notchLength: Nc.px(Tokens.shape.rule.notch)
   property bool glow: false
 
   readonly property var bandPoints: Cut.band(width, thickness, sag, Nc.px(Tokens.shape.chamfer.sm))
@@ -49,8 +51,8 @@ Item {
           x2: root.width
           y2: 0
           GradientStop { position: 0; color: root.fade > 0 ? root.clear : root.color }
-          GradientStop { position: Math.min(0.5, root.fade); color: root.color }
-          GradientStop { position: 1 - Math.min(0.5, root.fade); color: root.color }
+          GradientStop { position: root.fadeShare; color: root.color }
+          GradientStop { position: 1 - root.fadeShare; color: root.color }
           GradientStop { position: 1; color: root.fade > 0 ? root.clear : root.color }
         }
         startX: root.bandPoints[0].x
