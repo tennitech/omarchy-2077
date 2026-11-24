@@ -15,7 +15,8 @@ title-plain.png and the intro-video layers are made. `--t` is the intro time,
 0 (empty) to 1 (settled still, the default): bars slide in along the plane,
 dot columns type down, the wordmark cuts in last.
 
-Colours come from design/tokens.json; nothing is copied from the reference image.
+Colours come from design/tokens.json. The lettering's outline (lettering.json) is
+traced from the reference's lettering; no pixels of the reference are used.
 """
 import argparse, json, math, os, random, sys
 

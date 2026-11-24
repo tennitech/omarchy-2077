@@ -23,7 +23,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 |---|---|---|---|---|---|
 | T00 | Upstream audit and decisions | P0 | 1 | Normal | done |
 | T01 | Test harness and CI | P0 | 1 | Normal | done |
-| T02 | Fonts, wordmarks, title art | P0 | 1 | Normal | in review |
+| T02 | Fonts, wordmarks, title art | P0 | 1 | Normal | done |
 | T03 | Tokens generator, theme base, installer skeleton | P0 | 1 | Fusion | todo |
 | T04 | UI kit and gallery | P0 | 1 | Normal (Ultra only for a retry after a failed Gate A) | todo |
 | — | **Gate A: kit review** | | | human | pending |
