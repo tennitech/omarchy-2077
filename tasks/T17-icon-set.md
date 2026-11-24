@@ -1,6 +1,6 @@
 # T17 Icon set
 
-**Priority** P1 · **Wave** 3 · **Depends on** T03 · **Owns** `icons/night-city/`, `shell/kit/icons/`
+**Priority** P1 · **Wave** 3 · **Depends on** T03 · **Owns** `icons/omarchy-2077/`, `shell/kit/icons/`
 
 ## Outcome
 App icons and UI glyphs in one consistent line style that takes the theme's colours (SURFACES.md S25).
@@ -15,6 +15,6 @@ Upstream `docs/theming.md` "App icons" (file naming by desktop-entry `Icon=`, `.
 - Write the first 8 icons, get them reviewed in a contact sheet, then do the rest in the same hand. A script `tools/icon-sheet` renders the whole set on `bg` at 32, 48 and 96px.
 
 ## Done when
-- [ ] `omarchy icons set night-city` works; launcher and dock show our icons; an app without an icon in the set falls back to its own.
+- [ ] `omarchy icons set omarchy-2077` works; launcher and dock show our icons; an app without an icon in the set falls back to its own.
 - [ ] Contact sheet: consistent stroke weight and optical size across the set at 32px; all templates render under a second light theme without unreadable results (roles, not hard-coded colours).
 - [ ] No embedded raster, no fonts in SVGs, each file under 4 KB.
