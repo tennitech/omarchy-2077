@@ -106,7 +106,7 @@ QtObject {
     readonly property int px: 24
     readonly property int weight: 500
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.035
   }
 
   component TypeBodyTokens: QtObject {
@@ -114,7 +114,7 @@ QtObject {
     readonly property int px: 24
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.055
   }
 
   component TypeBodyMinTokens: QtObject {
@@ -138,7 +138,7 @@ QtObject {
     readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.04
   }
 
   component TypeLabelTokens: QtObject {
@@ -146,7 +146,7 @@ QtObject {
     readonly property int px: 23
     readonly property int weight: 700
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.045
   }
 
   component TypeHubTabTokens: QtObject {
@@ -154,7 +154,7 @@ QtObject {
     readonly property int px: 20
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.05
   }
 
   component TypeTabTokens: QtObject {
@@ -162,7 +162,7 @@ QtObject {
     readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.055
   }
 
   component TypeMenuTokens: QtObject {
@@ -170,7 +170,7 @@ QtObject {
     readonly property int px: 28
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.06
   }
 
   component TypeHeadingTokens: QtObject {
@@ -178,7 +178,7 @@ QtObject {
     readonly property int px: 27
     readonly property int weight: 600
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.035
   }
 
   component TypeSectionTokens: QtObject {
@@ -186,7 +186,7 @@ QtObject {
     readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.02
   }
 
   component TypeStatTokens: QtObject {
