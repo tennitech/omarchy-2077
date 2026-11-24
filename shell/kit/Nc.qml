@@ -11,7 +11,6 @@ QtObject {
   // Logical pixels per canvas pixel: output height over the 1080 canvas.
   readonly property real s: monitor && monitor.height > 0 ? monitor.height / dpr / Tokens.canvas.h : 1
 
-  // Snaps a logical length or position to whole device pixels.
   // Halfway between two token colours, for a fill that sits between them.
   function mix(a, b) {
     return Qt.rgba((a.r + b.r) / 2, (a.g + b.g) / 2, (a.b + b.b) / 2, (a.a + b.a) / 2)
@@ -20,7 +19,7 @@ QtObject {
   // The effects switch a kit item inherits: the `fx` of its nearest ancestor
   // that has one (a control, a page); on when none does.
   function fxOf(item) {
-    for (var p = item ? item.parent : null; p; p = p.parent) {
+    for (let p = item ? item.parent : null; p; p = p.parent) {
       if (p.fx !== undefined) return p.fx
     }
     return true
@@ -31,6 +30,7 @@ QtObject {
     return c.a > 0 && Math.max(c.r, c.g, c.b) >= Tokens.shape.bloom.floor
   }
 
+  // Snaps a logical length or position to whole device pixels.
   function snap(v) {
     return Math.round(v * dpr) / dpr
   }
