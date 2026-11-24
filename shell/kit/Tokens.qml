@@ -160,7 +160,7 @@ QtObject {
   component TypeLabelTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 23
-    readonly property int weight: 700
+    readonly property int weight: 600
     readonly property bool caps: true
     readonly property real tracking: -0.048
   }
@@ -286,18 +286,19 @@ QtObject {
   }
 
   component ShapeGlassTokens: QtObject {
-    readonly property real alpha: 0.29
+    readonly property real alpha: 0.27
     readonly property real across: 0.45
     readonly property real riseFrom: 0.25
     readonly property real riseTo: 0.4
-    readonly property real fadeFrom: 0.8
-    readonly property real fadeTo: 0.3
+    readonly property real fadeFrom: 0.72
+    readonly property real fadeTo: 0.05
     readonly property real lineAlpha: 0.3
     readonly property real shade: 0.3
     readonly property real streak: 0.3
     readonly property int streakLength: 140
     readonly property int edge: 2
-    readonly property real edgeAlpha: 0.3
+    readonly property real edgeAlpha: 0.28
+    readonly property real edgeAcross: 0.75
     readonly property int spill: 16
     readonly property real spillAlpha: 0.08
   }
