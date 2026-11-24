@@ -68,6 +68,9 @@ scale-with-font = true
 # (upstream's default is one less). The family is the system monospace alias
 # and stays a Nerd Font: the stock glyphs need it.
 base-size = {{ font.size.bodyMin.px }}
+# Upstream derives these two steps from the base and lands below the minimum.
+body-small = {{ font.size.bodyMin.px }}
+caption = {{ font.size.bodyMin.px }}
 
 [popups]
 # Bar flyouts, dropdowns, the OSD and popup cards.

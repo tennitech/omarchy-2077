@@ -19,7 +19,7 @@
 
 ## Done when
 - [ ] Fresh VM: `./install.sh` then scenes pass capture; `./uninstall.sh` returns `omarchy theme current`, `~/.config/omarchy` and fonts to their prior state (diff of a before/after file listing is empty apart from our state dir).
-- [ ] `tools/px.py` samples in `desktop-windows`: focused border = `cyan`, unfocused = `redDark`, terminal background = `bg`, terminal text = `paper`.
+- [ ] `tools/px.py` samples in `desktop-windows`: focused border = `cyan`, terminal background = `bg`, terminal text = `paper`; in `border-unfocused` (the file manager made opaque for the capture, since stock draws inactive windows at 0.96 opacity, border included): unfocused border = `redDark`.
 - [ ] No rounded corner anywhere in the seven scenes at 200% zoom.
 - [ ] `omarchy agent look theme` clean; `tools/check` passes.
 
