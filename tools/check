@@ -300,7 +300,12 @@ def check_glsl():
         return
     for f in shaders:
         stage = {".frag": "frag", ".vert": "vert"}.get(os.path.splitext(f)[1], "frag")
-        r = subprocess.run([exe, "-V", "-S", stage, "-o", os.devnull, f], cwd=ROOT, capture_output=True, text=True)
+        # GLSL ES (Hyprland screen shaders) is checked as written; Vulkan GLSL (Qt
+        # ShaderEffect sources for qsb) is compiled to SPIR-V.
+        with open(os.path.join(ROOT, f), encoding="utf-8", errors="replace") as fh:
+            es = re.match(r"\s*#version\s+\d+\s+es\b", fh.read())
+        cmd = [exe, "-S", stage, f] if es else [exe, "-V", "-S", stage, "-o", os.devnull, f]
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         if r.returncode:
             fail("glsl", f"{f}: {(r.stdout + r.stderr).strip()}")
 
