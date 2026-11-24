@@ -171,11 +171,12 @@ install_apps() {
   ghostty_fx
 }
 
-# Ghostty loads $state/ghostty-fx.conf from the theme's ghostty.conf: the CRT
+# Ghostty loads ~/.local/state/omarchy-2077/ghostty-fx.conf from the theme's
+# ghostty.conf (a fixed path: Ghostty does not expand $XDG_STATE_HOME): the CRT
 # shader at FX level subtle or full, nothing at off. The level is the one in
 # ~/.config/omarchy-2077/fx.json (ADR-006), else the default in the tokens.
 ghostty_fx() {
-  local level target=$state/ghostty-fx.conf
+  local level target=$HOME/.local/state/omarchy-2077/ghostty-fx.conf
   level=$(jq -r '.level // empty' "$HOME/.config/omarchy-2077/fx.json" 2>/dev/null || true)
   [[ -n $level ]] || level=$(jq -r '.fx.default' "$root/design/tokens.json")
   claim "$target" app
