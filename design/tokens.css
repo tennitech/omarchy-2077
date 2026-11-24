@@ -2,6 +2,7 @@
 :root {
   --nc-color-red: #FF6159;
   --nc-color-red-dim: #932D2A;
+  --nc-color-red-menu: #F35647;
   --nc-color-red-row: #7E2626;
   --nc-color-red-dark: #431618;
   --nc-color-cyan: #5EF6FF;
@@ -121,9 +122,9 @@
   --nc-type-tab-on-weight: 500;
   --nc-type-tab-on-tracking: -0.042em;
   --nc-type-menu-family: "Rajdhani";
-  --nc-type-menu-px: 28px;
+  --nc-type-menu-px: 27px;
   --nc-type-menu-weight: 500;
-  --nc-type-menu-tracking: -0.057em;
+  --nc-type-menu-tracking: -0.037em;
   --nc-type-heading-family: "Rajdhani";
   --nc-type-heading-px: 27px;
   --nc-type-heading-weight: 600;

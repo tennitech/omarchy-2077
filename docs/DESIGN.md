@@ -22,6 +22,7 @@ Roles, not swatches. Use the token named in the middle column.
 |---|---|---|
 | Resting text, outlines, rules | `red` | |
 | Hovered resting text | `redHot` | brightens, never changes hue |
+| Resting menu item text on the glass column | `redMenu` | deeper than `red`; sampled from `main-menu` |
 | Disabled or far-background text, inactive outline | `redDark`, `redMid` | |
 | Solid red control fill (OFF half, selected hub row) | `redDim`, `redRow` | text on it is `red` brightened to `#FF8A80` or dark `bg` for small caps |
 | Selected/focused/active, key chips, values | `cyan` | |
@@ -46,7 +47,7 @@ Rules:
 
 | Style | Size / weight | Case | Colour at rest | Reference |
 |---|---|---|---|---|
-| Menu item | 26 / 500 | CAPS | red; selected cyan | `main-menu`, `pause` |
+| Menu item | 27 / 500 | CAPS | redMenu; selected cyan | `main-menu`, `pause` |
 | Settings tab | 24 / 500 | CAPS | red; active cyanHot + glow | `graphics`, `sound` |
 | Hub tab | 18 / 500 | CAPS | red; active cyanHot + icon | `inventory`, `journal` |
 | Panel heading | 26 / 600 | CAPS | red | `inventory` (WEAPONS) |

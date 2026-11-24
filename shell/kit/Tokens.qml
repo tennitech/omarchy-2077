@@ -12,6 +12,7 @@ QtObject {
   component ColorTokens: QtObject {
     readonly property color red: "#FF6159"
     readonly property color redDim: "#932D2A"
+    readonly property color redMenu: "#F35647"
     readonly property color redRow: "#7E2626"
     readonly property color redDark: "#431618"
     readonly property color cyan: "#5EF6FF"
@@ -207,10 +208,10 @@ QtObject {
 
   component TypeMenuTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 28
+    readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property real tracking: -0.057
+    readonly property real tracking: -0.037
   }
 
   component TypeHeadingTokens: QtObject {
