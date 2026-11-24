@@ -122,7 +122,7 @@ QtObject {
     readonly property int px: 24
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property real tracking: -0.055
+    readonly property real tracking: -0.0605
   }
 
   component TypeMessageTokens: QtObject {
