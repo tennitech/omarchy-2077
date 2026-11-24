@@ -4,11 +4,12 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-  readonly property QtObject canvas: QtObject {
+  component CanvasTokens: QtObject {
     readonly property int w: 1920
     readonly property int h: 1080
   }
-  readonly property QtObject color: QtObject {
+
+  component ColorTokens: QtObject {
     readonly property color red: "#FF6159"
     readonly property color redDim: "#932D2A"
     readonly property color redRow: "#7E2626"
@@ -43,7 +44,8 @@ QtObject {
     readonly property color panelRed1: "#31181E"
     readonly property color panelRed2: "#542226"
   }
-  readonly property QtObject palette: QtObject {
+
+  component PaletteTokens: QtObject {
     readonly property string mode: "dark"
     readonly property color accent: "#5EF6FF"
     readonly property color selection: "#431618"
@@ -71,194 +73,286 @@ QtObject {
     readonly property color brightBlue: "#7FB4FF"
     readonly property color brightMagenta: "#FF6AC1"
   }
-  readonly property QtObject font: QtObject {
-    readonly property QtObject family: QtObject {
-      readonly property string ui: "Rajdhani"
-      readonly property string display: "Rajdhani"
-      readonly property string mono: "JetBrainsMono Nerd Font"
-      readonly property string deco: "Orbitron"
-      readonly property string diegetic: "Chakra Petch"
-    }
-    readonly property QtObject weights: QtObject {
-      readonly property var ui: [400, 500, 600, 700]
-      readonly property var deco: [400, 500, 700]
-      readonly property var display: [700]
-    }
+
+  component FontFamilyTokens: QtObject {
+    readonly property string ui: "Rajdhani"
+    readonly property string display: "Rajdhani"
+    readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string deco: "Orbitron"
+    readonly property string diegetic: "Chakra Petch"
   }
-  readonly property QtObject type: QtObject {
-    readonly property QtObject micro: QtObject {
-      readonly property string family: "Orbitron"
-      readonly property int px: 9
-      readonly property int weight: 500
-      readonly property bool caps: true
-      readonly property real tracking: 0.08
-    }
-    readonly property QtObject hint: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 20
-      readonly property int weight: 500
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
-    readonly property QtObject body: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 22
-      readonly property int weight: 500
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
-    readonly property QtObject bodyMin: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 13
-      readonly property int weight: 500
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
-    readonly property QtObject bodySm: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 18
-      readonly property int weight: 500
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
-    readonly property QtObject control: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 20
-      readonly property int weight: 600
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
-    readonly property QtObject tab: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 24
-      readonly property int weight: 500
-      readonly property bool caps: true
-      readonly property real tracking: 0.02
-    }
-    readonly property QtObject menu: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 26
-      readonly property int weight: 500
-      readonly property bool caps: true
-      readonly property int tracking: 0
-    }
-    readonly property QtObject heading: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 26
-      readonly property int weight: 600
-      readonly property bool caps: true
-      readonly property int tracking: 0
-    }
-    readonly property QtObject section: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 22
-      readonly property int weight: 600
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
-    readonly property QtObject stat: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 30
-      readonly property int weight: 500
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
-    readonly property QtObject title: QtObject {
-      readonly property string family: "Rajdhani"
-      readonly property int px: 44
-      readonly property int weight: 600
-      readonly property bool caps: false
-      readonly property int tracking: 0
-    }
+
+  component FontWeightsTokens: QtObject {
+    readonly property var ui: [400, 500, 600, 700]
+    readonly property var deco: [400, 500, 700]
+    readonly property var display: [700]
   }
-  readonly property QtObject shape: QtObject {
+
+  component FontTokens: QtObject {
+    readonly property FontFamilyTokens family: FontFamilyTokens {}
+    readonly property FontWeightsTokens weights: FontWeightsTokens {}
+  }
+
+  component TypeMicroTokens: QtObject {
+    readonly property string family: "Orbitron"
+    readonly property int px: 6
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.08
+  }
+
+  component TypeHintTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 20
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeBodyTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 23
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeBodyMinTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 13
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeBodySmTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 18
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeControlTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 20
+    readonly property int weight: 600
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeTabTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 26
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+  }
+
+  component TypeMenuTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 28
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property int tracking: 0
+  }
+
+  component TypeHeadingTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 27
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property int tracking: 0
+  }
+
+  component TypeSectionTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 22
+    readonly property int weight: 600
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeStatTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 38
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeTitleTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 44
+    readonly property int weight: 600
+    readonly property bool caps: false
+    readonly property int tracking: 0
+  }
+
+  component TypeTokens: QtObject {
+    readonly property TypeMicroTokens micro: TypeMicroTokens {}
+    readonly property TypeHintTokens hint: TypeHintTokens {}
+    readonly property TypeBodyTokens body: TypeBodyTokens {}
+    readonly property TypeBodyMinTokens bodyMin: TypeBodyMinTokens {}
+    readonly property TypeBodySmTokens bodySm: TypeBodySmTokens {}
+    readonly property TypeControlTokens control: TypeControlTokens {}
+    readonly property TypeTabTokens tab: TypeTabTokens {}
+    readonly property TypeMenuTokens menu: TypeMenuTokens {}
+    readonly property TypeHeadingTokens heading: TypeHeadingTokens {}
+    readonly property TypeSectionTokens section: TypeSectionTokens {}
+    readonly property TypeStatTokens stat: TypeStatTokens {}
+    readonly property TypeTitleTokens title: TypeTitleTokens {}
+  }
+
+  component ShapeChamferTokens: QtObject {
+    readonly property int sm: 6
+    readonly property int md: 10
+    readonly property int lg: 16
+    readonly property int field: 15
+    readonly property int toggle: 13
+  }
+
+  component ShapeKeyChipTokens: QtObject {
+    readonly property int size: 26
+    readonly property int radius: 3
+    readonly property real stroke: 1.5
+  }
+
+  component ShapeBracketTokens: QtObject {
+    readonly property int arm: 8
+    readonly property int thickness: 3
+  }
+
+  component ShapeRuleTokens: QtObject {
+    readonly property int notch: 16
+    readonly property int fadeLength: 120
+  }
+
+  component ShapeBarRuleTokens: QtObject {
+    readonly property int thickness: 2
+    readonly property int y: 76
+    readonly property int sagitta: 3
+  }
+
+  component ShapeScanlineTokens: QtObject {
+    readonly property int period: 3
+    readonly property real alpha: 0.1
+    readonly property real grainAlpha: 0.02
+  }
+
+  component ShapeGlowTokens: QtObject {
+    readonly property int blur: 12
+    readonly property real alpha: 0.55
+    readonly property int reach: 12
+  }
+
+  component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
-    readonly property QtObject chamfer: QtObject {
-      readonly property int sm: 6
-      readonly property int md: 10
-      readonly property int lg: 16
-    }
+    readonly property ShapeChamferTokens chamfer: ShapeChamferTokens {}
     readonly property string chamferDefaultCorner: "bottom-right"
-    readonly property int controlHeight: 36
+    readonly property int controlHeight: 40
+    readonly property int toggleHeight: 38
     readonly property int rowPitch: 47
     readonly property int controlWidth: 450
     readonly property int toggleGap: 6
     readonly property int labelColumnX: 505
     readonly property int controlColumnX: 935
     readonly property int sectionBandHeight: 40
+    readonly property int washEnd: 400
     readonly property int selectedEdgeBar: 6
-    readonly property QtObject keyChip: QtObject {
-      readonly property int size: 26
-      readonly property int radius: 3
-      readonly property real stroke: 1.5
-    }
-    readonly property QtObject barRule: QtObject {
-      readonly property int thickness: 2
-      readonly property int y: 76
-      readonly property int sagitta: 6
-    }
-    readonly property QtObject scanline: QtObject {
-      readonly property int period: 3
-      readonly property real alpha: 0.1
-    }
-    readonly property QtObject glow: QtObject {
-      readonly property int blur: 12
-      readonly property real alpha: 0.55
-    }
+    readonly property ShapeKeyChipTokens keyChip: ShapeKeyChipTokens {}
+    readonly property int iconSize: 26
+    readonly property int microPitch: 8
+    readonly property ShapeBracketTokens bracket: ShapeBracketTokens {}
+    readonly property ShapeRuleTokens rule: ShapeRuleTokens {}
+    readonly property ShapeBarRuleTokens barRule: ShapeBarRuleTokens {}
+    readonly property ShapeScanlineTokens scanline: ShapeScanlineTokens {}
+    readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
   }
-  readonly property QtObject motion: QtObject {
+
+  component MotionGlitchInTokens: QtObject {
+    readonly property int ms: 220
+    readonly property int steps: 4
+    readonly property int maxOffsetPx: 14
+    readonly property int rgbSplitPx: 3
+  }
+
+  component MotionTypeOnTokens: QtObject {
+    readonly property int msPerChar: 12
+    readonly property int maxMs: 400
+  }
+
+  component MotionHoverBlinkTokens: QtObject {
+    readonly property int ms: 60
+    readonly property int count: 2
+  }
+
+  component MotionTokens: QtObject {
     readonly property int fast: 90
     readonly property int base: 160
     readonly property int slow: 280
     readonly property var ease: [0.23, 1, 0.32, 1]
-    readonly property QtObject glitchIn: QtObject {
-      readonly property int ms: 220
-      readonly property int steps: 4
-      readonly property int maxOffsetPx: 14
-      readonly property int rgbSplitPx: 3
-    }
-    readonly property QtObject typeOn: QtObject {
-      readonly property int msPerChar: 12
-      readonly property int maxMs: 400
-    }
-    readonly property QtObject hoverBlink: QtObject {
-      readonly property int ms: 60
-      readonly property int count: 2
-    }
+    readonly property MotionGlitchInTokens glitchIn: MotionGlitchInTokens {}
+    readonly property MotionTypeOnTokens typeOn: MotionTypeOnTokens {}
+    readonly property MotionHoverBlinkTokens hoverBlink: MotionHoverBlinkTokens {}
   }
-  readonly property QtObject fx: QtObject {
+
+  component FxChromaticAberrationTokens: QtObject {
+    readonly property real subtle: 0.0012
+    readonly property real full: 0.003
+  }
+
+  component FxScanlinesTokens: QtObject {
+    readonly property real subtle: 0.05
+    readonly property real full: 0.12
+  }
+
+  component FxFilmGrainTokens: QtObject {
+    readonly property real subtle: 0.02
+    readonly property real full: 0.05
+  }
+
+  component FxVignetteTokens: QtObject {
+    readonly property real subtle: 0.18
+    readonly property real full: 0.32
+  }
+
+  component FxCurvatureTokens: QtObject {
+    readonly property real subtle: 0.0
+    readonly property real full: 0.035
+  }
+
+  component FxTokens: QtObject {
     readonly property var levels: ["off", "subtle", "full"]
     readonly property string initial: "subtle"
-    readonly property QtObject chromaticAberration: QtObject {
-      readonly property real subtle: 0.0012
-      readonly property real full: 0.003
-    }
-    readonly property QtObject scanlines: QtObject {
-      readonly property real subtle: 0.05
-      readonly property real full: 0.12
-    }
-    readonly property QtObject filmGrain: QtObject {
-      readonly property real subtle: 0.02
-      readonly property real full: 0.05
-    }
-    readonly property QtObject vignette: QtObject {
-      readonly property real subtle: 0.18
-      readonly property real full: 0.32
-    }
-    readonly property QtObject curvature: QtObject {
-      readonly property real subtle: 0.0
-      readonly property real full: 0.035
-    }
+    readonly property FxChromaticAberrationTokens chromaticAberration: FxChromaticAberrationTokens {}
+    readonly property FxScanlinesTokens scanlines: FxScanlinesTokens {}
+    readonly property FxFilmGrainTokens filmGrain: FxFilmGrainTokens {}
+    readonly property FxVignetteTokens vignette: FxVignetteTokens {}
+    readonly property FxCurvatureTokens curvature: FxCurvatureTokens {}
   }
-  readonly property QtObject sound: QtObject {
+
+  component SoundMaxDurationMsTokens: QtObject {
+    readonly property int hover: 60
+    readonly property int select: 180
+    readonly property int initial: 400
+    readonly property int boot: 4000
+  }
+
+  component SoundTokens: QtObject {
     readonly property var events: ["hover", "select", "back", "open", "close", "tab", "toggle-on", "toggle-off", "slider-tick", "notify", "notify-urgent", "error", "confirm", "boot", "unlock", "screenshot"]
-    readonly property QtObject maxDurationMs: QtObject {
-      readonly property int hover: 60
-      readonly property int select: 180
-      readonly property int initial: 400
-      readonly property int boot: 4000
-    }
+    readonly property SoundMaxDurationMsTokens maxDurationMs: SoundMaxDurationMsTokens {}
     readonly property real defaultVolume: 0.35
   }
+
+  readonly property CanvasTokens canvas: CanvasTokens {}
+  readonly property ColorTokens color: ColorTokens {}
+  readonly property PaletteTokens palette: PaletteTokens {}
+  readonly property FontTokens font: FontTokens {}
+  readonly property TypeTokens type: TypeTokens {}
+  readonly property ShapeTokens shape: ShapeTokens {}
+  readonly property MotionTokens motion: MotionTokens {}
+  readonly property FxTokens fx: FxTokens {}
+  readonly property SoundTokens sound: SoundTokens {}
 }
