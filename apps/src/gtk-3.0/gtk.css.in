@@ -64,6 +64,25 @@ selection, *:selected, label:selected, .view:selected, iconview:selected {
   color: {{ color.cyan }};
 }
 
+/* GTK 3 Adwaita paints views, sidebars and action bars itself. */
+.view, iconview, treeview.view, textview text, scrolledwindow viewport, placessidebar,
+placessidebar list, .sidebar, stacksidebar, actionbar, actionbar > revealer > box,
+filechooser, filechooser .dialog-action-box, filechooser #pathbarbox, .dialog-action-area {
+  background-color: {{ color.bg }};
+  color: {{ color.red }};
+  border-color: {{ color.redDim }};
+}
+placessidebar, placessidebar list, .sidebar {
+  background-color: {{ color.bgDeep }};
+}
+treeview.view:selected, treeview.view:selected:focus, iconview:selected, placessidebar row:selected {
+  background-color: {{ color.redRow }};
+  color: {{ color.cyan }};
+}
+treeview.view:hover {
+  background-color: {{ color.redFaint }};
+}
+
 /* Header bars: flat ground, a red rule under them, capped titles. */
 headerbar, .titlebar, .top-bar, .bottom-bar, toolbarview > .top-bar headerbar {
   background: {{ color.bg }};

@@ -143,6 +143,7 @@ button {
   outline-color: {{ color.cyan }};
 }
 button:hover, button:focus:focus-visible {
+  background-color: {{ color.cyan }};
   border-image-source: url("omarchy-2077/button-hover.svg");
   color: {{ color.bg }};
 }

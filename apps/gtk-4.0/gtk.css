@@ -144,6 +144,7 @@ button {
   outline-color: #5EF6FF;
 }
 button:hover, button:focus:focus-visible {
+  background-color: #5EF6FF;
   border-image-source: url("omarchy-2077/button-hover.svg");
   color: #0E0E17;
 }
