@@ -17,7 +17,8 @@ NcControl {
   readonly property color ink: !enabled ? Tokens.color.cyanFaint : pressed ? Tokens.color.cyanHot : hovered || marked ? Tokens.color.cyan : Tokens.color.cyanSoft
 
   implicitWidth: Nc.snap(lip + pad * 3 + content.implicitWidth + (chip.visible ? chip.width + pad * 2 : 0))
-  implicitHeight: Nc.px(Tokens.shape.rowPitch - Tokens.shape.strokeStrong * 2)
+  // 45 tall in the reference, 49 with the raised tab (graphics 1491,466).
+  implicitHeight: Nc.px(Tokens.shape.rowPitch + Tokens.shape.strokeStrong)
 
   NcGlow {
     anchors.fill: plate
