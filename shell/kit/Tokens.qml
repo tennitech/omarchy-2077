@@ -111,8 +111,8 @@ QtObject {
 
   component TypeBodyTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 23
-    readonly property int weight: 500
+    readonly property int px: 24
+    readonly property int weight: 600
     readonly property bool caps: false
     readonly property int tracking: 0
   }
@@ -144,7 +144,7 @@ QtObject {
   component TypeLabelTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 23
-    readonly property int weight: 600
+    readonly property int weight: 700
     readonly property bool caps: true
     readonly property int tracking: 0
   }
