@@ -46,7 +46,8 @@ edit_manifest() {
 }
 new_manifest() {
   jq -n --arg mode "$1" --arg source "$root" --arg prev "$2" \
-    '{version: 1, mode: $mode, source: $source, previous_theme: $prev, entries: []}' >"$manifest"
+    '{version: 1, mode: $mode, source: $source, previous_theme: $prev, entries: []}' >"$manifest.tmp"
+  mv "$manifest.tmp" "$manifest"
 }
 recorded() { jq -e --arg p "$1" 'any(.entries[]; .path == $p)' "$manifest" >/dev/null; }
 backup_of() { jq -r --arg p "$1" 'first(.entries[] | select(.path == $p) | .backup) // ""' "$manifest"; }
@@ -180,14 +181,15 @@ install() {
 }
 
 uninstall() {
-  local prev path kind backup line id enable
+  local prev active=0 path kind backup line id enable
   [[ -f $manifest ]] || { log "not installed"; return 0; }
   rm -f "$manifest.tmp"
 
   # A theme of the same name that was active before install is restored below
   # and applied after that.
   prev=$(jq -r '.previous_theme // ""' "$manifest")
-  if [[ $(current_theme) == "$theme" && $prev != "$theme" ]]; then
+  [[ $(current_theme) == "$theme" ]] && active=1
+  if (( active )) && [[ $prev != "$theme" ]]; then
     if [[ -n $prev ]] && command -v omarchy-theme-set >/dev/null; then
       omarchy-theme-set "$prev" || die "could not switch back to the theme '$prev'; nothing was removed"
     else
@@ -215,7 +217,7 @@ uninstall() {
     [[ $kind == fonts ]] && { fc-cache -f "$data/fonts" >/dev/null 2>&1 || true; }
   done < <(jq -r '.entries | reverse | .[] | [.path, .kind, (.backup // "")] | @tsv' "$manifest")
 
-  if [[ $prev == "$theme" && -e $config/themes/$theme ]] && command -v omarchy-theme-set >/dev/null; then
+  if (( active )) && [[ $prev == "$theme" && -e $config/themes/$theme ]] && command -v omarchy-theme-set >/dev/null; then
     omarchy-theme-set "$theme" || log "warning: could not reapply the restored theme; run: omarchy theme set $theme"
   else
     # Omarchy remembers a background per theme; ours is gone.
