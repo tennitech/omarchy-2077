@@ -64,14 +64,16 @@ for size in 32 48 96; do
   for name in "${names[@]}"; do
     rsvg-convert -w "$size" -h "$size" "$work/svg/$name.svg" -o "$work/$size/$name.png"
   done
-  columns=$(( 1800 / (size + 16) ))
+  columns=$(( size == 96 ? 12 : 1800 / (size + 16) ))
   args=()
   if (( size == 96 )); then
     for name in "${names[@]}"; do args+=(-label "$name" "$work/$size/$name.png"); done
   else
     for name in "${names[@]}"; do args+=("$work/$size/$name.png"); done
   fi
-  montage "${args[@]}" -tile "${columns}x" -geometry "+8+8" -background "$bg" \
+  geometry="+8+8"
+  (( size == 96 )) && geometry="+24+8"
+  montage "${args[@]}" -tile "${columns}x" -geometry "$geometry" -background "$bg" \
     -fill "$label" -font DejaVu-Sans -pointsize 10 "$work/row-$size.png"
   rows+=("$work/row-$size.png")
 done
