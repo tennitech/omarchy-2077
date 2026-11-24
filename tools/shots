@@ -142,7 +142,8 @@ gallery() {
     "$root/tools/vm" shot "$out/gallery/page-$i.png"
     [[ -n $ref ]] || continue
     # Crops are reference coordinates: a capture at another resolution is
-    # compared through a copy brought to the reference's size.
+    # compared through a copy scaled to the reference's height (the kit
+    # scales by height) and cut or padded on the right to its width.
     python3 - "$refs/$ref.png" "$out/gallery/page-$i.png" "$out/gallery/fit/page-$i.png" \
       "$out/sxs/gallery-$name-blend.png" "$crop" <<'PY'
 import sys
@@ -151,7 +152,9 @@ ref, ours, fit, out, crop = sys.argv[1:]
 x, y, w, h = (int(v) for v in crop.split(","))
 a, b = (Image.open(p).convert("RGB") for p in (ref, ours))
 if b.size != a.size:
-    b = b.resize(a.size, Image.LANCZOS)
+    scaled = b.resize((round(b.width * a.height / b.height), a.height), Image.LANCZOS)
+    b = Image.new("RGB", a.size)
+    b.paste(scaled, (0, 0))
 b.save(fit)
 Image.blend(a, b, 0.5).crop((x, y, x + w, y + h)).save(out)
 PY
