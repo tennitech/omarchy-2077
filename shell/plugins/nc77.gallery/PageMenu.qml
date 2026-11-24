@@ -14,7 +14,7 @@ Sheet {
   readonly property var ref: ({
     glass: { x: 137, w: 463 },
     items: { x: 178, y: [438, 493, 549, 604, 660] },
-    version: { x: 151, rule: 888, w: 375, text: 916, code: 884 },
+    version: { x: 151, rule: 888, w: 439, text: 916, code: 884 },
     micro: [{ x: 150, y: 997, chars: [38, 12] }, { x: 150, y: 1028, chars: [20, 12, 11, 3] }],
     hints: { right: 1828, y: 1001 }  // nc77-lint: allow reference position
   })

@@ -16,8 +16,8 @@ Sheet {
     rule: { x: 40, y: 47, w: 1835, sag: 38 },
     card: { x: 620, y: 299, w: 679, h: 122, lip: 46 },
     icon: { x: 707, y: 324, w: 108, h: 65 },
-    text: { x: 870, baseline: 333, w: 424 },
-    buttons: [{ x: 983, key: "F", label: "sample.confirm" }, { x: 1151, key: "ESC", label: "sample.cancel" }],
+    text: { x: 870, baseline: 331, w: 424 },
+    buttons: [{ x: 983, key: "ENTER", label: "sample.confirm" }, { x: 1151, key: "ESC", label: "sample.cancel" }],
     button: { y: 445, w: 163 },
     hints: { right: 1837, y: 1005 }  // nc77-lint: allow reference position
   })
