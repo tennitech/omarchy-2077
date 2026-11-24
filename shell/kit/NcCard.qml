@@ -21,14 +21,6 @@ Item {
   implicitWidth: Nc.px(Tokens.shape.controlWidth)
   implicitHeight: Nc.snap(body.y + body.childrenRect.height + padding)
 
-  NcGlow {
-    anchors.fill: plate
-    target: plate
-    color: root.line
-    active: root.fx && root.enabled
-    strength: Tokens.shape.glow.alpha / 2
-  }
-
   NcFrame {
     id: plate
 

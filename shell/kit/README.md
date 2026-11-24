@@ -461,7 +461,7 @@ body, right of the lip and under the title. Not an `NcControl`.
 | `accent` | `"red"` | `"red"` or `"cyan"` (tooltips and live panels). |
 | `lip` | `Nc.px(Tokens.shape.rowPitch)` | Width of the lighter band down the left edge; `0` draws none. |
 | `padding` | `Nc.px(Tokens.shape.chamfer.lg)` | Space around the body. |
-| `fx` | `Nc.fxOf()` | Glow and scanlines. |
+| `fx` | `Nc.fxOf()` | Outline bloom, title glow and scanlines. |
 
 ```qml
 NcCard { title: strings.replace; NcLabel { text: strings.replaceBody; style: "body" } }
