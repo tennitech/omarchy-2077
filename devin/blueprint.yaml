@@ -1,0 +1,61 @@
+# Devin environment blueprint for tennitech/omarchy-2077.
+# Builds on the blueprint already set in Devin's settings (same packages, same
+# cached image layout) and adds tools/bootstrap.sh and the guest recorder.
+# Apply it under Settings > Environment > tennitech/omarchy-2077 (docs/DEVIN-RUNBOOK.md).
+# https://docs.devin.ai/onboard-devin/environment-yaml
+
+initialize: |
+  sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq || true
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+    qemu-system-x86 qemu-utils openssh-client curl jq rsync \
+    shellcheck glslang-tools imagemagick ffmpeg \
+    qt6-declarative-dev-tools qt6-declarative-dev qml6-module-qtquick \
+    qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+    qml6-module-qtquick-shapes qml6-module-qtqml-workerscript
+  # /usr/bin/qmllint is a Qt5 qtchooser stub; point at the Qt6 one.
+  sudo ln -sf /usr/lib/qt6/bin/qmllint /usr/local/bin/qmllint
+
+maintenance:
+  - name: bootstrap
+    run: tools/bootstrap.sh
+  - name: prefetch Omarchy VM image
+    run: |
+      set -euo pipefail
+      cache="$HOME/.cache/omarchy-2077"; mkdir -p "$cache"
+      meta=$(curl -fsSL https://nightly.omarchy.org/stable/latest.json)
+      url=$(jq -r .vm.url <<<"$meta"); sha=$(jq -r .vm.sha256 <<<"$meta"); base=$(jq -r .vm.unpacked <<<"$meta")
+      dir="$cache/$sha"; mkdir -p "$dir"
+      if ! [ -s "$dir/omarchy.qcow2" ]; then
+        curl -fsSL --retry 5 -C - -o "$dir/omarchy.qcow2.part" "$url"
+        echo "$sha  $dir/omarchy.qcow2.part" | sha256sum -c --quiet
+        mv "$dir/omarchy.qcow2.part" "$dir/omarchy.qcow2"
+      fi
+      for f in vmlinuz initrd cmdline vm-boot SHA256SUMS; do curl -fsSL --retry 5 -o "$dir/$f" "$base$f"; done
+      (cd "$dir" && sha256sum -c --quiet SHA256SUMS) && chmod +x "$dir/vm-boot"
+      printf '%s\n' "$meta" > "$dir/latest.json"
+      ln -sfn "$sha" "$cache/stable-latest"
+      find "$cache" -mindepth 1 -maxdepth 1 -type d ! -name "$sha" ! -name tools -exec rm -rf {} +
+  - name: prefetch guest recorder
+    run: |
+      set -euo pipefail
+      d="$HOME/.cache/omarchy-2077/tools"; pkg=wf-recorder-0.6.0-2-x86_64.pkg.tar.zst; mkdir -p "$d"
+      if ! [ -x "$d/usr/bin/wf-recorder" ]; then
+        curl -fsSL --retry 5 -o "$d/$pkg" "https://archive.archlinux.org/packages/w/wf-recorder/$pkg"
+        echo "b20d3f19f9f0fddbabceab0ccac747160d9ff1c28ae7adf6f8e00e16d300079e  $d/$pkg" | sha256sum -c --quiet
+        tar --zstd -xf "$d/$pkg" -C "$d" usr/bin/wf-recorder
+      fi
+
+knowledge:
+  - name: test-vm
+    contents: |
+      Loop (ADR-000): tools/vm up (~18 s to a settled desktop at 1920x1080), then tools/vm sync && tools/shots scenes <name>; tools/vm down at the end.
+      tools/vm sh '<cmd>' runs in the desktop session; tools/vm shot out.png; tools/vm rec start|stop out.mp4 (60fps); tools/vm key meta_l-spc (QMP).
+      Cached image: ~/.cache/omarchy-2077/stable-latest/ (keyed by sha256). Guest user omarchy has no passwordless sudo.
+  - name: lint
+    contents: |
+      tools/check
+  - name: test
+    contents: |
+      tools/shots scenes [name...]   # out/sxs/<name>.png side-by-sides, out/contact-sheet.png
+      tools/shots motion <scene>     # out/motion/<scene>.mp4 + -strip.png
+      python3 tools/px.py at <png> x,y

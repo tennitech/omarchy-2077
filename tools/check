@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""L0 static checks (docs/TESTING.md). Exit status is the number of failing checks.
+
+usage: tools/check [--list]
+
+  parse      every *.json, *.jsonc and *.toml parses
+  manifest   shell/plugins/*/manifest.json follows the plugin manifest schema
+  qmllint    our QML (shell/, generated files excluded), zero warnings
+  shellcheck every bash script, warnings and errors
+  tokens     no literal colour, pixel size, duration or font name in QML, CSS,
+             TOML or GLSL outside generated files (AGENTS.md rule 3)
+  forbidden  strings from tests/forbidden.txt in shipped files (rule 7)
+  glsl       every *.frag, *.vert, *.glsl compiles with glslangValidator
+
+A file is generated when one of its first five lines contains "@generated".
+A single line may opt out of the token lint with a trailing "nc77-lint: allow <reason>".
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    import tomli as tomllib
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKIP_DIRS = {".git", "out", "node_modules", "__pycache__", ".cache"}
+# Not shipped, and allowed to name the game (AGENTS.md rule 7): references,
+# design source and planning documents, agent and CI instructions. Files
+# generated from design/ into shipped paths are scanned.
+FORBIDDEN_EXEMPT = ("reference/", "docs/", "tasks/", "design/", ".agents/", ".github/", "devin/",
+                    "README.md", "AGENTS.md", "tests/forbidden.txt")
+PLUGIN_KINDS = {"bar", "bar-widget", "menu", "overlay", "panel", "service"}
+ENTRY_FOR_KIND = {"bar": "bar", "bar-widget": "barWidget", "menu": "menu", "overlay": "overlay",
+                  "panel": "panel", "service": "service"}
+
+failures = []
+
+
+def files(*exts, under=""):
+    base = os.path.join(ROOT, under)
+    if not os.path.isdir(base):
+        return
+    for d, dirs, names in os.walk(base):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        for n in sorted(names):
+            if not exts or n.endswith(exts):
+                yield os.path.relpath(os.path.join(d, n), ROOT)
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as f:
+        return f.read()
+
+
+def generated(text):
+    return "@generated" in "\n".join(text.splitlines()[:5])
+
+
+def fail(check, msg):
+    failures.append((check, msg))
+
+
+def strip_jsonc(text):
+    out, i, n, in_str = [], 0, len(text), False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\":
+                out.append(text[i + 1:i + 2]); i += 1
+            elif c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True; out.append(c)
+        elif text.startswith("//", i):
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        else:
+            out.append(c)
+        i += 1
+    return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+
+
+def check_parse():
+    for f in files(".json"):
+        try:
+            json.loads(read(f))
+        except ValueError as e:
+            fail("parse", f"{f}: {e}")
+    for f in files(".jsonc"):
+        try:
+            json.loads(strip_jsonc(read(f)))
+        except ValueError as e:
+            fail("parse", f"{f}: {e}")
+    for f in files(".toml"):
+        try:
+            tomllib.loads(read(f))
+        except tomllib.TOMLDecodeError as e:
+            fail("parse", f"{f}: {e}")
+
+
+def check_manifest():
+    plugins = os.path.join(ROOT, "shell", "plugins")
+    if not os.path.isdir(plugins):
+        return
+    for name in sorted(os.listdir(plugins)):
+        d = os.path.join("shell", "plugins", name)
+        if not os.path.isdir(os.path.join(ROOT, d)):
+            continue
+        mf = os.path.join(d, "manifest.json")
+        if not os.path.isfile(os.path.join(ROOT, mf)):
+            fail("manifest", f"{d}: no manifest.json")
+            continue
+        try:
+            m = json.loads(read(mf))
+        except ValueError:
+            continue  # reported by parse
+        for key, typ in (("schemaVersion", int), ("id", str), ("name", str), ("version", str),
+                         ("description", str), ("kinds", list), ("entryPoints", dict)):
+            if not isinstance(m.get(key), typ):
+                fail("manifest", f"{mf}: '{key}' missing or not {typ.__name__}")
+        if m.get("schemaVersion") != 1:
+            fail("manifest", f"{mf}: schemaVersion must be 1")
+        if m.get("id") != name:
+            fail("manifest", f"{mf}: id '{m.get('id')}' does not match directory '{name}'")
+        if isinstance(m.get("id"), str) and not m["id"].startswith("nc77."):
+            fail("manifest", f"{mf}: id must start with 'nc77.'")
+        for kind in m.get("kinds") or []:
+            if kind not in PLUGIN_KINDS:
+                fail("manifest", f"{mf}: unknown kind '{kind}'")
+                continue
+            entry = (m.get("entryPoints") or {}).get(ENTRY_FOR_KIND[kind])
+            if not entry:
+                fail("manifest", f"{mf}: kind '{kind}' has no entryPoints.{ENTRY_FOR_KIND[kind]}")
+            elif not os.path.isfile(os.path.join(ROOT, d, entry)):
+                fail("manifest", f"{mf}: entry point {entry} does not exist")
+        for root_, dirs, names in os.walk(os.path.join(ROOT, d)):
+            for n in dirs + names:
+                if os.path.islink(os.path.join(root_, n)):
+                    fail("manifest", f"{os.path.relpath(os.path.join(root_, n), ROOT)}: symlink in a plugin (ADR-001)")
+
+
+def tool(name):
+    path = shutil.which(name)
+    if not path:
+        fail(name, f"{name} is not installed (run tools/bootstrap.sh)")
+    return path
+
+
+def check_qmllint():
+    qml = [f for f in files(".qml") if not f.startswith(("reference/", "tests/fixtures/")) and not generated(read(f))]
+    if not qml:
+        return
+    exe = tool("qmllint")
+    if not exe:
+        return
+    # Quickshell and Omarchy's Commons are not importable on the host, so
+    # unresolved imports and types from them are not ours to fix here.
+    args = [exe, "--import", "disable", "--unresolved-type", "disable", "--max-warnings", "0"]
+    for d in ("shell", "shell/kit"):
+        if os.path.isdir(os.path.join(ROOT, d)):
+            args += ["-I", os.path.join(ROOT, d)]
+    r = subprocess.run(args + qml, cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        fail("qmllint", (r.stdout + r.stderr).strip())
+
+
+def is_bash(rel):
+    if rel.endswith(".sh"):
+        return True
+    if "." in os.path.basename(rel) and not rel.endswith(".bash"):
+        return False
+    try:
+        with open(os.path.join(ROOT, rel), "rb") as f:
+            first = f.readline()
+    except OSError:
+        return False
+    return first.startswith(b"#!") and b"bash" in first
+
+
+def check_shellcheck():
+    scripts = [f for f in files() if not f.startswith("reference/") and is_bash(f)]
+    if not scripts:
+        return
+    exe = tool("shellcheck")
+    if not exe:
+        return
+    r = subprocess.run([exe, "-S", "warning", "-x", "-P", "SCRIPTDIR"] + scripts, cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        fail("shellcheck", r.stdout.strip())
+
+
+HEX = re.compile(r"(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b")
+RGB_CALL = re.compile(r"\b(?:Qt\.)?(?:rgba?|hsla?|hsva?)\s*\(\s*[\d.]")
+QML_SIZE = re.compile(r"\b(?:width|height|implicitWidth|implicitHeight|radius|spacing|padding|leftPadding|rightPadding|topPadding|bottomPadding|margins|leftMargin|rightMargin|topMargin|bottomMargin|pixelSize|pointSize|border\.width|x|y)\s*:\s*-?(?:[2-9]|\d{2,})(?:\.\d+)?\s*(?:$|[;}])", re.M)
+QML_DURATION = re.compile(r"\b(?:duration|interval|pauseDuration)\s*:\s*\d+")
+QML_FONT = re.compile(r"\bfont(?:\.family)?\s*:\s*\"")
+CSS_SIZE = re.compile(r"(?<![\w.-])-?(?:[2-9]|\d{2,})(?:\.\d+)?px\b")
+CSS_DURATION = re.compile(r"(?<![\w.-])\d+(?:\.\d+)?m?s\b")
+CSS_FONT = re.compile(r"\bfont(?:-family)?\s*:")
+TOML_FONT = re.compile(r"^\s*font(?:[_-]?family)?\s*=", re.M)
+GLSL_SKIP = ("version", "extension", "define")
+
+
+def lint_line(rel, ext, line):
+    hits = []
+    code = line.split("//", 1)[0] if ext in (".qml", ".glsl", ".frag", ".vert") else line
+    if ext == ".toml":
+        code = re.sub(r"(?<!['\"])#[^0-9a-fA-F].*$", "", code)
+    if HEX.search(code):
+        hits.append("hex colour")
+    if RGB_CALL.search(code):
+        hits.append("literal colour")
+    if ext == ".qml":
+        if QML_SIZE.search(code):
+            hits.append("pixel size")
+        if QML_DURATION.search(code):
+            hits.append("duration")
+        if QML_FONT.search(code):
+            hits.append("font name")
+    elif ext == ".css":
+        if CSS_SIZE.search(code):
+            hits.append("pixel size")
+        if CSS_DURATION.search(code) and re.search(r"\b(?:transition|animation)", code):
+            hits.append("duration")
+        if CSS_FONT.search(code):
+            hits.append("font name")
+    elif ext == ".toml":
+        if TOML_FONT.search(code):
+            hits.append("font name")
+    return hits
+
+
+def check_tokens():
+    exts = (".qml", ".css", ".toml", ".glsl", ".frag", ".vert")
+    for f in files(*exts):
+        if f.startswith(("reference/", "design/", "tests/fixtures/")):
+            continue
+        text = read(f)
+        if generated(text):
+            continue
+        ext = os.path.splitext(f)[1]
+        for i, line in enumerate(text.splitlines(), 1):
+            if "nc77-lint: allow" in line:
+                continue
+            if ext in (".glsl", ".frag", ".vert") and line.lstrip().startswith("#") and line.lstrip()[1:].startswith(GLSL_SKIP):
+                continue
+            for h in lint_line(f, ext, line):
+                fail("tokens", f"{f}:{i}: {h}: {line.strip()[:120]}")
+
+
+def forbidden_patterns():
+    pats = []
+    for raw in read("tests/forbidden.txt").splitlines():
+        term = raw.strip()
+        if not term or term.startswith("#"):
+            continue
+        words = [re.escape(w) for w in re.split(r"[\s_-]+", term)]
+        pats.append((term, re.compile(r"(?<![a-z0-9])" + r"[\s_-]?".join(words) + r"(?![a-z0-9])", re.I)))
+    return pats
+
+
+def check_forbidden():
+    pats = forbidden_patterns()
+    for f in files():
+        if f.startswith(FORBIDDEN_EXEMPT):
+            continue
+        hay = [("path", f)]
+        try:
+            with open(os.path.join(ROOT, f), "rb") as fh:
+                data = fh.read()
+            if b"\0" not in data[:8192]:
+                hay.append(("text", data.decode("utf-8", "replace")))
+        except OSError:
+            pass
+        for kind, text in hay:
+            for term, rx in pats:
+                m = rx.search(text)
+                if m:
+                    line = text.count("\n", 0, m.start()) + 1
+                    fail("forbidden", f"{f}:{line if kind == 'text' else 'name'}: '{term}'")
+
+
+def check_glsl():
+    shaders = [f for f in files(".frag", ".vert", ".glsl") if not f.startswith("reference/")]
+    if not shaders:
+        return
+    exe = tool("glslangValidator")
+    if not exe:
+        return
+    for f in shaders:
+        stage = {".frag": "frag", ".vert": "vert"}.get(os.path.splitext(f)[1], "frag")
+        r = subprocess.run([exe, "-V", "-S", stage, "-o", os.devnull, f], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode:
+            fail("glsl", f"{f}: {(r.stdout + r.stderr).strip()}")
+
+
+CHECKS = [("parse", check_parse), ("manifest", check_manifest), ("qmllint", check_qmllint),
+          ("shellcheck", check_shellcheck), ("tokens", check_tokens), ("forbidden", check_forbidden),
+          ("glsl", check_glsl)]
+
+
+def main():
+    if sys.argv[1:] == ["--list"]:
+        print("\n".join(n for n, _ in CHECKS))
+        return 0
+    if sys.argv[1:]:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    bad = set()
+    for name, fn in CHECKS:
+        before = len(failures)
+        fn()
+        new = failures[before:]
+        print(f"{'FAIL' if new else 'ok  '} {name}" + (f" ({len(new)})" if new else ""))
+        for _, msg in new:
+            print("     " + msg.replace("\n", "\n     "))
+        if new:
+            bad.add(name)
+    return len(bad)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
