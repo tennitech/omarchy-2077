@@ -55,7 +55,7 @@ Sheet {
         anchors.leftMargin: Nc.px(Tokens.shape.chamfer.sm)
         anchors.baseline: numeral.baseline
         text: root.t("hub.stat." + stat.index)
-        style: "tab"
+        style: "heading"
         color: stat.index === 0 ? Tokens.color.cyanSoft : Tokens.color.green
       }
 
@@ -82,6 +82,7 @@ Sheet {
     ]
     currentIndex: 2
     labelStyle: "hubTab"
+    currentStyle: "hubTabOn"
     pitch: Nc.px(root.ref.tabs.pitch)
     fx: root.fx
   }

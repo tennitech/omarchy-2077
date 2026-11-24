@@ -69,7 +69,7 @@ NcControl {
       anchors.verticalCenter: parent.verticalCenter
       anchors.verticalCenterOffset: Nc.px(Tokens.shape.strokeStrong)
       text: root.text
-      style: root.dialog ? "label" : "tab"
+      style: root.dialog ? "label" : "menu"
       color: root.ink
     }
   }

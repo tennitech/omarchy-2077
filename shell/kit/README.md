@@ -376,6 +376,7 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 | `currentIndex` | `0` | The active tab. |
 | `prevKey`, `nextKey` | `"1"`, `"3"` | Glyphs of the end chips. |
 | `labelStyle` | `"tab"` | Type style of the labels; `"hubTab"` for the hub bar. |
+| `currentStyle` | `""` | Type style of the current tab's label; `"hubTabOn"` for the hub bar. Empty uses `labelStyle`. |
 | `pitch` | `0` | Distance from one tab's left edge to the next, as in the hub bar; `0` packs the tabs with a fixed gap. |
 | `moved(index)` | signal | The user picked another tab. |
 

@@ -1,6 +1,7 @@
 // Key hint: a small rounded square with the key's glyph. With `icon` set it
-// draws that icon instead of the box (the mouse variants): narrower than the
-// box and a little taller, as the mouse glyph is in the reference footers.
+// draws that icon instead of the box (the mouse variants): a little taller
+// than the box and centred in a slot as wide as it is tall, as the mouse glyph
+// is in the reference footers (graphics 1743..1763 in a slot 1736..1770).
 import QtQuick
 
 Item {
@@ -17,7 +18,7 @@ Item {
   readonly property bool drawn: icon.toString() !== ""
   readonly property real inset: Nc.px(Tokens.shape.keyChip.radius) + box.border.width
 
-  implicitWidth: drawn ? Nc.snap(size * 2 / 3) : Math.max(size, Nc.snap(glyph.implicitWidth + inset * 2))
+  implicitWidth: drawn ? mark.size : Math.max(size, Nc.snap(glyph.implicitWidth + inset * 2))
   implicitHeight: size
 
   Rectangle {
@@ -42,6 +43,8 @@ Item {
   }
 
   NcIcon {
+    id: mark
+
     anchors.centerIn: parent
     visible: root.drawn
     source: root.icon

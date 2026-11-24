@@ -83,7 +83,7 @@ Sheet {
     y: Nc.px(root.ref.text.baseline) - baselineOffset
     width: Nc.px(root.ref.text.w)
     text: root.t("dialog.ask")
-    style: "body"
+    style: "message"
     wrapMode: Text.WordWrap
   }
 

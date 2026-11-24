@@ -13,6 +13,9 @@ NcControl {
   property string nextKey: "3"
   // Type style of the labels: "tab" for settings, "hubTab" for the hub bar.
   property string labelStyle: "tab"
+  // Type style of the current tab's label; the hub bar draws it larger
+  // ("hubTabOn"). Empty uses labelStyle.
+  property string currentStyle: ""
   // Distance from one tab's left edge to the next; 0 packs the tabs with a
   // fixed gap instead.
   property real pitch: 0
@@ -84,7 +87,7 @@ NcControl {
       // Caps sit a little under the chips' centre line (graphics 509,38).
       anchors.verticalCenter: parent.verticalCenter
       anchors.verticalCenterOffset: Nc.px(Tokens.shape.strokeStrong)
-      spacing: root.pitch > 0 ? 0 : Nc.px(Tokens.shape.rowPitch / 2)
+      spacing: root.pitch > 0 ? 0 : Nc.px(Tokens.shape.tabGap)
 
       Repeater {
         model: root.model
@@ -124,7 +127,7 @@ NcControl {
             NcLabel {
               anchors.verticalCenter: parent.verticalCenter
               text: tab.label
-              style: root.labelStyle
+              style: tab.current && root.currentStyle !== "" ? root.currentStyle : root.labelStyle
               color: tab.ink
               glow: root.fx && tab.enabled && tab.lit
               glowColor: Tokens.color.cyan
