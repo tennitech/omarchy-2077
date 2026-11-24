@@ -101,6 +101,14 @@ QtObject {
     readonly property real tracking: 0.08
   }
 
+  component TypeMicroLabelTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 9
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+  }
+
   component TypeHintTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 24
@@ -223,6 +231,7 @@ QtObject {
 
   component TypeTokens: QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
+    readonly property TypeMicroLabelTokens microLabel: TypeMicroLabelTokens {}
     readonly property TypeHintTokens hint: TypeHintTokens {}
     readonly property TypeBodyTokens body: TypeBodyTokens {}
     readonly property TypeMessageTokens message: TypeMessageTokens {}
@@ -276,6 +285,23 @@ QtObject {
     readonly property real grainAlpha: 0.02
   }
 
+  component ShapeGlassTokens: QtObject {
+    readonly property real alpha: 0.29
+    readonly property real across: 0.45
+    readonly property real riseFrom: 0.25
+    readonly property real riseTo: 0.4
+    readonly property real fadeFrom: 0.8
+    readonly property real fadeTo: 0.3
+    readonly property real lineAlpha: 0.3
+    readonly property real shade: 0.3
+    readonly property real streak: 0.3
+    readonly property int streakLength: 140
+    readonly property int edge: 2
+    readonly property real edgeAlpha: 0.3
+    readonly property int spill: 16
+    readonly property real spillAlpha: 0.08
+  }
+
   component ShapeGlowTokens: QtObject {
     readonly property int blur: 12
     readonly property real alpha: 0.55
@@ -311,6 +337,7 @@ QtObject {
     readonly property ShapeRuleTokens rule: ShapeRuleTokens {}
     readonly property ShapeBarRuleTokens barRule: ShapeBarRuleTokens {}
     readonly property ShapeScanlineTokens scanline: ShapeScanlineTokens {}
+    readonly property ShapeGlassTokens glass: ShapeGlassTokens {}
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
   }
