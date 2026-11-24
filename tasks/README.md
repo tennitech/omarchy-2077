@@ -25,8 +25,8 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T01 | Test harness and CI | P0 | 1 | Normal | done |
 | T02 | Fonts, wordmarks, title art | P0 | 1 | Normal | done |
 | T03 | Tokens generator, theme base, installer skeleton | P0 | 1 | Fusion | done |
-| T04 | UI kit and gallery | P0 | 1 | Normal (Ultra only for a retry after a failed Gate A) | slices a (#23) and b (#47) merged; c in PR, waiting at Gate A |
-| — | **Gate A: kit review** | | | human | pending |
+| T04 | UI kit and gallery | P0 | 1 | Normal (Ultra only for a retry after a failed Gate A) | done: slices a (#23), b (#47) and c (#48) merged |
+| — | **Gate A: kit review** | | | human | passed 2026-11-24 with a required fix list ([review 1](../docs/gates/gate-a-review-1.md)): its items 1 to 4 go in one `kit:` PR that merges before T06 and T11 start |
 | T05 | Top bar | P0 | 2 | Normal | todo |
 | T06 | Menu and launcher | P0 | 2 | Normal | todo |
 | T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | todo |
