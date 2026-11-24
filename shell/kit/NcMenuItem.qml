@@ -37,7 +37,10 @@ NcControl {
     anchors.verticalCenter: parent.verticalCenter
     text: root.text
     style: "menu"
-    color: !root.enabled ? Tokens.color.redDark : root.framed || root.hovered ? Tokens.color.cyan : Tokens.color.red
+    // No halo: between the letters the reference is as dark as the glass
+    // (main-menu SETTINGS, selected and not), and a halo closes those gaps.
+    bloom: false
+    color: !root.enabled ? Tokens.color.redDark : root.framed || root.hovered ? Tokens.color.cyan : Tokens.color.redMenu
   }
 
   // The hatched chip: full inner height, just past the middle of the frame.
