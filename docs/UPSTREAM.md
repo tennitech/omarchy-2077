@@ -51,3 +51,5 @@ Line numbers refer to the audited commit. Hyprland facts refer to `hyprwm/Hyprla
 | A theme's `hyprland.lua` is required on every Hyprland config load | `default/hypr/omarchy.lua:34` |
 | Third-party ids beginning `omarchy.` are rejected | `PluginRegistry.qml:661-666` |
 | Clock pattern: `WallClock.qml` replaces `SystemClock` (DST bug) | `shell/plugins/panels/clock/WallClock.qml:4-9` |
+| Hyprland 0.56 shows its own colours (borders, shadows) lighter than written (`#431618` as `#451C1E`); window contents are untouched. `tools/gen-tokens` writes the inverse (`screen` filter) | measured with `tools/px.py` in the stable VM (T03) |
+| A theme with no `backgrounds/` leaves `current/background` pointing at a deleted file; files in `~/.config/omarchy/backgrounds/<theme>/` are overlaid on the theme's own | `docs/theming.md:9`; observed in the stable VM (T03) |
