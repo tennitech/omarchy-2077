@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
 <!-- Arrow with a small segmented ring; @angle@ steps the bright segment, hotspot at the tip (4,4). -->
 <defs><g id="s"><path d="M4 4 H5 L19 17 H12.5 L16 24.5 L12.5 26 L9 18.5 L4 23 Z"/></g>
-<rect id="seg" x="22.25" y="16" width="1.5" height="3.5"/></defs>
+<rect id="seg" x="22" y="15.75" width="2" height="3.75"/></defs>
 <use xlink:href="#s" fill="{{ color.bgDeep }}" stroke="{{ color.bgDeep }}" stroke-width="4" stroke-linejoin="round"/>
 <use xlink:href="#s" fill="{{ color.cyan }}"/>
 <circle cx="23" cy="23" r="7.5" fill="{{ color.bgDeep }}"/>
