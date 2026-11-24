@@ -23,6 +23,8 @@ theme=omarchy-2077
 config=$HOME/.config/omarchy
 omarchy_state=$HOME/.local/state/omarchy
 data=${XDG_DATA_HOME:-$HOME/.local/share}
+# Cursors go where Omarchy's XCURSOR_PATH and hyprcursor look, whatever XDG_DATA_HOME says.
+icons=$HOME/.local/share/icons
 state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077
 manifest=$state/manifest.json
 backups=$state/backup
@@ -165,7 +167,7 @@ install_cursors() {
   local name target selected
   for name in "${cursor_themes[@]}"; do
     [[ -d $root/cursors/themes/$name ]] || die "$root/cursors/themes/$name is missing; run cursors/build"
-    target=$data/icons/$name
+    target=$icons/$name
     claim "$target" cursor
     if [[ $1 == dev ]]; then
       ln -s "$root/cursors/themes/$name" "$target"
@@ -188,12 +190,14 @@ live_cursor() {
 }
 
 set_cursor() {
-  local name=$1 target=$data/icons/default
-  [[ " ${cursor_themes[*]} " == *" $name "* ]] || die "no cursor theme $name (choose: ${cursor_themes[*]})"
+  local name=$1 target=$icons/default known
+  for known in "${cursor_themes[@]}"; do [[ $name == "$known" ]] && break; done
+  [[ $name == "$known" ]] || die "no cursor theme $name (choose: ${cursor_themes[*]})"
+  [[ -f $icons/$name/manifest.hl ]] || die "$icons/$name is not installed; run omarchy-2077 install"
   claim "$target" cursor
   mkdir "$target"
   printf '[Icon Theme]\nName=Default\nInherits=%s\n' "$name" >"$target/index.theme"
-  sed "s/^name = .*/name = default/" "$data/icons/$name/manifest.hl" >"$target/manifest.hl"
+  sed "s/^name = .*/name = default/" "$icons/$name/manifest.hl" >"$target/manifest.hl"
   ln -s "../$name/hyprcursors" "$target/hyprcursors"
   gsettings set org.gnome.desktop.interface cursor-theme "$name" 2>/dev/null || true
   live_cursor "$name"
@@ -285,12 +289,14 @@ uninstall() {
     rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
   fi
 
+  # Live cursor first: Hyprland may write the name it loads to the GTK setting.
+  # The restored theme's own name, since default/ is Hyprland's cached ours.
   cursor_prev=$(jq -r '.previous_cursor // ""' "$manifest")
+  if jq -e 'has("cursor")' "$manifest" >/dev/null; then
+    live_cursor "${cursor_prev:-${XCURSOR_THEME:-default}}"
+  fi
   if [[ -n $cursor_prev ]]; then
     gsettings set org.gnome.desktop.interface cursor-theme "$cursor_prev" 2>/dev/null || true
-  fi
-  if jq -e 'has("cursor")' "$manifest" >/dev/null; then
-    live_cursor "${XCURSOR_THEME:-default}"
   fi
 
   rm -f "$manifest"
