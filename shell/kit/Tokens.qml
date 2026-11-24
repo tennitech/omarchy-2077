@@ -197,6 +197,7 @@ QtObject {
       readonly property real stroke: 1.5
     }
     readonly property int iconSize: 26
+    readonly property int microPitch: 8
     readonly property QtObject bracket: QtObject {
       readonly property int arm: 8
       readonly property int thickness: 3

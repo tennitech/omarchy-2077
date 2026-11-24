@@ -55,6 +55,7 @@ const float NC_SHAPE_KEY_CHIP_SIZE = 26.0;
 const float NC_SHAPE_KEY_CHIP_RADIUS = 3.0;
 const float NC_SHAPE_KEY_CHIP_STROKE = 1.5;
 const float NC_SHAPE_ICON_SIZE = 26.0;
+const float NC_SHAPE_MICRO_PITCH = 8.0;
 const float NC_SHAPE_BRACKET_ARM = 8.0;
 const float NC_SHAPE_BRACKET_THICKNESS = 3.0;
 const float NC_SHAPE_RULE_NOTCH = 16.0;
