@@ -13,13 +13,13 @@ Sheet {
   // element. A line the token lint reads as a size says so.
   readonly property var ref: ({
     title: { x: 871, text: 916, baseline: 69 },
-    rule: { x: 40, y: 47, w: 1835, sag: 38 },
+    rule: { x: 40, y: 47, w: 1835 },
     card: { x: 620, y: 299, w: 679, h: 122, lip: 46 },
     icon: { x: 707, y: 324, w: 108, h: 65 },
     text: { x: 870, baseline: 331, w: 424 },
     buttons: [{ x: 983, key: "ENTER", label: "sample.confirm" }, { x: 1151, key: "ESC", label: "sample.cancel" }],
     button: { y: 445, w: 163 },
-    hints: { right: 1837, y: 1005 }  // nc77-lint: allow reference position
+    hints: { right: 1837, y: 1010 }  // nc77-lint: allow reference position
   })
 
   function t(key) {
@@ -55,7 +55,7 @@ Sheet {
     x: Nc.px(root.ref.rule.x)
     y: Nc.px(root.ref.rule.y)
     width: Nc.px(root.ref.rule.w)
-    sag: Nc.px(root.ref.rule.sag)
+    lens: Tokens.shape.lens.dialog
     color: Tokens.color.redMid
   }
 
@@ -106,6 +106,7 @@ Sheet {
   NcHintBar {
     x: Nc.px(root.ref.hints.right) - width
     y: Nc.px(root.ref.hints.y) - height / 2
+    lens: Tokens.shape.lens.dialog
     fx: root.fx
     model: [
       { icon: Qt.resolvedUrl("kit/icons/mouse.svg"), label: root.t("hint.select") },

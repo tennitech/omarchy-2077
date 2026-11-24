@@ -87,6 +87,7 @@ Sheet {
     currentStyle: "hubTabOn"
     stops: root.ref.tabs.stops.map(x => Nc.px(x))
     span: Nc.px(root.ref.tabs.w)
+    lens: Tokens.shape.lens.hub
     fx: root.fx
   }
 
@@ -128,6 +129,7 @@ Sheet {
     y: Nc.px(root.ref.rule.y)
     width: Nc.px(root.ref.rule.w)
     thickness: Nc.line(Tokens.shape.barRule.thickness)
+    lens: Tokens.shape.lens.hub
     glow: root.fx
   }
 
@@ -181,6 +183,7 @@ Sheet {
   NcHintBar {
     x: Nc.px(root.ref.hints.right) - width
     y: Nc.px(root.ref.hints.y) - height / 2
+    lens: Tokens.shape.lens.hub
     fx: root.fx
     model: [{ key: "ESC", label: root.t("hint.close") }]
   }
