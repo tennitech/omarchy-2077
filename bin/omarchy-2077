@@ -205,6 +205,11 @@ ghostty_fx() {
   fi
 }
 
+# The portal's GTK 3 file chooser reads gtk-3.0/gtk.css once, at start.
+restart_portal() {
+  systemctl --user try-restart xdg-desktop-portal-gtk.service >/dev/null 2>&1 || true
+}
+
 current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
 
 install() {
@@ -232,6 +237,7 @@ install() {
   install_plugins
   install_apps
 
+  restart_portal
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
 }
@@ -283,6 +289,7 @@ uninstall() {
 
   rm -f "$manifest"
   rmdir "$backups" 2>/dev/null || true
+  restart_portal
   rmdir "$state" 2>/dev/null || true
   log "uninstalled; theme: $(omarchy-theme-current 2>/dev/null || echo "${prev:-unknown}")"
 }

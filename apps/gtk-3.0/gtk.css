@@ -2,7 +2,8 @@
 /* GTK 3 in the Omarchy 2077 look: flat dark ground, square
  * corners, red rules and text, cyan for the active thing. Buttons, fields and
  * popovers have their bottom-right corner cut (border-image over the tiles in
- * omarchy-2077/). omarchy-2077 install puts this file at ~/.config/gtk-3.0/gtk.css
+ * omarchy-2077/; GTK draws only their edges, so the fill is a background
+ * clipped to the padding box). omarchy-2077 install puts this file at ~/.config/gtk-3.0/gtk.css
  * and puts the user's own file back at uninstall.
  * Source: apps/src/gtk-3.0/gtk.css.in. */
 
@@ -119,6 +120,7 @@ columnview > header > button, treeview > header > button {
 /* Buttons: red outline with the cut corner; hover fills cyan with dark text. */
 button {
   background: none;
+  background-clip: padding-box;
   border-style: solid;
   border-width: 2px 6px 6px 2px;
   border-image: url("omarchy-2077/button.svg") 2 6 6 2 fill / 2px 6px 6px 2px stretch;
@@ -128,10 +130,12 @@ button {
   outline-color: #5EF6FF;
 }
 button:hover {
+  background-color: #5EF6FF;
   border-image-source: url("omarchy-2077/button-hover.svg");
   color: #0E0E17;
 }
 button:active, button:checked {
+  background-color: #28FFFF;
   border-image-source: url("omarchy-2077/button-active.svg");
   color: #0E0E17;
 }
@@ -140,10 +144,12 @@ button:disabled {
   color: #932D2A;
 }
 button.suggested-action, button.default {
+  background-color: #7E2626;
   border-image-source: url("omarchy-2077/button-suggested.svg");
   color: #5EF6FF;
 }
 button.suggested-action:hover, button.default:hover {
+  background-color: #5EF6FF;
   border-image-source: url("omarchy-2077/button-hover.svg");
   color: #0E0E17;
 }
@@ -155,6 +161,7 @@ button.flat, button.image-button.flat, headerbar button, .linked > button, row b
   border-color: transparent;
 }
 headerbar button:hover, button.flat:hover, .linked > button:hover {
+  background-color: #5EF6FF;
   border-image-source: url("omarchy-2077/button-hover.svg");
 }
 .linked > button {
@@ -196,7 +203,8 @@ check:checked, radio:checked {
 
 /* Entries: control fields, dim outline, cyan when focused. */
 entry, spinbutton, searchbar entry, .search, {
-  background: none;
+  background: #1C141C;
+  background-clip: padding-box;
   border-style: solid;
   border-width: 2px 6px 6px 2px;
   border-image: url("omarchy-2077/field.svg") 2 6 6 2 fill / 2px 6px 6px 2px stretch;
@@ -218,7 +226,8 @@ searchbar > revealer > box {
 
 /* Popovers and menus: dark ground, red outline, cut corner. */
 popover, popover.background, menu, .menu, .context-menu {
-  background: none;
+  background: #0E0E17;
+  background-clip: padding-box;
   border-style: solid;
   border-width: 2px 10px 10px 2px;
   border-image: url("omarchy-2077/popover.svg") 2 10 10 2 fill / 2px 10px 10px 2px stretch;
