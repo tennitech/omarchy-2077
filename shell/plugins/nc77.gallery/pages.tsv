@@ -1,0 +1,9 @@
+type
+colour
+primitives
+controls
+cards
+settings	graphics	400,0,1460,1060
+menu	main-menu	100,400,560,660
+hub	journal	0,0,1920,400
+dialog	confirm-save	560,0,820,520

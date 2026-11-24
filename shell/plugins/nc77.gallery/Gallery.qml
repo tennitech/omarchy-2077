@@ -1,4 +1,6 @@
 // Kit gallery: every kit component on a 1920x1080 sheet, one page at a time.
+// The last four pages are calibration pages: they fill the screen with one
+// reference screen's layout and the gallery's own header steps aside.
 // omarchy-shell shell summon nc77.gallery '{"page":3,"fx":"off"}'
 pragma ComponentBehavior: Bound
 import Quickshell
@@ -18,8 +20,10 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives", "controls", "cards"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml"]
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml"]
+  readonly property int specimenPages: 5
+  readonly property bool calibration: page >= specimenPages
 
   function open(payloadJson) {
     var payload = {}
@@ -107,6 +111,7 @@ Item {
     Row {
       id: header
 
+      visible: !root.calibration
       x: panel.margin
       y: Nc.px(Tokens.shape.controlHeight)
       spacing: Nc.px(Tokens.shape.controlHeight)
@@ -136,6 +141,7 @@ Item {
     }
 
     NcLabel {
+      visible: !root.calibration
       anchors.right: parent.right
       anchors.rightMargin: panel.margin
       anchors.baseline: header.baseline
@@ -147,6 +153,7 @@ Item {
     NcRule {
       id: rule
 
+      visible: !root.calibration
       x: panel.margin
       y: Nc.px(Tokens.shape.barRule.y)
       width: parent.width - panel.margin * 2
@@ -158,10 +165,10 @@ Item {
     Loader {
       id: sheet
 
-      x: panel.margin
-      y: rule.y + Nc.px(Tokens.shape.rowPitch / 2)
-      width: parent.width - panel.margin * 2
-      height: parent.height - y - Nc.px(Tokens.shape.rowPitch / 2)
+      x: root.calibration ? 0 : panel.margin
+      y: root.calibration ? 0 : rule.y + Nc.px(Tokens.shape.rowPitch / 2)
+      width: parent.width - x * 2
+      height: root.calibration ? parent.height : parent.height - y - Nc.px(Tokens.shape.rowPitch / 2)
       source: Qt.resolvedUrl(root.pageFiles[root.page])
       // Keys a focused control does not use still turn the page or close.
       Keys.forwardTo: [keys]
