@@ -85,7 +85,7 @@ Exact readings with `tools/px.py` (`row`/`col` run lengths and component boxes b
 | Glass column | 138 | 0 | 461 | 1080 | `#341b22` … `#30191e` | lighter strip x 138..598; 1px brighter edges at x 137 and 599; scanlined |
 | Wordmark (yellow ink) | 102 | 234 | 506 | 120 | `#fef202` | cyan offset shadow extends the box to x 120..606, y 252..341 |
 | Wordmark sub-numerals | 408 | 327 | 131 | 15 | `#52bed6` | four glyphs, 9 wide, pitch 41 |
-| Selected item frame | 178 | 437 | 355 | 55 | `#22fafe` | 2px line (y 437..438 and 489..490); bottom-right corner cut 10x11 |
+| Selected item frame | 178 | 438 | 355 | 54 | `#22fafe` | 2px lines, rotated about 0.3° clockwise: top line y 438 at x=200, 438..439 at x=300, 439..440 at x=520; bottom line 490 at x=200..300, 490..491 at x=400..520 (`tools/px.py col`); bottom-right corner cut 10x11 |
 | Selected item text `NEW GAME` | 193 | 455 | 105 | 18 | `#52f2d2` | cap height 17..18 |
 | Hatched chip in frame | 331 | 440 | 54 | 50 | `#5ef6fe` | full inner height; 16x5 dash centred at 350,463 |
 | Glyph block at frame's right end | 489 | 452 | 28 | 22 | `#36b2ca` | microtext + bars |
