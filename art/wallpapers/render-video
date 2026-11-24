@@ -1,0 +1,68 @@
+#!/bin/bash
+# Render and encode the neon-bars intro and loop at 3840x2160, 24 fps.
+#
+#   art/wallpapers/render-video          theme/backgrounds/intros/1-neon-bars.mp4 (6 s)
+#                                        and theme/backgrounds/loops/1-neon-bars.mp4 (12 s)
+#   art/wallpapers/render-video intro    only the intro
+#   art/wallpapers/render-video loop     only the loop
+#
+# Intro: the bars sweep in along the perspective plane, two glitch hits, the dot-matrix
+# columns type down, and the last frame is the still. Loop: light flows along the bars
+# with slow dust; its first frame is the still and it is periodic, so it has no seam.
+# Every frame is a function of its number (art/title/scene.py --t, art/wallpapers/motion.py).
+# H.264 per Omarchy's background rules: yuv420p, BT.709 tags matching the encode matrix,
+# no B-frames, no audio, and the loop is a single GOP (one keyframe per loop).
+# Needs ffmpeg with libx264, python3 with numpy and Pillow, and Chromium/Chrome.
+set -euo pipefail
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
+
+size=3840x2160
+fps=24
+intro_s=6
+loop_s=12
+settle_s=4.8               # the scene reaches t = 1 here; the rest of the intro holds and lights up
+jobs_max=4
+mode=${1:-all}
+case $mode in
+  all|intro|loop) ;;
+  -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "art/wallpapers/render-video: unknown argument: $mode" >&2; exit 2 ;;
+esac
+command -v ffmpeg >/dev/null || { echo "art/wallpapers/render-video: need ffmpeg" >&2; exit 1; }
+
+shot "$tmp/base.png" "$size" neon-bars
+shot "$tmp/bars.png" "$size" neon-bars --part bars
+shot "$tmp/calm.png" "$size" neon-bars --part calm
+
+# encode <frames> <out.mp4> <crf>   raw rgb24 on stdin
+encode() {
+  mkdir -p "$(dirname "$2")"
+  ffmpeg -hide_banner -loglevel error -y -f rawvideo -pix_fmt rgb24 -s "$size" -r "$fps" -i - \
+    -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" \
+    -c:v libx264 -preset slow -crf "$3" -tune animation \
+    -x264-params "keyint=$1:min-keyint=$1:scenecut=0:bframes=0:open-gop=0" \
+    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+    -an -movflags +faststart "$2"
+  echo "$2"
+}
+
+if [[ $mode != loop ]]; then
+  frames=$((intro_s * fps))
+  steps=$(python3 -c "print(round($settle_s * $fps))")
+  mkdir -p "$tmp/intro"
+  for ((i = 0; i < steps; i++)); do
+    t=$(python3 -c "print(min(1.0, $i / ($steps - 1)))")
+    shot "$tmp/intro/f$(printf %04d "$i").png" "$size" neon-bars --t "$t" &
+    while (( $(jobs -rp | wc -l) >= jobs_max )); do wait -n; done
+  done
+  wait
+  python3 "$here/motion.py" intro "$tmp/intro" "$tmp/bars.png" "$tmp/calm.png" --frames "$frames" --fps "$fps" |
+    encode "$frames" "$root/theme/backgrounds/intros/1-neon-bars.mp4" 20
+fi
+
+if [[ $mode != intro ]]; then
+  frames=$((loop_s * fps))
+  python3 "$here/motion.py" loop "$tmp/base.png" "$tmp/bars.png" "$tmp/calm.png" --frames "$frames" |
+    encode "$frames" "$root/theme/backgrounds/loops/1-neon-bars.mp4" 20
+fi
