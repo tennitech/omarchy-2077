@@ -17,7 +17,7 @@ dot columns type down, the wordmark cuts in last.
 
 Colours come from design/tokens.json; nothing is copied from the reference image.
 """
-import argparse, json, math, os, random, re, sys
+import argparse, json, math, os, random, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -29,36 +29,10 @@ CORNERS = [(292.0, 220.4), (1562.4, 418.0), (1542.5, 672.1), (240.9, 434.2)]
 # The reference's rules are not parallel to its lettering: a rule at height v drifts by SKEW(v) cells per cell
 # of u. Measured on the bars and the two panel edges; zero across the lettering itself.
 SKEW = [(-10.5, -0.037), (-7.4, -0.029), (-4.3, -0.024), (0, 0), (19, 0), (20.1, 0.0055), (29.5, 0.023)]
-# The reference sets each letter slightly off the official mark's spacing (its O is wider and sits higher). Per
-# letter: first and last column, shift and scale in u about the letter's centre, shift and scale in v about row 9.5;
-# fitted to the reference one letter at a time. art/wordmark-pixel.svg itself keeps the official geometry.
-LETTERS = [(0, 9, -0.244, 1.177, -0.354, 0.984), (11, 26, -0.013, 0.98, 0.227, 1.001), (27, 37, -0.175, 1.03, 0.255, 0.996),
-           (38, 48, 0.097, 1.02, 0.382, 1.008), (50, 71, 0.027, 1.002, 0.127, 0.963), (72, 81, 0.028, 1.046, 0.017, 0.993)]
-# The reference's lettering also differs from the official mark by a few cells at the corners of A, R, C, H and Y.
-# The title scene draws those cells where the reference has them (column, row); the SVG keeps the official mark.
-ADD = [(40, 1), (39, 2), (38, 10), (53, 3), (57, 11), (58, 12), (62, 1), (68, 1), (61, 2), (70, 9), (73, 1), (79, 1)]
-DROP = [(35, 1), (36, 1), (47, 1), (47, 11), (47, 12), (58, 1), (59, 9)]
+# The reference's lettering is not the official mark's: its letters are set wider, its outer corners have two or
+# three steps and its feet flare. lettering.json holds the reference's lettering as outlines on this plane, in cells:
+# a list of closed rings of (u, v), counters included (even-odd). art/wordmark-pixel.svg keeps the official geometry.
 LAYERS = ['ground', 'panel', 'bars', 'matrix', 'plus', 'wordmark', 'grime']
-# Measured against the reference: shift in cells of each vertical edge of the wordmark, {cell x: (shift at each
-# knee)}, linear between the knees (rows) and constant beyond them. The reference's stems lean a little off the plane.
-KNEES = (5, 9, 13)
-# and the same for the horizontal edges, one table per letter: {cell row: shift in rows}
-ROWS = [{1: -0.06, 2: 0.21, 3: 0.24}, {0: 0.11, 1: -0.04, 2: 0.05, 3: 0.15},
-        {1: -0.13, 2: 0.05, 3: 0.07, 8: -0.04, 10: 0.14},
-        {1: 0.03, 2: 0.26, 3: 0.22, 8: -0.14, 9: 0.06, 10: 0.02, 11: 0.04, 13: -0.60},
-        {1: 0.05, 2: 0.24, 3: 0.30, 4: -0.62, 5: 0.03, 6: -0.02, 7: -0.07, 8: 0.03, 10: 0.12, 11: -0.28, 12: 0.07, 15: -0.52, 17: 0.08},
-        {3: 0.50, 8: 0.05, 10: 0.13, 11: 0.04, 12: 0.42, 15: -0.39, 16: -0.04}]
-EDGES = {0: (0.27, 0.11, 0.11), 3: (-0.03, -0.07, -0.33), 6: (0.21, 0.15, 0.18), 9: (-0.03, -0.16, -0.21),
-         11: (0.16, 0.07, 0.15), 14: (0.20, 0.15, 0.12), 17: (-0.02, -0.06, -0.04), 20: (-0.07, 0.10, 0.06),
-         23: (-0.16, -0.17, -0.05), 26: (0.02, 0.03, 0.04), 27: (0.08, 0.15, 0.27), 28: (-0.07, -0.10, 0.02),
-         31: (-0.07, -0.06, -0.12), 32: (0.23, 0.23, 0.22), 33: (-0.16, -0.16, -0.16), 34: (0.02, 0.07, 0.15),
-         37: (-0.01, 0.07, 0.09), 38: (-0.11, -0.05, -0.09), 39: (-0.31, -0.34, -0.23), 42: (-0.25, -0.23, -0.43),
-         44: (-0.34, -0.34, -0.35), 45: (0.00, -0.11, -0.22), 46: (-0.20, -0.16, -0.08), 47: (-0.42, -0.02, -0.28),
-         48: (-0.02, -0.25, -0.60), 50: (0.05, -0.02, -0.04), 53: (0.06, 0.06, -0.04), 56: (0.21, 0.30, 0.40),
-         57: (-0.01, 0.14, 0.40), 58: (-0.04, -0.31, -0.14), 59: (-0.12, -0.60, 0.23), 60: (0.11, -0.13, 0.42),
-         61: (-0.26, -0.20, -0.21), 64: (-0.22, -0.17, -0.18), 67: (0.04, -0.04, 0.04), 70: (0.13, -0.03, 0.03),
-         71: (-0.60, -0.21, -0.28), 72: (-0.13, -0.11, 0.30), 73: (0.39, 0.51, 0.52), 75: (-0.29, -0.18, 0.24),
-         78: (-0.05, -0.25, 0.05), 81: (0.03, -0.04, -0.09)}
 
 
 def skew(v):
@@ -240,59 +214,15 @@ class Scene:
         o.append(self.path(dots, c['cyanDim'], 0.6 * e))
         return o
 
-    def rects(self):
-        svg = open(os.path.join(ROOT, 'art', 'wordmark-pixel.svg')).read()
-        d = re.search(r'id="wordmark"[^>]* d="([^"]+)"', svg).group(1)
-        cells = set()
-        for x, y, w, h in (tuple(int(n) for n in m) for m in re.findall(r'M(\d+) (\d+)h(\d+)v(\d+)h-\d+z', d)):
-            cells |= {(i, j) for i in range(x, x + w) for j in range(y, y + h)}
-        cells = (cells | set(ADD)) - set(DROP)
-        out = []                                         # back to rectangles: one per run of cells in a column
-        for x in sorted({c[0] for c in cells}):
-            ys = sorted(j for i, j in cells if i == x)
-            y0 = prev = ys[0]
-            for j in ys[1:] + [None]:
-                if j != prev + 1:
-                    out.append((x, y0, 1, prev - y0 + 1))
-                    y0 = j
-                prev = j
-        return out
-
-    def set(self, x, y):
-        """Wordmark cell coordinates to plane coordinates, letter by letter (LETTERS)."""
-        for (a, b, du, su, dv, sv), rows in zip(LETTERS, ROWS):
-            if a <= x <= b:
-                cu, j = (a + b) / 2, int(y)
-                r0, r1 = rows.get(j, 0), rows.get(j + 1, 0)
-                return cu + du + (x - cu) * su + self.nudge(x, y), 9.5 + dv + (y - 9.5) * sv + r0 + (r1 - r0) * (y - j)
-        return x, y
-
-    def nudge(self, x, y):
-        """Per-stem correction (EDGES): each vertical edge leans as the reference's does."""
-        def at(i):
-            e = EDGES.get(i)
-            if not e: return 0.0
-            if y <= KNEES[0]: return e[0]
-            for k in range(1, len(KNEES)):
-                if y <= KNEES[k]:
-                    return e[k - 1] + (e[k] - e[k - 1]) * (y - KNEES[k - 1]) / float(KNEES[k] - KNEES[k - 1])
-            return e[-1]
-        i = int(x)
-        return at(i) * (1 - (x - i)) + at(i + 1) * (x - i)
-
-    def cell(self, x, y, w, h):
-        ys = [y] + [k for k in KNEES if y < k < y + h] + [y + h]       # the stems bend where nudge() does
-        pts = [self.P(*self.set(x, v)) for v in ys] + [self.P(*self.set(x + w, v)) for v in reversed(ys)]
-        return 'M' + 'L'.join('%.1f %.1f' % p for p in pts) + 'z'
+    def rings(self):
+        return json.load(open(os.path.join(ROOT, 'art', 'title', 'lettering.json')))
 
     def wordmark(self):
         e = ease((self.t - 0.62) / 0.2)
         if e <= 0:
             return []
-        out = ''.join(self.cell(*q) for q in self.rects())
-        col = self.c['bgDeep']
-        # the hairline stroke closes the antialiasing seams between neighbouring cells
-        return [self.path(out, col, 0.96 * e, ' stroke="%s" stroke-width="%.2f" stroke-linejoin="miter"' % (col, 12.0 * self.k))]
+        out = ''.join('M' + 'L'.join('%.1f %.1f' % self.P(*p) for p in ring) + 'z' for ring in self.rings())
+        return [self.path(out, self.c['bgDeep'], 0.96 * e, ' fill-rule="evenodd"')]
 
     def blob(self, u, v, a, b, n=6):
         """An irregular chip in plane cells, about a x b."""
@@ -325,18 +255,24 @@ class Scene:
         worn = self.worn = []
         worn.append(self.path(d, c['red'], 0.6 * e))
         worn.append(self.path(self.lines(-0.5, 81.5, 0, 19, 0.45, 0.1), c['cyanDim'], 0.18 * e))  # scanlines show through the ink
-        rects = self.rects()
+        rings = self.rings()
+        edges = [(p, q) for ring in rings for p, q in zip(ring, ring[1:] + ring[:1])]
+        span = [math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in edges]
+        def inked(u, v):                                 # even-odd: inside a letter, outside its counter
+            n = 0
+            for (u0, v0), (u1, v1) in edges:
+                if (v0 > v) != (v1 > v) and u < u0 + (v - v0) * (u1 - u0) / (v1 - v0):
+                    n += 1
+            return n % 2
         chips, flecks = '', ''
-        for _ in range(260):                           # chipped print: bites out of the letter edges
-            x, y, w, h = r.choice(rects)
-            side = r.random()
-            u = x + (0 if side < 0.25 else w if side < 0.5 else r.uniform(0, w))
-            v = y + (r.uniform(0, h) if side < 0.5 else 0 if side < 0.75 else h)
-            u, v = self.set(u, v)
-            chips += self.blob(u, v, r.uniform(0.06, 0.2), r.uniform(0.06, 0.22))
-        for _ in range(420):                           # and finer wear inside the strokes
-            x, y, w, h = r.choice(rects)
-            flecks += self.blob(*self.set(x + r.uniform(0, w), y + r.uniform(0, h)), r.uniform(0.05, 0.22), r.uniform(0.05, 0.3), 5)
+        for (p, q) in r.choices(edges, span, k=260):   # chipped print: bites out of the letter edges
+            f = r.random()
+            chips += self.blob(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, r.uniform(0.06, 0.2), r.uniform(0.06, 0.22))
+        n = 0
+        while n < 420:                                 # and finer wear inside the strokes
+            u, v = r.uniform(-1, 82), r.uniform(0, 17.5)
+            if inked(u, v):
+                flecks += self.blob(u, v, r.uniform(0.05, 0.22), r.uniform(0.05, 0.3), 5); n += 1
         worn.append(self.path(chips, c['cyanDim'], 0.95 * e))
         worn.append(self.path(flecks, c['cyanSoft'], 0.75 * e))
         if e <= 0:
