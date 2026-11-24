@@ -78,12 +78,16 @@ NcControl {
       enabled: root.enabled
       target: null
       dragThreshold: 0
+      onActiveChanged: if (active) root.forceActiveFocus(Qt.MouseFocusReason)
       onCentroidChanged: if (active) root.setFromY(centroid.position.y)
     }
 
     TapHandler {
       enabled: root.enabled
-      onTapped: function(point) { root.setFromY(point.position.y) }
+      onTapped: function(point) {
+        root.forceActiveFocus(Qt.MouseFocusReason)
+        root.setFromY(point.position.y)
+      }
     }
 
     WheelHandler {
