@@ -88,3 +88,15 @@ From `docs.devin.ai` (bots, billing, first run, skills, AGENTS.md, automations, 
 Unconfirmed, verify in the account: size of the weekly quota; concurrent-session limit on Max; VM CPU/RAM/disk; whether `/dev/kvm` is usable in sessions (release notes say the VM "starts with hardware acceleration"); whether Docker is available; which models back each mode.
 
 The promotion (one free month of Max plus $50 credits): third-party reports say it ended at 00:00 PT on 2026-11-23, that the credits are Bots-only and expire 7 days after redemption, and that the plan may renew at $200. Not confirmed by Cognition's own pages.
+
+## 5. Observed in the owner's Devin account (2026-11-23)
+
+These replace the "unconfirmed" items above where they overlap.
+
+- Plan: Max, renews 2026-12-19 at $200. Weekly quota showed 0% used after two short sessions; resets every 7 days. On-demand balance $10.00, auto-reload off, so nothing can bill beyond that balance.
+- A banner in the Bot's chat reads "Session usage covered by this promotion is free. Scheduled end: Nov 26, 2026, 5:05 PM EST." Work done through the Bot before then should not draw on the quota; confirm by watching the quota meter.
+- **KVM works** on Devin's Linux machines; the stable Omarchy VM image boots to the Hyprland desktop (Omarchy 4.5.0-3) in about 10 seconds. The environment blueprint installs QEMU, ImageMagick, ffmpeg, shellcheck, glslang, Qt6 qmllint and caches the image.
+- Mode picker: Fusion ("up to 30% cost savings"), Ultra ("highest intelligence"), Normal ("models like Opus 5.5 and GPT-6.2 Sol"), Lite. Fast mode is a per-mode toggle: "2.5x faster, 2x more expensive". New sessions had it on by default; turn it off.
+- "Previews" are time-limited model picks, each with an end date (for example SWE-2 Lightning until Nov 25, GPT-6.2 Sol until Dec 1, Fable 5.2 until Nov 23). Cognition's docs say research previews "aren't optimized for everyday use" and publish no quota multipliers for them. Do not plan around them.
+- Connecting a ChatGPT account (Go/Plus/Pro) makes GPT-model usage draw on that plan instead of the Devin quota; Fast mode is then unavailable, and sessions pause at the ChatGPT limit.
+- A Bot bills to its creator: included quota first, then on-demand credits. The Bot has its own mode and a "Child Capability" mode (set to Normal). An on-demand cap per Bot is available under its Usage limits.
