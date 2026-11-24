@@ -370,7 +370,7 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `model` | `[]` | Strings, or `{ label, icon }` for hub tabs; `enabled: false` dims one. |
+| `model` | `[]` | Strings, or `{ label, icon }` for hub tabs; `enabled: false` dims one and the keys skip it. |
 | `currentIndex` | `0` | The active tab. |
 | `prevKey`, `nextKey` | `"1"`, `"3"` | Glyphs of the end chips. |
 | `moved(index)` | signal | The user picked another tab. |

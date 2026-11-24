@@ -22,8 +22,20 @@ NcControl {
     moved(index)
   }
 
+  function usable(index) {
+    var entry = model[index]
+    return typeof entry === "string" || entry.enabled !== false
+  }
+
+  // The next tab in that direction that is not disabled, wrapping round.
   function step(by) {
-    if (count > 0) select((currentIndex + by + count) % count)
+    for (let n = 1; n < count; n++) {
+      const next = (((currentIndex + by * n) % count) + count) % count
+      if (usable(next)) {
+        select(next)
+        return
+      }
+    }
   }
 
   implicitWidth: strip.implicitWidth
@@ -84,7 +96,7 @@ NcControl {
 
           implicitWidth: cell.implicitWidth
           implicitHeight: cell.implicitHeight
-          enabled: root.enabled && (typeof modelData === "string" || modelData.enabled !== false)
+          enabled: root.enabled && root.usable(index)
           activeFocusOnTab: false
           onActivated: {
             root.forceActiveFocus(Qt.MouseFocusReason)
