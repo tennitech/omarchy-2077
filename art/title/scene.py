@@ -34,7 +34,31 @@ SKEW = [(-10.5, -0.037), (-7.4, -0.029), (-4.3, -0.024), (0, 0), (19, 0), (20.1,
 # fitted to the reference one letter at a time. art/wordmark-pixel.svg itself keeps the official geometry.
 LETTERS = [(0, 9, -0.244, 1.177, -0.354, 0.984), (11, 26, -0.013, 0.98, 0.227, 1.001), (27, 37, -0.175, 1.03, 0.255, 0.996),
            (38, 48, 0.097, 1.02, 0.382, 1.008), (50, 71, 0.027, 1.002, 0.127, 0.963), (72, 81, 0.028, 1.046, 0.017, 0.993)]
+# The reference's lettering also differs from the official mark by a few cells at the corners of A, R, C, H and Y.
+# The title scene draws those cells where the reference has them (column, row); the SVG keeps the official mark.
+ADD = [(40, 1), (39, 2), (38, 10), (53, 3), (57, 11), (58, 12), (62, 1), (68, 1), (61, 2), (70, 9), (73, 1), (79, 1)]
+DROP = [(35, 1), (36, 1), (47, 1), (47, 11), (47, 12), (58, 1), (59, 9)]
 LAYERS = ['ground', 'panel', 'bars', 'matrix', 'plus', 'wordmark', 'grime']
+# Measured against the reference: shift in cells of each vertical edge of the wordmark, {cell x: (shift at each
+# knee)}, linear between the knees (rows) and constant beyond them. The reference's stems lean a little off the plane.
+KNEES = (5, 9, 13)
+# and the same for the horizontal edges, one table per letter: {cell row: shift in rows}
+ROWS = [{1: -0.06, 2: 0.21, 3: 0.24}, {0: 0.11, 1: -0.04, 2: 0.05, 3: 0.15},
+        {1: -0.13, 2: 0.05, 3: 0.07, 8: -0.04, 10: 0.14},
+        {1: 0.03, 2: 0.26, 3: 0.22, 8: -0.14, 9: 0.06, 10: 0.02, 11: 0.04, 13: -0.60},
+        {1: 0.05, 2: 0.24, 3: 0.30, 4: -0.62, 5: 0.03, 6: -0.02, 7: -0.07, 8: 0.03, 10: 0.12, 11: -0.28, 12: 0.07, 15: -0.52, 17: 0.08},
+        {3: 0.50, 8: 0.05, 10: 0.13, 11: 0.04, 12: 0.42, 15: -0.39, 16: -0.04}]
+EDGES = {0: (0.27, 0.11, 0.11), 3: (-0.03, -0.07, -0.33), 6: (0.21, 0.15, 0.18), 9: (-0.03, -0.16, -0.21),
+         11: (0.16, 0.07, 0.15), 14: (0.20, 0.15, 0.12), 17: (-0.02, -0.06, -0.04), 20: (-0.07, 0.10, 0.06),
+         23: (-0.16, -0.17, -0.05), 26: (0.02, 0.03, 0.04), 27: (0.08, 0.15, 0.27), 28: (-0.07, -0.10, 0.02),
+         31: (-0.07, -0.06, -0.12), 32: (0.23, 0.23, 0.22), 33: (-0.16, -0.16, -0.16), 34: (0.02, 0.07, 0.15),
+         37: (-0.01, 0.07, 0.09), 38: (-0.11, -0.05, -0.09), 39: (-0.31, -0.34, -0.23), 42: (-0.25, -0.23, -0.43),
+         44: (-0.34, -0.34, -0.35), 45: (0.00, -0.11, -0.22), 46: (-0.20, -0.16, -0.08), 47: (-0.42, -0.02, -0.28),
+         48: (-0.02, -0.25, -0.60), 50: (0.05, -0.02, -0.04), 53: (0.06, 0.06, -0.04), 56: (0.21, 0.30, 0.40),
+         57: (-0.01, 0.14, 0.40), 58: (-0.04, -0.31, -0.14), 59: (-0.12, -0.60, 0.23), 60: (0.11, -0.13, 0.42),
+         61: (-0.26, -0.20, -0.21), 64: (-0.22, -0.17, -0.18), 67: (0.04, -0.04, 0.04), 70: (0.13, -0.03, 0.03),
+         71: (-0.60, -0.21, -0.28), 72: (-0.13, -0.11, 0.30), 73: (0.39, 0.51, 0.52), 75: (-0.29, -0.18, 0.24),
+         78: (-0.05, -0.25, 0.05), 81: (0.03, -0.04, -0.09)}
 
 
 def skew(v):
@@ -219,19 +243,47 @@ class Scene:
     def rects(self):
         svg = open(os.path.join(ROOT, 'art', 'wordmark-pixel.svg')).read()
         d = re.search(r'id="wordmark"[^>]* d="([^"]+)"', svg).group(1)
-        return [tuple(int(n) for n in m) for m in re.findall(r'M(\d+) (\d+)h(\d+)v(\d+)h-\d+z', d)]
+        cells = set()
+        for x, y, w, h in (tuple(int(n) for n in m) for m in re.findall(r'M(\d+) (\d+)h(\d+)v(\d+)h-\d+z', d)):
+            cells |= {(i, j) for i in range(x, x + w) for j in range(y, y + h)}
+        cells = (cells | set(ADD)) - set(DROP)
+        out = []                                         # back to rectangles: one per run of cells in a column
+        for x in sorted({c[0] for c in cells}):
+            ys = sorted(j for i, j in cells if i == x)
+            y0 = prev = ys[0]
+            for j in ys[1:] + [None]:
+                if j != prev + 1:
+                    out.append((x, y0, 1, prev - y0 + 1))
+                    y0 = j
+                prev = j
+        return out
 
     def set(self, x, y):
         """Wordmark cell coordinates to plane coordinates, letter by letter (LETTERS)."""
-        for a, b, du, su, dv, sv in LETTERS:
+        for (a, b, du, su, dv, sv), rows in zip(LETTERS, ROWS):
             if a <= x <= b:
-                cu = (a + b) / 2
-                return cu + du + (x - cu) * su, 9.5 + dv + (y - 9.5) * sv
+                cu, j = (a + b) / 2, int(y)
+                r0, r1 = rows.get(j, 0), rows.get(j + 1, 0)
+                return cu + du + (x - cu) * su + self.nudge(x, y), 9.5 + dv + (y - 9.5) * sv + r0 + (r1 - r0) * (y - j)
         return x, y
 
+    def nudge(self, x, y):
+        """Per-stem correction (EDGES): each vertical edge leans as the reference's does."""
+        def at(i):
+            e = EDGES.get(i)
+            if not e: return 0.0
+            if y <= KNEES[0]: return e[0]
+            for k in range(1, len(KNEES)):
+                if y <= KNEES[k]:
+                    return e[k - 1] + (e[k] - e[k - 1]) * (y - KNEES[k - 1]) / float(KNEES[k] - KNEES[k - 1])
+            return e[-1]
+        i = int(x)
+        return at(i) * (1 - (x - i)) + at(i + 1) * (x - i)
+
     def cell(self, x, y, w, h):
-        (u0, v0), (u1, v1) = self.set(x, y), self.set(x + w, y + h)
-        return self.quad(u0, v0, u1, v1)
+        ys = [y] + [k for k in KNEES if y < k < y + h] + [y + h]       # the stems bend where nudge() does
+        pts = [self.P(*self.set(x, v)) for v in ys] + [self.P(*self.set(x + w, v)) for v in reversed(ys)]
+        return 'M' + 'L'.join('%.1f %.1f' % p for p in pts) + 'z'
 
     def wordmark(self):
         e = ease((self.t - 0.62) / 0.2)
@@ -281,7 +333,7 @@ class Scene:
             u = x + (0 if side < 0.25 else w if side < 0.5 else r.uniform(0, w))
             v = y + (r.uniform(0, h) if side < 0.5 else 0 if side < 0.75 else h)
             u, v = self.set(u, v)
-            chips += self.blob(u, v, r.uniform(0.08, 0.36), r.uniform(0.08, 0.42))
+            chips += self.blob(u, v, r.uniform(0.06, 0.2), r.uniform(0.06, 0.22))
         for _ in range(420):                           # and finer wear inside the strokes
             x, y, w, h = r.choice(rects)
             flecks += self.blob(*self.set(x + r.uniform(0, w), y + r.uniform(0, h)), r.uniform(0.05, 0.22), r.uniform(0.05, 0.3), 5)
