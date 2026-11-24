@@ -12,6 +12,11 @@ QtObject {
   readonly property real s: monitor && monitor.height > 0 ? monitor.height / dpr / Tokens.canvas.h : 1
 
   // Snaps a logical length or position to whole device pixels.
+  // Halfway between two token colours, for a fill that sits between them.
+  function mix(a, b) {
+    return Qt.rgba((a.r + b.r) / 2, (a.g + b.g) / 2, (a.b + b.b) / 2, (a.a + b.a) / 2)
+  }
+
   function snap(v) {
     return Math.round(v * dpr) / dpr
   }

@@ -29,6 +29,8 @@ manifest=$state/manifest.json
 backups=$state/backup
 sounds=$data/omarchy-2077/sounds
 sfx_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/sfx.json
+# Set when install puts new or different font files in place.
+fonts_changed=0
 
 # Plugins to install, one "<id> [enable]" per line. A plugin's own task adds
 # its line; <id> is a directory under shell/plugins/. "enable" turns it on at
@@ -128,13 +130,28 @@ keep_background() {
   cp -- "$current" "$target"
 }
 
+# Checksum of the installed font files, that of no input when there are none
+# (without the redirect, cat with no file would read the terminal).
+fonts_sum() { cat -- "$data/fonts/$theme"/* </dev/null 2>/dev/null | sha256sum; }
+
 install_fonts() {
-  local target=$data/fonts/$theme files=("$root"/fonts/*.ttf "$root"/fonts/*.otf "$root"/fonts/*/*.ttf "$root"/fonts/*/*.otf)
+  local target=$data/fonts/$theme files=("$root"/fonts/*.ttf "$root"/fonts/*.otf "$root"/fonts/*/*.ttf "$root"/fonts/*/*.otf) before
   (( ${#files[@]} )) || { log "no fonts in $root/fonts yet; skipping"; return; }
+  before=$(fonts_sum)
   claim "$target" fonts
   mkdir "$target"
   cp -- "${files[@]}" "$target/"
   fc-cache -f "$data/fonts" >/dev/null 2>&1 || true
+  [[ $(fonts_sum) == "$before" ]] || fonts_changed=1
+}
+
+# A running shell keeps the font list it started with, so text set in a font
+# that arrived later is drawn in a fallback until the shell restarts.
+reload_fonts() {
+  (( fonts_changed )) || return 0
+  omarchy-shell shell ping >/dev/null 2>&1 || return 0
+  log "restarting the shell so it loads the new fonts"
+  omarchy-restart-shell >/dev/null || log "warning: could not restart the shell; run: omarchy restart shell"
 }
 
 install_plugins() {
@@ -237,6 +254,7 @@ install() {
   install_apps
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
+  reload_fonts
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
 }
 

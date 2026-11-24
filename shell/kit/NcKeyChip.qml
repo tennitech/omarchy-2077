@@ -1,0 +1,50 @@
+// Key hint: a small rounded square with the key's glyph. With `icon` set it
+// draws that icon instead of the box (the mouse variants).
+import QtQuick
+
+Item {
+  id: root
+
+  // The key's name: "1", "F1", "ESC".
+  property string label: ""
+  property url icon
+  property color color: Tokens.color.cyan
+  // Drawn filled, as while the key is held.
+  property bool pressed: false
+  property real size: Nc.px(Tokens.shape.keyChip.size)
+
+  readonly property bool drawn: icon.toString() !== ""
+  readonly property real inset: Nc.px(Tokens.shape.keyChip.radius) + box.border.width
+
+  implicitWidth: drawn ? size : Math.max(size, Nc.snap(glyph.implicitWidth + inset * 2))
+  implicitHeight: size
+
+  Rectangle {
+    id: box
+
+    anchors.fill: parent
+    visible: !root.drawn
+    radius: Nc.px(Tokens.shape.keyChip.radius)
+    color: root.pressed ? root.color : "transparent"
+    border.color: root.color
+    border.width: Nc.line(Tokens.shape.keyChip.stroke)
+  }
+
+  NcLabel {
+    id: glyph
+
+    anchors.centerIn: parent
+    visible: !root.drawn
+    text: root.label
+    style: root.label.length > 2 ? "bodyMin" : root.label.length > 1 ? "bodySm" : "control"
+    color: root.pressed ? Tokens.color.bg : root.color
+  }
+
+  NcIcon {
+    anchors.centerIn: parent
+    visible: root.drawn
+    source: root.icon
+    color: root.color
+    size: root.size
+  }
+}
