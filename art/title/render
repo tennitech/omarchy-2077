@@ -103,9 +103,11 @@ case $mode in
         t=$(awk -v i="$i" -v n="$count" 'BEGIN { printf "%.5f", (n > 1) ? i / (n - 1) : 1 }')
         shot "$(printf '%s/title-%s-%04d.png' "$stage" "$size" "$i")" "$size" --t "$t" --layers "$plain" >/dev/null
       done
+      trap '' INT TERM                               # the swap itself is not interruptible
       rm -f "$out/frames/title-$size-"[0-9]*.png
       (( count == 0 )) || mv "$stage"/title-"$size"-*.png "$out/frames/"
       rmdir "$stage"
+      trap 'exit 130' INT; trap 'exit 143' TERM
       echo "$out/frames/title-$size-0000.png .. $(printf '%04d' $(( count > 0 ? count - 1 : 0 ))).png ($count frames)"
     done ;;
 esac
