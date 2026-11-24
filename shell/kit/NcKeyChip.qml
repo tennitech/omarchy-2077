@@ -14,12 +14,22 @@ Item {
   // Drawn filled, as while the key is held.
   property bool pressed: false
   property real size: Nc.px(Tokens.shape.keyChip.size)
+  // Effects switch, taken from the nearest ancestor that has one.
+  property bool fx: Nc.fxOf(root)
 
   readonly property bool drawn: icon.toString() !== ""
   readonly property real inset: Nc.px(Tokens.shape.keyChip.radius) + box.border.width
 
   implicitWidth: drawn ? mark.size : Math.max(size, Nc.snap(glyph.implicitWidth + inset * 2))
   implicitHeight: size
+
+  NcGlow {
+    anchors.fill: box
+    target: box
+    color: root.color
+    soft: true
+    active: root.fx && !root.drawn && Nc.lit(root.color)
+  }
 
   Rectangle {
     id: box

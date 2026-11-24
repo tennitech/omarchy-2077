@@ -36,6 +36,12 @@ Item {
   // Scanline overlay over the fill, clipped to the cut shape.
   property bool scan: false
 
+  // Effects switch, taken from the nearest ancestor that has one.
+  property bool fx: Nc.fxOf(root)
+  // The soft halo of a bright outline: on for bright colours while effects
+  // are on.
+  property bool bloom: fx && outlineWidth > 0 && Nc.lit(outline)
+
   readonly property bool filled: fill.a > 0 || fillEnd.a > 0
   readonly property var fillPoints: Cut.points(width, height, topLeft, topRight, bottomRight, bottomLeft, 0, tabWidth, tabDepth, notchLength, notchDepth)
   readonly property var outlinePoints: Cut.points(width, height, topLeft, topRight, bottomRight, bottomLeft, outlineWidth / 2, tabWidth, tabDepth, notchLength, notchDepth)
@@ -74,7 +80,20 @@ Item {
     }
   }
 
+  Loader {
+    anchors.fill: parent
+    z: 1
+    active: root.bloom
+    sourceComponent: NcGlow {
+      target: edge
+      color: root.outline
+      soft: true
+    }
+  }
+
   Shape {
+    id: edge
+
     anchors.fill: parent
     // Above the children: a lip fill or scanlines never cover the outline.
     z: 1

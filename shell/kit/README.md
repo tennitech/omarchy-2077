@@ -22,6 +22,12 @@ Rules that hold for every component:
 - **FX off.** `NcScan` and `NcGlow` take `active`; `NcCutRect.scan`,
   `NcRule.glow` and `NcLabel.glow` are plain booleans. Bind them to the
   surface's effects switch. With effects off nothing else changes.
+- **Bloom.** Bright text, lines, outlines, key chips and icons carry a soft
+  halo of their own colour while effects are on (`Tokens.shape.bloom`). A
+  colour blooms when `Nc.lit()` says so; the effects switch is the `fx` of
+  the nearest ancestor that has one (`Nc.fxOf()`), so a surface declares
+  `property bool fx` once and everything below follows. Set `bloom: false`
+  on a label, rule or cut rectangle to opt one out.
 - **No motion here.** The primitives do not animate. Controls animate their
   own properties through `Style.duration()`.
 - **Text is plain.** `NcLabel` renders `Text.PlainText`.
@@ -43,6 +49,8 @@ Scale and pixel snapping, derived from the focused monitor.
 | `px(n)` | Canvas px to logical px, snapped to device pixels. |
 | `line(n)` | Canvas line width to logical px, at least one device pixel. |
 | `snap(v)` | Snaps a logical length to device pixels. |
+| `fxOf(item)` | The `fx` of the item's nearest ancestor that has one; `true` when none does. |
+| `lit(color)` | Whether a colour is bright enough to bloom. |
 
 ```qml
 width: Nc.px(Tokens.shape.controlWidth)
@@ -66,6 +74,7 @@ the item.
 | `tabWidth`, `tabDepth` | `0` | Raised tab at the left of the top edge. |
 | `notchLength`, `notchDepth` | `0` | Shallow notch in the middle of the left edge. |
 | `scan` | `false` | Scanline overlay clipped to the shape. |
+| `bloom` | bright outline and effects on | Soft halo around the outline. |
 
 ```qml
 NcCutRect { width: Nc.px(Tokens.shape.controlWidth); height: Nc.px(Tokens.shape.controlHeight); fill: Tokens.color.bg; fillEnd: Tokens.color.bgAlt; outline: Tokens.color.redDark }
@@ -114,7 +123,8 @@ Horizontal rule. Its height is the thickness plus the sag.
 | `fade` | `0` | Length at each end over which the line fades in from nothing; `Nc.px(Tokens.shape.rule.fadeLength)` for a section rule. |
 | `notches` | `false` | Short thicker blocks under both ends. |
 | `notchLength` | `Nc.px(Tokens.shape.rule.notch)` | Length of each notch. |
-| `glow` | `false` | Glow behind the line. |
+| `glow` | `false` | The wide light of a lit control behind the line. |
+| `bloom` | bright colour and effects on | Soft halo behind the line. |
 
 ```qml
 NcRule { width: parent.width; thickness: Nc.line(Tokens.shape.barRule.thickness); sag: Nc.px(Tokens.shape.barRule.sagitta); glow: true }
@@ -155,6 +165,7 @@ sibling with the same bounds, so the light sits behind it.
 | `target` | `null` | The item to glow. |
 | `color` | `Tokens.color.cyan` | Glow colour. |
 | `active` | `true` | Draws nothing while `false`. |
+| `soft` | `false` | The bloom of a bright stroke (`Tokens.shape.bloom`) instead of the light of a lit control (`Tokens.shape.glow`). |
 | `reach` | `Nc.px(Tokens.shape.glow.reach)` | Distance from the silhouette at which the light is still visible. |
 | `strength` | `Tokens.shape.glow.alpha` | Glow alpha. |
 
@@ -171,8 +182,9 @@ All kit text. The item is sized to the text, on whole device pixels.
 | `text` | `""` | The text, rendered as plain text. |
 | `style` | `"body"` | A key of `Tokens.type`: sets family, size, weight, capitals, tracking. |
 | `color` | `Tokens.color.red` | Text colour. |
-| `glow` | `false` | Glow behind the text. |
+| `glow` | `false` | The wide light of a lit control behind the text. |
 | `glowColor` | `color` | Glow colour. |
+| `bloom` | bright colour and effects on | Soft halo behind the text, in its own colour. |
 | `horizontalAlignment` | `Text.AlignLeft` | As `Text`. |
 | `elide` | `Text.ElideNone` | As `Text`; set a `width` with it. |
 | `wrapMode` | `Text.NoWrap` | As `Text`; set a `width` with it. |

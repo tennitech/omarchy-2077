@@ -10,9 +10,12 @@ Item {
   property color color: Tokens.color.cyan
   // The FX-off path: no glow is drawn while false.
   property bool active: true
+  // The tight halo of a bright stroke (Tokens.shape.bloom) instead of the
+  // wide light of a lit control (Tokens.shape.glow).
+  property bool soft: false
   // Distance from the silhouette at which the light is still visible.
-  property real reach: Nc.px(Tokens.shape.glow.reach)
-  property real strength: Tokens.shape.glow.alpha
+  property real reach: Nc.px(soft ? Tokens.shape.bloom.reach : Tokens.shape.glow.reach)
+  property real strength: soft ? Tokens.shape.bloom.alpha : Tokens.shape.glow.alpha
 
   MultiEffect {
     anchors.fill: parent

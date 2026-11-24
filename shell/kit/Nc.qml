@@ -17,6 +17,20 @@ QtObject {
     return Qt.rgba((a.r + b.r) / 2, (a.g + b.g) / 2, (a.b + b.b) / 2, (a.a + b.a) / 2)
   }
 
+  // The effects switch a kit item inherits: the `fx` of its nearest ancestor
+  // that has one (a control, a page); on when none does.
+  function fxOf(item) {
+    for (var p = item ? item.parent : null; p; p = p.parent) {
+      if (p.fx !== undefined) return p.fx
+    }
+    return true
+  }
+
+  // Whether a colour is bright enough to bloom (Tokens.shape.bloom.floor).
+  function lit(c) {
+    return c.a > 0 && Math.max(c.r, c.g, c.b) >= Tokens.shape.bloom.floor
+  }
+
   function snap(v) {
     return Math.round(v * dpr) / dpr
   }

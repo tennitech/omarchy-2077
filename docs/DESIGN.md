@@ -37,7 +37,8 @@ Roles, not swatches. Use the token named in the middle column.
 Rules:
 
 - Never place cyan text on a red fill or red text on a cyan fill.
-- Glow is additive light of the element's own colour (blur 12, alpha 0.55), applied to cyan actives, the red bar rule and the wordmark only. Body text does not glow.
+- Glow is additive light of the element's own colour (blur 12, alpha 0.55), applied to cyan actives, the red bar rule and the wordmark only.
+- Bloom is the soft halo every bright stroke has: text, lines, outlines, key chips and icons in red, cyan, paper or gold (`shape.bloom`; Gate A review 1, item 2). It is on at FX subtle and above and absent with FX off. Dim colours (`redMid`, `redDark`, `cyanDim`) do not bloom.
 - The lime/teal pair (`lime`, `teal`) belongs to the breach-protocol look and is used only by the terminal-ui variant (terminal headers, the dev gallery, optional lock variant). Do not mix it into menus.
 - Marketing yellow `#FCEE0A` appears only on the wordmark.
 

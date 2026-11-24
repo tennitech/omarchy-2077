@@ -8,8 +8,14 @@ Item {
   property string text: ""
   property string style: "body"
   property color color: Tokens.color.red
+  // Effects switch, taken from the nearest ancestor that has one.
+  property bool fx: Nc.fxOf(root)
+  // The wide light of a lit control, in glowColor.
   property bool glow: false
   property color glowColor: color
+  // The soft halo of bright text, in its own colour: on for bright colours
+  // while effects are on.
+  property bool bloom: fx && Nc.lit(color)
   property int horizontalAlignment: Text.AlignLeft
   property int elide: Text.ElideNone
   property int wrapMode: Text.NoWrap
@@ -29,8 +35,9 @@ Item {
   NcGlow {
     anchors.fill: label
     target: label
-    color: root.glowColor
-    active: root.glow
+    color: root.glow ? root.glowColor : root.color
+    soft: !root.glow
+    active: root.glow || root.bloom
   }
 
   Text {

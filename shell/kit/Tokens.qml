@@ -283,7 +283,7 @@ QtObject {
   }
 
   component ShapeBloomTokens: QtObject {
-    readonly property int reach: 3
+    readonly property int reach: 12
     readonly property real alpha: 0.6
     readonly property real floor: 0.8
   }
