@@ -6,18 +6,16 @@
 
 add_newline = true
 command_timeout = 200
-format = "$directory$git_branch$git_status$status$character"
+format = "${custom.path}$git_branch$git_status$status$character"
 
-[directory]
-truncation_length = 2
-truncation_symbol = "…/"
-read_only = " RO"
+# Starship has no case option, so the path segment is a custom module that
+# prints the directory in capitals, shortened to its last two parts.
+[custom.path]
+when = true
+shell = ["bash", "--noprofile", "--norc"]
+command = 'p=${PWD/#$HOME/\~}; IFS=/ read -ra a <<<"$p"; (( ${#a[@]} > 2 )) && p="…/${a[-2]}/${a[-1]}"; printf "%s" "${p^^}"; [[ -w . ]] || printf " RO"'
 style = "fg:{{ color.red }} bg:{{ color.redFaint }}"
-read_only_style = "fg:{{ color.redHot }} bg:{{ color.redFaint }}"
-repo_root_style = "bold fg:{{ color.red }} bg:{{ color.redFaint }}"
-format = "[▌](fg:{{ color.red }} bg:{{ color.redFaint }})[ $path ]($style)[$read_only]($read_only_style)[](fg:{{ color.redFaint }}) "
-repo_root_format = "[▌](fg:{{ color.red }} bg:{{ color.redFaint }})[ $before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path ]($style)[$read_only]($read_only_style)[](fg:{{ color.redFaint }}) "
-before_repo_root_style = "fg:{{ color.red }} bg:{{ color.redFaint }}"
+format = "[▌](fg:{{ color.red }} bg:{{ color.redFaint }})[ $output ]($style)[](fg:{{ color.redFaint }}) "
 
 [git_branch]
 symbol = ""
