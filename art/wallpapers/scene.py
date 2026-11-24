@@ -101,7 +101,7 @@ def wire_city(w, h, part):
                         ins = rnd.uniform(0.08, 0.2)
                         add(gx + ins, gx + 1 - ins, gy + ins, gy + 1 - ins, tall(), e)
     boxes.sort()
-    body = ['<rect width="%d" height="%d" fill="%s"/>' % (w, h, c['bgDeep']),
+    body = ['<rect width="%d" height="%d" fill="%s"/>' % (w, h, c['fieldAlt']),
             '<rect width="%d" height="%d" fill="url(#gNavy)"/>' % (w, h)]
     # roads: thin cyan double lines along the free grid lines, brighter toward the edges
     rd = {0: '', 1: '', 2: ''}
@@ -118,10 +118,11 @@ def wire_city(w, h, part):
                     p0 = iso(g0[0] + (off if axis == 1 else 0), g0[1] + (off if axis == 0 else 0))
                     p1 = iso(g1[0] + (off if axis == 1 else 0), g1[1] + (off if axis == 0 else 0))
                     rd[band] += 'M%.1f %.1fL%.1f %.1f' % (p0 + p1)
-    for band, op in ((0, 0.3), (1, 0.6), (2, 0.95)):
+    for band, col, op, sw in ((0, 'cyanDim', 0.35, 2.0), (1, 'cyanDim', 0.75, 2.6), (2, 'cyanSoft', 0.9, 3.2)):
         if rd[band]:
-            body.append('<path d="%s" stroke="%s" stroke-width="%.1f" opacity="%.2f" fill="none" filter="url(#glowC)"/>' % (rd[band], c['cyanSoft'] if band == 2 else c['cyanDim'], 2.2 * k, op))
-    # canal banks
+            body.append('<path d="%s" stroke="%s" stroke-width="%.1f" opacity="%.2f" fill="none" filter="url(#glowC)"/>' % (rd[band], c[col], sw * k, op))
+    # canal: navy water between two banks
+    banks = []
     for s in (-1, 1):
         pts = []
         for a in range(-40, 41):
@@ -129,6 +130,9 @@ def wire_city(w, h, part):
             # solve (gx-gy)*0.6+(gx+gy)*0.12 = s*2.2 along the normal (1,-1)
             off = (s * 2.2 - (gx + gy) * 0.12) / 1.2
             pts.append(iso(gx + off, gy - off))
+        banks.append(pts)
+    body.append('<path d="M%s" fill="%s" opacity="0.9"/>' % ('L'.join('%.1f %.1f' % p for p in banks[0] + banks[1][::-1]), c['bgViolet']))
+    for pts in banks:
         body.append('<path d="M%s" stroke="%s" stroke-width="%.1f" fill="none" opacity="0.5"/>' % ('L'.join('%.1f %.1f' % p for p in pts), c['cyanDim'], 2 * k))
     # blocks: translucent red faces, red edges, a lit roof
     for _, a0, a1, b0, b1, z, e in boxes:
@@ -160,16 +164,15 @@ def wire_city(w, h, part):
         if centre_weight(x, y) < 0.6:
             continue
         body.append('<path d="M%s" stroke="%s" stroke-width="%.1f" fill="none" filter="url(#glowC)"/>' % ('L'.join('%.1f %.1f' % q for q in p), c['cyan'], 3 * k))
-    defs = ('<radialGradient id="gNavy" cx="0.5" cy="0.5" r="0.75"><stop offset="0" stop-color="{bg}" stop-opacity="1"/>'
-            '<stop offset="1" stop-color="{deep}" stop-opacity="0"/></radialGradient>'
+    defs = ('<radialGradient id="gNavy" cx="0.5" cy="0.5" r="0.75"><stop offset="0" stop-color="{navy}" stop-opacity="1"/>'
+            '<stop offset="1" stop-color="{deep}" stop-opacity="0.6"/></radialGradient>'
             '<linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}" stop-opacity="0.75"/>'
             '<stop offset="0.5" stop-color="{top}" stop-opacity="0"/></linearGradient>'
             '<filter id="glowC" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="{g:.1f}" result="a"/>'
             '<feMerge><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
             '<radialGradient id="gVig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.6" stop-color="{deep}" stop-opacity="0"/>'
             '<stop offset="1" stop-color="{deep}" stop-opacity="0.85"/></radialGradient>').format(
-        bg=c['bg'], deep=c['bgDeep'], top=c['bgRedTop'], g=3 * k)
-    body.append('<rect width="%d" height="%d" fill="url(#gTop)"/>' % (w, h))
+        navy=c['bgViolet'], deep=c['bgDeep'], top=c['bgRedTop'], g=3 * k)
     body.append('<rect width="%d" height="%d" fill="url(#gVig)"/>' % (w, h))
     if part != 'base':
         d, r = calm(w, h, c, 0.45); defs += d; body.append(r)
