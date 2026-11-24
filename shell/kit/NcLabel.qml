@@ -1,5 +1,6 @@
 // All kit text. `style` names an entry of Tokens.type (DESIGN.md section 3),
-// which sets family, size, weight, capitals and tracking.
+// which sets family, size, weight, capitals, tracking and, where the style
+// has one, the distance between lines.
 import QtQuick
 
 Item {
@@ -65,6 +66,7 @@ Item {
     horizontalAlignment: root.horizontalAlignment
     elide: root.elide
     wrapMode: root.wrapMode
-    lineHeight: root.lineHeight
+    lineHeightMode: root.spec.line > 0 ? Text.FixedHeight : Text.ProportionalHeight
+    lineHeight: root.spec.line > 0 ? Math.round(root.spec.line * Nc.s * root.lineHeight) : root.lineHeight
   }
 }

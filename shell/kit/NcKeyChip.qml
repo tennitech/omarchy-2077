@@ -2,6 +2,7 @@
 // draws that icon instead of the box (the mouse variants): a little taller
 // than the box and centred in a slot as wide as it is tall, as the mouse glyph
 // is in the reference footers (graphics 1743..1763 in a slot 1736..1770).
+// The key "ENTER" is a low chip with a return arrow in it (confirm-save 992,455).
 import QtQuick
 
 Item {
@@ -18,10 +19,11 @@ Item {
   property bool fx: Nc.fxOf(root)
 
   readonly property bool drawn: icon.toString() !== ""
+  readonly property bool enter: !drawn && label === "ENTER"
   readonly property real inset: Nc.px(Tokens.shape.keyChip.radius) + box.border.width
 
-  implicitWidth: drawn ? mark.size : Math.max(size, Nc.snap(glyph.implicitWidth + inset * 2))
-  implicitHeight: size
+  implicitWidth: drawn ? mark.size : enter ? size : Math.max(size, Nc.snap(glyph.implicitWidth + inset * 2))
+  implicitHeight: enter ? Nc.px(Tokens.shape.keyChip.low) : size
 
   NcGlow {
     anchors.fill: box
@@ -46,7 +48,7 @@ Item {
     id: glyph
 
     anchors.centerIn: parent
-    visible: !root.drawn
+    visible: !root.drawn && !root.enter
     text: root.label
     style: root.label.length > 2 ? "bodyMin" : root.label.length > 1 ? "bodySm" : "control"
     color: root.pressed ? Tokens.color.bg : root.color
@@ -56,9 +58,9 @@ Item {
     id: mark
 
     anchors.centerIn: parent
-    visible: root.drawn
-    source: root.icon
-    color: root.color
-    size: root.size + Nc.px(Tokens.shape.strokeStrong * 2)
+    visible: root.drawn || root.enter
+    source: root.enter ? Qt.resolvedUrl("icons/enter.svg") : root.icon
+    color: root.enter && root.pressed ? Tokens.color.bg : root.color
+    size: root.enter ? Nc.px(Tokens.shape.keyChip.mark) : root.size + Nc.px(Tokens.shape.strokeStrong * 2)
   }
 }

@@ -211,7 +211,7 @@ All kit text. The item is sized to the text, on whole device pixels.
 | `horizontalAlignment` | `Text.AlignLeft` | As `Text`. |
 | `elide` | `Text.ElideNone` | As `Text`; set a `width` with it. |
 | `wrapMode` | `Text.NoWrap` | As `Text`; set a `width` with it. |
-| `lineHeight` | `1` | Line height multiplier. |
+| `lineHeight` | `1` | Line height multiplier; of the style's own line distance where it has one (`message`). |
 | `paintedWidth` | read-only | Width of the drawn text. |
 
 ```qml
@@ -283,7 +283,7 @@ Key hint: a small rounded square with the key's glyph. Not an `NcControl`.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `label` | `""` | Key name, drawn in caps (`"F1"`, `"ESC"`). |
+| `label` | `""` | Key name, drawn in caps (`"F1"`, `"ESC"`). `"ENTER"` is a low chip with a return arrow in it. |
 | `icon` | none | URL of an icon drawn instead of the box (`icons/mouse.svg`); narrower than the box and a little taller. |
 | `color` | `Tokens.color.cyan` | Outline and glyph colour. |
 | `pressed` | `false` | Filled, with a dark glyph. |
