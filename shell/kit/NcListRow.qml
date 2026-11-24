@@ -80,7 +80,7 @@ NcControl {
       text: root.text
       style: "label"
       elide: Text.ElideRight
-      color: !root.enabled ? Tokens.color.redDark : root.marked ? Tokens.color.cyan : root.selected ? Tokens.color.cyanSoft : root.hovered ? Tokens.color.redHot : Tokens.color.red
+      color: !root.enabled ? Tokens.color.redDark : root.marked || root.selected ? Tokens.color.cyan : root.hovered ? Tokens.color.redHot : Tokens.color.red
     }
 
     NcLabel {

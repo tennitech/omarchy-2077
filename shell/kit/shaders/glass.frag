@@ -29,6 +29,7 @@ layout(std140, binding = 0) uniform buf {
     float streakLength;   // device px
     float edge;           // device px
     float edgeAlpha;
+    float edgeAcross;
     float spillAlpha;
     float noiseAlpha;
 };
@@ -70,7 +71,7 @@ void main() {
     a += (hash(p) - 0.5) * 2.0 * noiseAlpha;
 
     float side = step(min(x, w - 1.0 - x), edge - 1.0);
-    a = mix(a, max(a, edgeAlpha * far), side) * down;
+    a = mix(a, max(a, edgeAlpha * mix(1.0, edgeAcross, x / max(w - 1.0, 1.0))), side) * down;
 
     a = clamp(a, 0.0, 1.0);
     // Dark rows also block some of the scene behind the pane.

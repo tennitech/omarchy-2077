@@ -54,6 +54,7 @@ Item {
     readonly property real streakLength: Nc.px(Tokens.shape.glass.streakLength) * Nc.dpr
     readonly property real edge: Nc.line(Tokens.shape.glass.edge) * Nc.dpr
     readonly property real edgeAlpha: Tokens.shape.glass.edgeAlpha * root.strength
+    readonly property real edgeAcross: Tokens.shape.glass.edgeAcross
     readonly property real spillAlpha: Tokens.shape.glass.spillAlpha * root.strength
     readonly property real noiseAlpha: Tokens.shape.scanline.grainAlpha
 

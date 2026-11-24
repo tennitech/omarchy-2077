@@ -19,6 +19,9 @@ NcControl {
   // Distance from one tab's left edge to the next; 0 packs the tabs with a
   // fixed gap instead.
   property real pitch: 0
+  // Width from the outside of one end chip to the outside of the other; 0
+  // lets the tabs decide it.
+  property real span: 0
 
   readonly property int count: model ? model.length : 0
 
@@ -81,12 +84,13 @@ NcControl {
 
     spacing: Nc.px(Tokens.shape.controlHeight + (root.pitch > 0 ? Tokens.shape.chamfer.md : Tokens.shape.stroke))
 
-    End { by: -1; key: root.prevKey }
+    End { id: prev; by: -1; key: root.prevKey }
 
     Row {
       // Caps sit a little under the chips' centre line (graphics 509,38).
       anchors.verticalCenter: parent.verticalCenter
       anchors.verticalCenterOffset: Nc.px(Tokens.shape.strokeStrong)
+      width: root.span > 0 ? root.span - (prev.width + next.width) - strip.spacing * 2 : implicitWidth
       spacing: root.pitch > 0 ? 0 : Nc.px(Tokens.shape.tabGap)
 
       Repeater {
@@ -146,6 +150,6 @@ NcControl {
       }
     }
 
-    End { by: 1; key: root.nextKey }
+    End { id: next; by: 1; key: root.nextKey }
   }
 }
