@@ -133,7 +133,7 @@ gallery() {
   pages=${GALLERY_PAGES:-$(grep -c . "$list")}
   mkdir -p "$out/gallery" "$out/sxs"
   # Park the pointer in a corner: left where it was, it hovers a control.
-  "$root/tools/vm" sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 1919, y = 1079 })" >/dev/null 2>&1 || true'
+  "$root/tools/vm" sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'
   while IFS=$'\t' read -r -u 3 name ref crop; do
     (( i < pages )) || break
     i=$(( i + 1 ))

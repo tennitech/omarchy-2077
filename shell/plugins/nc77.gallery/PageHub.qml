@@ -138,6 +138,7 @@ Sheet {
     height: Nc.px(root.ref.header.h)
     outline: Tokens.color.panelRed2
     doubleGap: Nc.px(root.ref.header.lip)
+    fill: Tokens.color.band
 
     NcLabel {
       x: Nc.px(root.ref.header.text - root.ref.header.x)
