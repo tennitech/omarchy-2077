@@ -42,7 +42,7 @@ Taken with `tools/px.py` from the 1920x1080 screenshots. Coordinates are x,y fro
 | Tab key chips `[1]`, `[3]` | x ≈ 450 and x ≈ 1468, about 26 square |
 | Label column left edge | x = 505 |
 | Control column | x = 935 to 1385 (width 450) |
-| Control height | 35 to 37 (use 36) |
+| Control height | 40 for fields (outline y 163 to 202), 38 for toggle halves; see the T02 tables for `key-bindings` and `sound` (the first reading, 35 to 37, was the fill inside the outline) |
 | Row pitch | 47 (rows at y = 166, 212/213, 316, 363, 410, 457, 504, 551 …) |
 | Toggle halves | x = 935 to 1157 and 1163 to 1385 (222 each, gap 6); 1px brighter outline (`#ed4a43`) on the solid half |
 | Section band | x = 490 to 1410, about 40 high, cyan hairline on top; preceded by ~14 extra px of spacing |

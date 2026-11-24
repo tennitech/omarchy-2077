@@ -215,14 +215,25 @@ def qml_value(v):
     return "var", json.dumps(v)
 
 
-def qml_object(node, depth):
-    pad = "  " * depth
+def qml_type(path):
+    return "".join(p[:1].upper() + p[1:] for p in path) + "Tokens"
+
+
+def qml_groups(node, path=()):
+    """Every nested group below node, innermost first, as (path, group)."""
+    for k, v in node.items():
+        if isinstance(v, dict):
+            sub = path + (qml_name(k),)
+            yield from qml_groups(v, sub)
+            yield sub, v
+
+
+def qml_members(node, path, pad):
     out = []
     for k, v in node.items():
         if isinstance(v, dict):
-            out.append(f"{pad}readonly property QtObject {qml_name(k)}: QtObject {{")
-            out += qml_object(v, depth + 1)
-            out.append(f"{pad}}}")
+            typ = qml_type(path + (qml_name(k),))
+            out.append(f"{pad}readonly property {typ} {qml_name(k)}: {typ} {{}}")
         else:
             typ, lit = qml_value(v)
             out.append(f"{pad}readonly property {typ} {qml_name(k)}: {lit}")
@@ -230,10 +241,17 @@ def qml_object(node, depth):
 
 
 def tokens_qml(tokens):
+    # Each group is an inline component, so a group property has a type that
+    # names its members and qmllint can check Tokens.color.red at every use.
+    m = model(tokens)
     lines = [header("Tokens.qml", TOKENS).rstrip("\n"),
              "// Stateless (ADR-001: one copy per plugin). Geometry is px on the 1920x1080 canvas.",
              "pragma Singleton", "import QtQuick", "", "QtObject {"]
-    lines += qml_object(model(tokens), 1)
+    for path, group in qml_groups(m):
+        lines.append(f"  component {qml_type(path)}: QtObject {{")
+        lines += qml_members(group, path, "    ")
+        lines += ["  }", ""]
+    lines += qml_members(m, (), "  ")
     return "\n".join(lines + ["}"]) + "\n"
 
 
