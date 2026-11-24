@@ -38,7 +38,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
-| T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a: in review (terminal) |
+| T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a done (terminal); b, c todo |
 | T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | todo |
 | T17 | Icon set | P1 | 3 | Fusion | todo |
 | T18 | Cursor theme | P1 | 3 | Fusion | todo |
