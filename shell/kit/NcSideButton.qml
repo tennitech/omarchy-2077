@@ -49,7 +49,10 @@ NcControl {
   Row {
     id: content
 
-    x: root.lip + root.pad * 2
+    // Centred between the lip and the key chip (graphics 1519..1692 and
+    // 1529..1681, both about x 1605); from the lip when there is no chip.
+    readonly property real from: root.lip + root.pad * 2
+    x: chip.visible ? Math.max(root.lip + root.pad, Nc.snap((from + chip.x - root.pad - width) / 2)) : from
     y: Nc.snap((parent.height - height) / 2)
     spacing: root.pad
 

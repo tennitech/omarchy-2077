@@ -13,9 +13,10 @@ NcControl {
   property string nextKey: "3"
   // Type style of the labels: "tab" for settings, "hubTab" for the hub bar.
   property string labelStyle: "tab"
-  // Type style of the current tab's label; the hub bar draws it larger
-  // ("hubTabOn"). Empty uses labelStyle.
-  property string currentStyle: ""
+  // Type style of the current tab's label: settings tabs set it a little
+  // wider ("tabOn"), the hub bar draws it larger ("hubTabOn"). Empty uses
+  // labelStyle.
+  property string currentStyle: labelStyle === "tab" ? "tabOn" : ""
   // Distance from one tab's left edge to the next; 0 packs the tabs with a
   // fixed gap instead.
   property real pitch: 0
@@ -119,12 +120,14 @@ NcControl {
           Row {
             id: cell
 
-            spacing: Nc.px(Tokens.shape.chamfer.sm)
+            // 5 to 7px of ground between icon and label (journal 618..625).
+            spacing: Nc.px(Tokens.shape.strokeStrong * 2)
 
             NcIcon {
               anchors.verticalCenter: parent.verticalCenter
               visible: tab.icon !== ""
               source: tab.icon
+              size: Nc.px(Tokens.shape.tabIconSize)
               color: tab.ink
             }
 

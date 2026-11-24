@@ -88,7 +88,7 @@ NcControl {
       width: parent.width - (badge.visible ? badge.width + root.pad : 0)
       visible: root.subtitle !== ""
       text: root.subtitle
-      style: "label"
+      style: "rowSub"
       elide: Text.ElideRight
       color: !root.enabled ? Tokens.color.redDark : root.lit ? Tokens.color.gold : Tokens.color.redMid
     }

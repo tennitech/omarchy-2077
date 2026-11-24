@@ -389,7 +389,8 @@ NcButton { variant: "dialog"; keyLabel: "F"; text: strings.confirm; onActivated:
 ## NcSideButton
 
 The wide outline button of a settings side column: lip on the left, a raised
-tab on the top edge, a key chip at the right.
+tab on the top edge, a key chip at the right. With a chip the label is centred
+between the lip and the chip; without one it starts at the lip.
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -411,7 +412,7 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 | `currentIndex` | `0` | The active tab. |
 | `prevKey`, `nextKey` | `"1"`, `"3"` | Glyphs of the end chips. |
 | `labelStyle` | `"tab"` | Type style of the labels; `"hubTab"` for the hub bar. |
-| `currentStyle` | `""` | Type style of the current tab's label; `"hubTabOn"` for the hub bar. Empty uses `labelStyle`. |
+| `currentStyle` | `"tabOn"` with `"tab"`, else `""` | Type style of the current tab's label; `"hubTabOn"` for the hub bar. Empty uses `labelStyle`. |
 | `pitch` | `0` | Distance from one tab's left edge to the next, as in the hub bar; `0` packs the tabs with a fixed gap. |
 | `span` | `0` | Width from the outside of one end chip to the outside of the other, as in the hub bar; `0` lets the tabs decide it. |
 | `moved(index)` | signal | The user picked another tab. |
@@ -441,7 +442,7 @@ fills red and the title turns cyan.
 | Property | Default | Meaning |
 |---|---|---|
 | `text` | `""` | Title, drawn in caps. |
-| `subtitle` | `""` | Second line, in caps, at the bottom edge; gold while the row is selected. The row is taller with one. |
+| `subtitle` | `""` | Second line, in smaller caps (`rowSub`), at the bottom edge; gold while the row is selected. The row is taller with one. |
 | `tag` | `""` | Boxed gold tag at the right. |
 | `icon` | none | Icon before the text; larger in a row with a subtitle. |
 
