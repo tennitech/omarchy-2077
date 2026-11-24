@@ -131,6 +131,17 @@ install_fonts() {
   fc-cache -f "$data/fonts" >/dev/null 2>&1 || true
 }
 
+# The screensaver and About art (Omarchy's branding files); the user's own are backed up.
+install_branding() {
+  local file target
+  for file in "$root"/apps/branding/*.txt; do
+    [[ -f $file ]] || continue
+    target=$config/branding/$(basename "$file")
+    claim "$target" branding
+    cp -- "$file" "$target"
+  done
+}
+
 install_plugins() {
   local line id enable target
   for line in "${plugins[@]}"; do
@@ -174,6 +185,7 @@ install() {
   install_theme "$mode"
   keep_background
   install_fonts
+  install_branding
   install_plugins
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
