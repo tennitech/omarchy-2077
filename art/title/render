@@ -1,0 +1,113 @@
+#!/bin/bash
+# Render the title artwork (art/title/scene.py) to PNG.
+#
+#   art/title/render                 title-with-wordmark.png and title-plain.png at 3840x2160 and 5120x2880
+#   art/title/render layers          one transparent PNG per layer, ungraded (for compositing and parallax)
+#   art/title/render frames [N]      N frames (default 144 = 6s at 24fps) of the intro, t = 0..1, at 3840x2160
+#
+# Options: --out DIR (default out/title), --size WxH (repeatable; replaces the default sizes).
+# Needs python3 and one SVG rasteriser: Chromium/Chrome (ships with Omarchy) or rsvg-convert.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+out="$root/out/title"
+sizes=()
+mode=stills
+count=144
+
+while (( $# )); do
+  case $1 in
+    --out) out=$2; shift 2 ;;
+    --size) sizes+=("$2"); shift 2 ;;
+    layers|frames|stills) mode=$1; shift
+      if [[ $mode == frames && ${1:-} =~ ^[0-9]+$ ]]; then count=$((10#$1)); shift; fi ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "art/title/render: unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+(( ${#sizes[@]} )) || { if [[ $mode == stills ]]; then sizes=(3840x2160 5120x2880); else sizes=(3840x2160); fi; }
+
+browser=
+for b in chromium google-chrome chromium-browser google-chrome-stable; do
+  if command -v "$b" >/dev/null; then browser=$b; break; fi
+done
+if [[ -z $browser ]] && ! command -v rsvg-convert >/dev/null; then
+  echo "art/title/render: need chromium, google-chrome or rsvg-convert to rasterise the SVG" >&2
+  exit 1
+fi
+
+tmp=$(mktemp -d)
+stage=
+job=
+cleanup() {
+  if [[ -n $job ]]; then           # the browser and its helpers, so none outlives us or rewrites $tmp
+    kill -KILL -- "-$job" 2>/dev/null || true
+    wait "$job" 2>/dev/null || true
+  fi
+  rm -rf "$tmp" ${stage:+"$stage"}
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# raster <svg> <png> <w> <h>
+raster() {
+  if [[ -n $browser ]]; then
+    setsid "$browser" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+      --default-background-color=00000000 --user-data-dir="$tmp/profile" \
+      --window-size="$3,$4" --screenshot="$2" "file://$1" >/dev/null 2>&1 &
+    job=$!                       # as a job, so an interrupt reaches the traps even if the browser ignores it
+    wait "$job"
+    job=
+  else
+    rsvg-convert -w "$3" -h "$4" -o "$2" "$1"
+  fi
+  [[ -s $2 ]] || { echo "art/title/render: rasteriser produced no file for $2" >&2; exit 1; }
+}
+
+# shot <png> <size> <scene.py args...>
+shot() {
+  local png=$1 size=$2; shift 2
+  python3 "$here/scene.py" --size "$size" "$@" >"$tmp/scene.svg"
+  raster "$tmp/scene.svg" "$png" "${size%x*}" "${size#*x}"
+  echo "$png"
+}
+
+mkdir -p "$out"
+plain=ground,panel,bars,matrix,plus,grime
+
+case $mode in
+  stills)
+    for size in "${sizes[@]}"; do
+      shot "$out/title-with-wordmark-$size.png" "$size"
+      shot "$out/title-plain-$size.png" "$size" --layers "$plain"
+    done ;;
+  layers)
+    for size in "${sizes[@]}"; do
+      n=0
+      for layer in ground panel bars matrix plus wordmark grime; do
+        n=$((n + 1))
+        shot "$out/layer-$size-$n-$layer.png" "$size" --layers "$layer" --no-grade
+      done
+    done ;;
+  frames)
+    # Render into a staging directory on the same filesystem and swap it in only
+    # when the sequence is complete: an interrupted run keeps the previous
+    # sequence, and a shorter run does not leave the tail of a longer one.
+    mkdir -p "$out/frames"
+    stage="$out/frames/.stage.$$"
+    for size in "${sizes[@]}"; do
+      rm -rf "$stage"; mkdir -p "$stage"
+      for ((i = 0; i < count; i++)); do
+        t=$(awk -v i="$i" -v n="$count" 'BEGIN { printf "%.5f", (n > 1) ? i / (n - 1) : 1 }')
+        shot "$(printf '%s/title-%s-%04d.png' "$stage" "$size" "$i")" "$size" --t "$t" --layers "$plain" >/dev/null
+      done
+      trap '' INT TERM                               # the swap itself is not interruptible
+      rm -f "$out/frames/title-$size-"[0-9]*.png
+      (( count == 0 )) || mv "$stage"/title-"$size"-*.png "$out/frames/"
+      rmdir "$stage"
+      trap 'exit 130' INT; trap 'exit 143' TERM
+      echo "$out/frames/title-$size-0000.png .. $(printf '%04d' $(( count > 0 ? count - 1 : 0 ))).png ($count frames)"
+    done ;;
+esac
