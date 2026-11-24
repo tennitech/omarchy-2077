@@ -1,7 +1,7 @@
 # shell/kit
 
-The drawing primitives every Omarchy 2077 surface is assembled from
-(`docs/DESIGN.md` section 4). Controls arrive with T04 slice b.
+The drawing primitives and controls every Omarchy 2077 surface is assembled
+from (`docs/DESIGN.md` section 4).
 
 ## Using it
 
@@ -26,8 +26,9 @@ Rules that hold for every component:
   own properties through `Style.duration()`.
 - **Text is plain.** `NcLabel` renders `Text.PlainText`.
 
-Each one is shown in every state by the gallery:
-`omarchy-shell shell summon nc77.gallery '{"page":3}'`.
+Each one is shown in every state by the gallery: primitives on page 3,
+controls on pages 4 and 5
+(`omarchy-shell shell summon nc77.gallery '{"page":4}'`).
 
 ## Nc (singleton)
 
@@ -211,4 +212,274 @@ An SVG drawn in one token colour, whatever colours the file uses. Icons live in
 
 ```qml
 NcIcon { source: Qt.resolvedUrl("kit/icons/arrow.svg"); color: Tokens.color.cyan }
+```
+
+## Controls
+
+Every control below is an `NcControl`, so it shares these members and they are
+not repeated in the tables:
+
+| Member | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Item's own flag. `false` draws the disabled look and ignores input. |
+| `selected` | `false` | The control is the chosen one of its group. |
+| `fx` | `true` | Glow and scanlines. Bind to the surface's effects switch. |
+| `hasCursor` | `false` | Draw the focus look without holding keyboard focus (a list's current row). |
+| `tappable` | `true` | A click or Enter/Space fires `activated()`. |
+| `showAs` | `""` | Force a look: `"hover"`, `"focus"` or `"pressed"`. For the gallery and scenes only. |
+| `look` | read-only | `"rest"`, `"hover"`, `"focus"`, `"pressed"`, `"selected"` or `"disabled"`. |
+| `activated()` | signal | Clicked, or Enter, Return or Space while focused. |
+
+States: keyboard focus is always drawn in cyan. Controls take focus on Tab and
+on click. State changes ease over `Tokens.motion.fast` through
+`Style.duration()`, so animations off makes them instant. A control sets its own
+value property and then emits its signal; user input therefore replaces a
+binding on that property, so write the value back from the signal handler
+rather than binding it one way.
+
+`Nc.mix(a, b)` gives the colour halfway between two token colours, for the
+ghost fills that sit between two tokens.
+
+## NcKeyChip
+
+Key hint: a small rounded square with the key's glyph. Not an `NcControl`.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `label` | `""` | Key name, drawn in caps (`"F1"`, `"ESC"`). |
+| `icon` | none | URL of an icon drawn instead of the box (`icons/mouse.svg`). |
+| `color` | `Tokens.color.cyan` | Outline and glyph colour. |
+| `pressed` | `false` | Filled, with a dark glyph. |
+| `size` | `Nc.px(Tokens.shape.keyChip.size)` | Height; the chip widens for long labels. |
+
+```qml
+NcKeyChip { label: "ESC" }
+```
+
+## NcHintBar
+
+Footer hints: a row of chip and label pairs. Anchor its right edge. Not an
+`NcControl`; each hint is one.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `model` | `[]` | Entries `{ key, label }` or `{ icon, label }`; `enabled: false` dims one. |
+| `fx` | `true` | Label glow on hover. |
+| `triggered(index)` | signal | A hint was clicked. |
+
+```qml
+NcHintBar { model: [{ key: "ESC", label: strings.close }]; onTriggered: root.close() }
+```
+
+## NcSelector
+
+Settings selector: a field with `< value >` and a row of pips for the position.
+Left/Right, the wheel and the arrows change it.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `model` | `[]` | The values, as strings. |
+| `currentIndex` | `0` | Index of the shown value. |
+| `wrap` | `true` | Step past the last value to the first. |
+| `moved(index)` | signal | The user picked another value. |
+
+```qml
+NcSelector { model: ["Low", "High"]; currentIndex: q; onMoved: index => q = index }
+```
+
+## NcToggle
+
+Settings toggle: OFF and ON halves; the chosen half is solid, the other a
+ghost. Click, Enter or Space flips it; Left and Right pick a side.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `checked` | `false` | On. |
+| `offText`, `onText` | `"OFF"`, `"ON"` | Labels of the halves; pass translated strings. |
+| `toggled(checked)` | signal | The user asked for this value. |
+
+```qml
+NcToggle { checked: muted; onToggled: checked => muted = checked }
+```
+
+## NcSlider
+
+Settings slider: a field with the value centred and a red thumb block. Drag,
+click, the wheel, Left/Right, Home and End change it.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `from`, `to` | `0`, `100` | Range. |
+| `value` | `0` | Position. |
+| `stepSize` | `1` | Step of a key press or wheel notch. |
+| `valueText` | rounded `value` | Text shown in the field. |
+| `moved(value)` | signal | The user asked for this value. |
+
+```qml
+NcSlider { value: volume; onMoved: value => volume = value }
+```
+
+## NcTextField
+
+The settings field with cyan text, a cyan block caret and a dim placeholder.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text` | `""` | Content. |
+| `placeholder` | `""` | Shown while empty. |
+| `echoMode` | `TextInput.Normal` | As `TextInput`. |
+| `maximumLength` | `32767` | As `TextInput`. |
+| `readOnly` | `false` | As `TextInput`. |
+| `edited(text)` | signal | The user changed the text. |
+| `accepted()` | signal | Enter. |
+
+```qml
+NcTextField { placeholder: strings.search; onAccepted: root.search(text) }
+```
+
+## NcButton
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text` | `""` | Label, drawn in caps. |
+| `variant` | `"outline"` | `"outline"` (DEFAULTS), `"primary"` (filled cyan) or `"dialog"` (tinted, with a key chip). |
+| `keyLabel` | `""` | Key chip before the label. |
+
+```qml
+NcButton { variant: "dialog"; keyLabel: "F"; text: strings.confirm; onActivated: root.confirm() }
+```
+
+## NcSideButton
+
+The wide outline button of a settings side column: lip on the left, a raised
+tab on the top edge, a key chip at the right.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text` | `""` | Label, drawn in caps. |
+| `keyLabel` | `""` | Key chip at the right end. |
+| `icon` | none | Icon before the label. |
+
+```qml
+NcSideButton { text: strings.scheme; keyLabel: "Z"; onActivated: root.openScheme() }
+```
+
+## NcTabStrip
+
+Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `model` | `[]` | Strings, or `{ label, icon }` for hub tabs; `enabled: false` dims one. |
+| `currentIndex` | `0` | The active tab. |
+| `prevKey`, `nextKey` | `"1"`, `"3"` | Glyphs of the end chips. |
+| `moved(index)` | signal | The user picked another tab. |
+
+```qml
+NcTabStrip { model: [strings.sound, strings.display]; currentIndex: tab; onMoved: index => tab = index }
+```
+
+## NcMenuItem
+
+Menu row: text only. Selected, focused or pressed it gets the cyan frame with
+the hatched chip and a glyph block.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text` | `""` | Label, drawn in caps. |
+
+```qml
+NcMenuItem { text: strings.capture; hasCursor: ListView.isCurrentItem; onActivated: root.run(index) }
+```
+
+## NcListRow
+
+Framed list row with an edge bar, a title, a subtitle and a tag. Selected it
+fills red and the title turns cyan.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text` | `""` | Title, drawn in caps. |
+| `subtitle` | `""` | Gold line under the title. |
+| `tag` | `""` | Boxed gold tag at the right. |
+| `icon` | none | Icon before the text. |
+
+```qml
+NcListRow { text: name; subtitle: status; selected: ListView.isCurrentItem; onActivated: root.pick(index) }
+```
+
+## NcCard
+
+The tinted, outlined panel dialogs and tooltips sit on. Children go in the
+body, right of the lip and under the title. Not an `NcControl`.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `title` | `""` | Title line with a rule under it; empty draws none. |
+| `accent` | `"red"` | `"red"` or `"cyan"` (tooltips and live panels). |
+| `lip` | `Nc.px(Tokens.shape.rowPitch)` | Width of the lighter band down the left edge; `0` draws none. |
+| `padding` | `Nc.px(Tokens.shape.chamfer.lg)` | Space around the body. |
+| `fx` | `true` | Glow and scanlines. |
+
+```qml
+NcCard { title: strings.replace; NcLabel { text: strings.replaceBody; style: "body" } }
+```
+
+## NcProgress
+
+A thin track with a brighter fill. Not an `NcControl`.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `from`, `to` | `0`, `1` | Range. |
+| `value` | `0` | Position. |
+| `showLabel` | `false` | Percent at the right end. |
+| `caution` | `false` | Gold fill with hazard stripes. |
+| `color` | red, or gold with `caution` | Fill colour; pass `Tokens.color.green` for a positive value. |
+| `thickness` | `Nc.line(Tokens.shape.strokeStrong * 2)` | Track height. |
+| `fx` | `true` | Glow on the fill. |
+
+```qml
+NcProgress { value: battery; showLabel: true; caution: battery < 0.2 }
+```
+
+## NcScrollbar
+
+A thin dim track with a brighter thumb. Drag, click, the wheel and Up/Down
+move it.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `flickable` | `null` | The view to follow and scroll. |
+| `position`, `size` | from `flickable` | Thumb start and length, 0..1, when there is no `flickable`. |
+| `stepSize` | `size / 4` | Step of a key press or wheel notch. |
+| `moved(position)` | signal | The user asked for this position (no `flickable`). |
+
+```qml
+NcScrollbar { flickable: list; anchors.right: parent.right; height: list.height }
+```
+
+## NcTile
+
+An inventory-style slot: outlined, cut bottom-right, bracketed, with an icon
+and a caption. Selected it turns cyan.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `icon` | none | Icon in the middle. |
+| `text` | `""` | Caption inside the bottom edge. |
+| `badge` | `""` | Small count at the top right. |
+
+```qml
+NcTile { icon: Qt.resolvedUrl("kit/icons/grid.svg"); text: strings.apps; onActivated: root.open("apps") }
+```
+
+## NcControl and NcField
+
+`NcControl` is the base described above; derive from it for a new control.
+`NcField` is the 450x40 field under the selector, slider and text field: give
+it the control's `look` and `fx`.
+
+```qml
+NcControl { id: c; NcField { anchors.fill: parent; look: c.look; fx: c.fx } }
 ```

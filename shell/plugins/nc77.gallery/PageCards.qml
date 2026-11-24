@@ -23,10 +23,6 @@ Sheet {
     return name === "hover" || name === "focus" || name === "pressed" ? name : ""
   }
 
-  function focusFirst() {
-    firstControl.forceActiveFocus(Qt.TabFocusReason)
-  }
-
   component StateName: NcLabel {
     width: root.gutter - root.gap
     style: "bodyMin"
@@ -226,8 +222,6 @@ Sheet {
           spacing: Nc.px(Tokens.shape.toggleGap)
 
           NcButton {
-            id: firstControl
-
             variant: "dialog"
             keyLabel: "F"
             text: root.t("sample.confirm")

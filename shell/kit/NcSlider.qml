@@ -57,7 +57,7 @@ NcControl {
     x: Nc.snap(root.position * root.travel)
     width: Nc.px(Tokens.shape.controlHeight)
     height: parent.height
-    chamfer: Nc.px(Tokens.shape.chamfer.toggle)
+    chamfer: Nc.px(Tokens.shape.chamfer.lg)
     fill: !root.enabled ? Tokens.color.redDark : root.held ? Tokens.color.cyan : root.hovered || root.focused ? Tokens.color.red : Nc.mix(Tokens.color.red, Tokens.color.redMid)
     outlineWidth: 0
 

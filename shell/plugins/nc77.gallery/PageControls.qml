@@ -25,10 +25,6 @@ Sheet {
     return name === "hover" || name === "focus" || name === "pressed" ? name : ""
   }
 
-  function focusFirst() {
-    firstControl.forceActiveFocus(Qt.TabFocusReason)
-  }
-
   // The state names down the left edge, one per row of `step`.
   component StateNames: Column {
     id: names
@@ -374,8 +370,6 @@ Sheet {
           spacing: root.small * 2
 
           NcTabStrip {
-            id: firstControl
-
             model: [root.t("tab.sound"), root.t("tab.display"), root.t("tab.keyboard"), root.t("tab.network")]
             currentIndex: 1
             fx: root.fx
