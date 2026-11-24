@@ -26,11 +26,20 @@ Item {
   // styles smaller than that keep their own size as the floor.
   readonly property int pixelSize: Math.max(Math.ceil(Math.min(spec.px, Tokens.type.bodyMin.px) / Nc.dpr), Math.round(spec.px * Nc.s))
   readonly property real paintedWidth: label.contentWidth
+  // Height of this style's capitals, for placing something against their top.
+  readonly property real capHeight: caps.tightBoundingRect.height
 
   // Whole device pixels, so what is laid out after a label stays on the grid.
   implicitWidth: Math.ceil(label.implicitWidth * Nc.dpr) / Nc.dpr
   implicitHeight: Math.ceil(label.implicitHeight * Nc.dpr) / Nc.dpr
   baselineOffset: label.baselineOffset
+
+  TextMetrics {
+    id: caps
+
+    font: label.font
+    text: "H"
+  }
 
   NcGlow {
     anchors.fill: label
