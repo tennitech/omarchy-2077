@@ -12,7 +12,7 @@ Sheet {
   // Reference positions, not design values: where the screenshot has each
   // element. A line the token lint reads as a size says so.
   readonly property var ref: ({
-    title: { x: 871, text: 919, baseline: 69 },
+    title: { x: 871, text: 916, baseline: 69 },
     rule: { x: 40, y: 47, w: 1835, sag: 38 },
     card: { x: 620, y: 299, w: 679, h: 122, lip: 46 },
     icon: { x: 707, y: 324, w: 108, h: 65 },
@@ -47,7 +47,7 @@ Sheet {
     x: Nc.px(root.ref.title.text)
     y: Nc.px(root.ref.title.baseline) - baselineOffset
     text: root.t("dialog.title")
-    style: "heading"
+    style: "screenTitle"
     color: Tokens.color.redMid
   }
 

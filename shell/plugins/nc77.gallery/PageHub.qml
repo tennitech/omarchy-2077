@@ -16,7 +16,7 @@ Sheet {
     statBaseline: 53,
     statBar: 62,
     tabs: { x: 518, y: 41, w: 887, pitch: 162 },
-    resources: { weight: 1586, count: 1725, baseline: 58 },
+    resources: { weight: 1586, weightText: 1614, count: 1725, countText: 1764, baseline: 58 },
     rule: { x: 51, y: 74, w: 1821 },
     header: { x: 136, y: 225, w: 616, h: 52, lip: 9, text: 167, baseline: 258, arrow: 700 },
     rows: { x: 266, y: [296, 377, 458], w: 485 },
@@ -99,11 +99,10 @@ Sheet {
   NcLabel {
     id: weightText
 
-    anchors.left: weight.right
-    anchors.leftMargin: Nc.px(Tokens.shape.chamfer.sm)
+    x: Nc.px(root.ref.resources.weightText)
     y: Nc.px(root.ref.resources.baseline) - baselineOffset
     text: root.t("hub.weight")
-    style: "stat"
+    style: "resource"
   }
 
   NcIcon {
@@ -116,11 +115,10 @@ Sheet {
   }
 
   NcLabel {
-    anchors.left: coin.right
-    anchors.leftMargin: Nc.px(Tokens.shape.chamfer.sm)
+    x: Nc.px(root.ref.resources.countText)
     anchors.baseline: weightText.baseline
     text: root.t("hub.count")
-    style: "stat"
+    style: "resource"
   }
 
   NcRule {
