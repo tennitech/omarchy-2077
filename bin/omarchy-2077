@@ -130,8 +130,9 @@ keep_background() {
   cp -- "$current" "$target"
 }
 
-# Checksum of the installed font files, empty when there are none.
-fonts_sum() { cat -- "$data/fonts/$theme"/* 2>/dev/null | sha256sum; }
+# Checksum of the installed font files, that of no input when there are none
+# (without the redirect, cat with no file would read the terminal).
+fonts_sum() { cat -- "$data/fonts/$theme"/* </dev/null 2>/dev/null | sha256sum; }
 
 install_fonts() {
   local target=$data/fonts/$theme files=("$root"/fonts/*.ttf "$root"/fonts/*.otf "$root"/fonts/*/*.ttf "$root"/fonts/*/*.otf) before
