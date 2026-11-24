@@ -26,6 +26,11 @@ NcControl {
   // Width from the outside of one end chip to the outside of the other; 0
   // lets the tabs decide it.
   property real span: 0
+  // How far the labels' centre line is under the chips'.
+  property real drop: Nc.px(Tokens.shape.tabDrop[labelStyle] ?? 0)
+  // One of Tokens.shape.lens: tabs and end chips are sloped and moved the
+  // way the curved screen has them there. None keeps the strip flat.
+  property var lens: null
 
   readonly property int count: model ? model.length : 0
   readonly property bool spaced: pitch > 0 || stops.length > 0
@@ -62,30 +67,43 @@ NcControl {
   Keys.onRightPressed: step(1)
 
   // A tab cell: `line` is how far its label's baseline is below its top.
-  component Tab: NcControl {
+  component Tab: NcTilt {
     property real line: 0
+
+    lens: root.lens
+    group: root
+    fx: root.fx
   }
 
-  component End: NcControl {
+  component End: NcTilt {
     id: end
 
     property int by: 1
     property string key: ""
 
     anchors.verticalCenter: parent.verticalCenter
-    implicitWidth: chip.implicitWidth
-    implicitHeight: chip.implicitHeight
     visible: key !== ""
-    enabled: root.enabled
-    activeFocusOnTab: false
-    onActivated: root.step(by)
+    lens: root.lens
+    group: root
+    fx: root.fx
 
-    NcKeyChip {
-      id: chip
+    NcControl {
+      id: press
 
-      label: end.key
-      color: !end.enabled ? Tokens.color.cyanFaint : end.hovered ? Tokens.color.cyanHot : Tokens.color.cyan
-      pressed: end.pressed
+      implicitWidth: chip.implicitWidth
+      implicitHeight: chip.implicitHeight
+      enabled: root.enabled
+      activeFocusOnTab: false
+      fx: root.fx
+      onActivated: root.step(end.by)
+
+      NcKeyChip {
+        id: chip
+
+        label: end.key
+        color: !press.enabled ? Tokens.color.cyanFaint : press.hovered ? Tokens.color.cyanHot : Tokens.color.cyan
+        pressed: press.pressed
+      }
     }
   }
 
@@ -97,9 +115,8 @@ NcControl {
     End { id: prev; by: -1; key: root.prevKey }
 
     Row {
-      // Caps sit a little under the chips' centre line (graphics 509,38).
       anchors.verticalCenter: parent.verticalCenter
-      anchors.verticalCenterOffset: Nc.px(Tokens.shape.tabDrop)
+      anchors.verticalCenterOffset: root.drop
       width: root.span > 0 ? root.span - (prev.width + next.width) - strip.spacing * 2 : implicitWidth
       id: tabs
 
@@ -122,73 +139,82 @@ NcControl {
         model: root.model
 
         Tab {
-          id: tab
+          id: bent
 
           required property var modelData
           required property int index
-          readonly property bool current: index === root.currentIndex
-          readonly property string label: typeof modelData === "string" ? modelData : (modelData.label || "")
-          readonly property string icon: typeof modelData === "string" ? "" : (modelData.icon || "")
-          readonly property bool lit: current || hovered
-          readonly property color ink: !enabled ? Tokens.color.redDark : current ? Tokens.color.cyanHot : hovered ? Tokens.color.cyan : Tokens.color.red
-
-          // The current tab's larger icon stands out to the left of its place.
-          readonly property real out: current && icon !== "" && root.currentStyle !== "" ? Nc.px(Tokens.shape.tabIconOut) : 0
 
           line: caption.y + caption.baselineOffset
-          // A click on the part of the icon that stands out belongs to this tab.
-          containmentMask: QtObject {
-            function contains(point: point): bool {
-              return point.x >= -tab.out && point.x < tab.width && point.y >= 0 && point.y < tab.height
-            }
-          }
           y: tabs.line - line
           implicitWidth: index >= root.count - 1 ? cell.implicitWidth
             : index + 1 < root.stops.length ? root.stops[index + 1] - root.stops[index]
             : root.pitch > 0 ? root.pitch : cell.implicitWidth
           implicitHeight: cell.implicitHeight
-          enabled: root.enabled && root.usable(index)
-          activeFocusOnTab: false
-          onActivated: {
-            root.forceActiveFocus(Qt.MouseFocusReason)
-            root.select(index)
-          }
 
-          Row {
-            id: cell
+          NcControl {
+            id: tab
 
-            x: -tab.out
-            // 5 to 7px of ground between icon and label (journal 618..625).
-            spacing: Nc.px(Tokens.shape.strokeStrong * 2) + tab.out
+            readonly property bool current: bent.index === root.currentIndex
+            readonly property string label: typeof bent.modelData === "string" ? bent.modelData : (bent.modelData.label || "")
+            readonly property string icon: typeof bent.modelData === "string" ? "" : (bent.modelData.icon || "")
+            readonly property bool lit: current || hovered
+            readonly property color ink: !enabled ? Tokens.color.redDark : current ? Tokens.color.cyanHot : hovered ? Tokens.color.cyan : Tokens.color.red
 
-            NcIcon {
-              // The icon's top stands above the capitals of its label.
-              y: Nc.snap(caption.y + caption.baselineOffset - caption.capHeight) - Nc.px(Tokens.shape.tabIconRise)
-              visible: tab.icon !== ""
-              source: tab.icon
-              size: Nc.px(Tokens.shape.tabIconSize)
-              color: tab.ink
+            // The current tab's larger icon stands out to the left of its place.
+            readonly property real out: current && icon !== "" && root.currentStyle !== "" ? Nc.px(Tokens.shape.tabIconOut) : 0
+
+            // A click on the part of the icon that stands out belongs to this tab.
+            containmentMask: QtObject {
+              function contains(point: point): bool {
+                return point.x >= -tab.out && point.x < tab.width && point.y >= 0 && point.y < tab.height
+              }
+            }
+            width: bent.width
+            height: bent.height
+            enabled: root.enabled && root.usable(bent.index)
+            activeFocusOnTab: false
+            fx: root.fx
+            onActivated: {
+              root.forceActiveFocus(Qt.MouseFocusReason)
+              root.select(bent.index)
             }
 
-            NcLabel {
-              id: caption
+            Row {
+              id: cell
 
-              anchors.verticalCenter: parent.verticalCenter
-              text: tab.label
-              style: tab.current && root.currentStyle !== "" ? root.currentStyle : root.labelStyle
-              color: tab.ink
-              glow: root.fx && tab.enabled && tab.lit
-              glowColor: Tokens.color.cyan
+              x: -tab.out
+              // 5 to 7px of ground between icon and label (journal 618..625).
+              spacing: Nc.px(Tokens.shape.strokeStrong * 2) + tab.out
+
+              NcIcon {
+                // The icon's top stands above the capitals of its label.
+                y: Nc.snap(caption.y + caption.baselineOffset - caption.capHeight) - Nc.px(Tokens.shape.tabIconRise)
+                visible: tab.icon !== ""
+                source: tab.icon
+                size: Nc.px(Tokens.shape.tabIconSize)
+                color: tab.ink
+              }
+
+              NcLabel {
+                id: caption
+
+                anchors.verticalCenter: parent.verticalCenter
+                text: tab.label
+                style: tab.current && root.currentStyle !== "" ? root.currentStyle : root.labelStyle
+                color: tab.ink
+                glow: root.fx && tab.enabled && tab.lit
+                glowColor: Tokens.color.cyan
+              }
             }
-          }
 
-          // Keyboard focus: a cyan line under the current tab.
-          Rectangle {
-            anchors.top: cell.bottom
-            width: cell.width
-            height: Nc.line(Tokens.shape.strokeStrong)
-            visible: root.focused && tab.current
-            color: Tokens.color.cyan
+            // Keyboard focus: a cyan line under the current tab.
+            Rectangle {
+              anchors.top: cell.bottom
+              width: cell.width
+              height: Nc.line(Tokens.shape.strokeStrong)
+              visible: root.focused && tab.current
+              color: Tokens.color.cyan
+            }
           }
         }
       }

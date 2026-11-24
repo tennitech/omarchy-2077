@@ -315,6 +315,11 @@ QtObject {
     readonly property int toggle: 13
   }
 
+  component ShapeTabDropTokens: QtObject {
+    readonly property int tab: 0
+    readonly property int hubTab: 5
+  }
+
   component ShapeKeyChipTokens: QtObject {
     readonly property int size: 30
     readonly property int radius: 3
@@ -337,6 +342,27 @@ QtObject {
     readonly property int thickness: 2
     readonly property int y: 76
     readonly property int sagitta: 3
+  }
+
+  component ShapeLensHubTokens: QtObject {
+    readonly property real sagitta: 4.3
+    readonly property int fringe: 0
+  }
+
+  component ShapeLensMenuTokens: QtObject {
+    readonly property int sagitta: 22
+    readonly property real fringe: 0.0012
+  }
+
+  component ShapeLensDialogTokens: QtObject {
+    readonly property int sagitta: 49
+    readonly property real fringe: 0.003
+  }
+
+  component ShapeLensTokens: QtObject {
+    readonly property ShapeLensHubTokens hub: ShapeLensHubTokens {}
+    readonly property ShapeLensMenuTokens menu: ShapeLensMenuTokens {}
+    readonly property ShapeLensDialogTokens dialog: ShapeLensDialogTokens {}
   }
 
   component ShapeScanlineTokens: QtObject {
@@ -385,7 +411,7 @@ QtObject {
     readonly property int rowPitch: 47
     readonly property int tabGap: 19
     readonly property int tabIconSize: 22
-    readonly property int tabDrop: 5
+    readonly property ShapeTabDropTokens tabDrop: ShapeTabDropTokens {}
     readonly property int tabIconRise: 7
     readonly property int tabIconOut: 4
     readonly property int controlWidth: 450
@@ -401,6 +427,7 @@ QtObject {
     readonly property ShapeBracketTokens bracket: ShapeBracketTokens {}
     readonly property ShapeRuleTokens rule: ShapeRuleTokens {}
     readonly property ShapeBarRuleTokens barRule: ShapeBarRuleTokens {}
+    readonly property ShapeLensTokens lens: ShapeLensTokens {}
     readonly property ShapeScanlineTokens scanline: ShapeScanlineTokens {}
     readonly property ShapeGlassTokens glass: ShapeGlassTokens {}
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
