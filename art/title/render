@@ -21,7 +21,7 @@ while (( $# )); do
     --out) out=$2; shift 2 ;;
     --size) sizes+=("$2"); shift 2 ;;
     layers|frames|stills) mode=$1; shift
-      if [[ $mode == frames && ${1:-} =~ ^[0-9]+$ ]]; then count=$1; shift; fi ;;
+      if [[ $mode == frames && ${1:-} =~ ^[0-9]+$ ]]; then count=$((10#$1)); shift; fi ;;
     -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "art/title/render: unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -80,6 +80,7 @@ case $mode in
   frames)
     mkdir -p "$out/frames"
     for size in "${sizes[@]}"; do
+      rm -f "$out/frames/title-$size-"[0-9]*.png      # a shorter run must not leave the tail of a longer one
       for ((i = 0; i < count; i++)); do
         t=$(awk -v i="$i" -v n="$count" 'BEGIN { printf "%.5f", (n > 1) ? i / (n - 1) : 1 }')
         shot "$(printf '%s/frames/title-%s-%04d.png' "$out" "$size" "$i")" "$size" --t "$t" --layers "$plain"
