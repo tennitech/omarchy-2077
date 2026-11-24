@@ -103,7 +103,7 @@ QtObject {
 
   component TypeHintTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 20
+    readonly property int px: 24
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
@@ -135,18 +135,34 @@ QtObject {
 
   component TypeControlTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 20
+    readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property int tracking: 0
   }
 
-  component TypeTabTokens: QtObject {
+  component TypeLabelTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 26
+    readonly property int px: 23
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property int tracking: 0
+  }
+
+  component TypeHubTabTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 20
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property real tracking: 0.02
+    readonly property int tracking: 0
+  }
+
+  component TypeTabTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 27
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property int tracking: 0
   }
 
   component TypeMenuTokens: QtObject {
@@ -196,6 +212,8 @@ QtObject {
     readonly property TypeBodyMinTokens bodyMin: TypeBodyMinTokens {}
     readonly property TypeBodySmTokens bodySm: TypeBodySmTokens {}
     readonly property TypeControlTokens control: TypeControlTokens {}
+    readonly property TypeLabelTokens label: TypeLabelTokens {}
+    readonly property TypeHubTabTokens hubTab: TypeHubTabTokens {}
     readonly property TypeTabTokens tab: TypeTabTokens {}
     readonly property TypeMenuTokens menu: TypeMenuTokens {}
     readonly property TypeHeadingTokens heading: TypeHeadingTokens {}
@@ -213,7 +231,7 @@ QtObject {
   }
 
   component ShapeKeyChipTokens: QtObject {
-    readonly property int size: 26
+    readonly property int size: 30
     readonly property int radius: 3
     readonly property real stroke: 1.5
   }
