@@ -21,7 +21,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 
 | ID | Task | Pri | Wave | Suggested Devin mode | Status |
 |---|---|---|---|---|---|
-| T00 | Upstream audit and decisions | P0 | 1 | Normal | todo |
+| T00 | Upstream audit and decisions | P0 | 1 | Normal | done |
 | T01 | Test harness and CI | P0 | 1 | Normal | todo |
 | T02 | Fonts, wordmarks, title art | P0 | 1 | Normal | todo |
 | T03 | Tokens generator, theme base, installer skeleton | P0 | 1 | Fusion | todo |

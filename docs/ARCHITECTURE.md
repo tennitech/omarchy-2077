@@ -17,12 +17,12 @@ Rules that follow from this:
 
 ## Extension points we use
 
-All verified against upstream at commit `94a8c3c` (2026-11-23). Paths in the "Upstream doc" column are in the Omarchy repo.
+All verified against upstream at commit `94a8c3c` (2026-11-23); the claim-by-claim audit is in [UPSTREAM.md](UPSTREAM.md). Paths in the "Upstream doc" column are in the Omarchy repo.
 
 | # | Channel | Installed to | What we put there | Upstream doc |
 |---|---|---|---|---|
 | 1 | Theme | `~/.config/omarchy/themes/night-city` (symlink to `theme/` in this repo) | `colors.toml`, `shell.toml`, `hyprland.lua`, `backgrounds/` (+ `intros/`, `loops/`), `unlock.png`, `btop.theme`, `ghostty.conf`, `neovim.lua`, `qtengine.colors`, `chromium.theme`, `obsidian.css`, `keyboard.rgb`, previews | `docs/theming.md` |
-| 2 | Shell plugins | `~/.config/omarchy/plugins/nc77.*` (symlinks to `shell/plugins/*`) | Our own bar, menu, hub, power menu, toasts, OSD, title overlay, desktop HUD, SFX service | `docs/omarchy-shell.md`, `default/agents/skills/omarchy-make-plugin/SKILL.md` |
+| 2 | Shell plugins | `~/.config/omarchy/plugins/nc77.*` (real copies of `shell/plugins/*` with `shell/kit/` copied in as `kit/`; never symlinks, see ADR-001) | Our own bar, hub, power menu, title overlay, desktop HUD, SFX service; clones of the menu, notifications and OSD | `docs/omarchy-shell.md`, `default/agents/skills/omarchy-make-plugin/SKILL.md` |
 | 3 | Icon set | `~/.config/omarchy/icons/night-city` | `*.svg.tpl` app icons drawn in theme colours | `docs/theming.md` (App icons) |
 | 4 | Hooks | `~/.config/omarchy/hooks/{post-update,post-boot,theme-set}.d/` | Re-verify after updates, start-of-session title, follow theme switches | `manual/31-dotfiles.md` |
 | 5 | Menu extension | `~/.config/omarchy/extensions/omarchy-menu.jsonc` | A "Night City" submenu: FX level, SFX, reapply, uninstall | `docs/menu.md` |
@@ -35,13 +35,14 @@ All verified against upstream at commit `94a8c3c` (2026-11-23). Paths in the "Up
 - A theme the user wrote by hand, or a **symlink to a working copy**, is staged in full. A theme cloned by `omarchy theme install <git url>` has its `*.lua`, terminal configs and `vscode.json` dropped. We therefore install by symlink (full power) and, as a secondary deliverable, keep the theme directory valid as a colour-only theme for people who install it from git.
 - `shell.toml` controls shell surface roles, control states, borders (solid or gradient, per-side widths), spacing, type scale and bar size. It does **not** control shape (no chamfers) or font family (the shell uses the fontconfig `monospace` alias, set by `omarchy font set`).
 - A background can have a silent **intro video** (`backgrounds/intros/<same-name>.mp4`, 5 to 7 s) that plays at login and on theme switch, and a **loop** (`backgrounds/loops/`). This is the supported way to get a boot cinematic and a living wallpaper.
-- `unlock.png` is the logo Plymouth and SDDM show (`omarchy-plymouth-set-by-theme`).
+- `unlock.png` is the logo Plymouth and SDDM show (`omarchy-plymouth-set-by-theme`). The lock screen does not use it: it shows the current background, blurred (ADR-005).
 
 ### Facts about the plugin channel that shape the design
 
 - Kinds: `bar` (replaces the whole bar), `bar-widget`, `panel`, `overlay`, `menu`, `service`. A manifest may declare several kinds.
 - Third-party plugins run unsandboxed in the shell process but receive **capability-scoped facades**, not the trusted host objects. **Authentication is first-party only**: the lock screen (`omarchy.lock`) and polkit agent (`omarchy.polkit`) cannot be replaced by a plugin. We style those two through `shell.toml` (`[lock]`, `[polkit]`) and `unlock.png` only. Do not attempt to work around this.
-- `omarchy plugin clone omarchy.<x>` copies a built-in into `~/.config/omarchy/plugins/<user>.<x>`, records `clonedFrom` in its manifest, and routes calls for the original id to the clone. A clone is a fork of upstream QML and will drift, so we clone only when a surface cannot be done as our own plugin (decided per surface in T00, recorded in `docs/decisions/`).
+- `omarchy plugin clone omarchy.<x>` copies a built-in into `~/.config/omarchy/plugins/<user>.<x>`, records `clonedFrom` in its manifest, and routes calls for the original id to the clone. A clone is a fork of upstream QML and will drift, so we clone only when a surface cannot be done as our own plugin. We clone `omarchy.menu` (ADR-002), `omarchy.notifications` (ADR-003) and `omarchy.osd` (T11); a clone may carry our own id (`nc77.*`) as long as the manifest records `omarchy.clonedFrom`, and enabling it disables the source.
+- Plugins must contain no symlinks: `omarchy plugin validate` and the shell's load checks reject them, and the hot-reload watcher does not follow them (ADR-001).
 - The shared UI kit `qs.Ui` (Panel, Button, Toggle, Dropdown, PanelSlider, PopupCard, KeyboardPanel) belongs to the package and cannot be restyled beyond tokens. That is why we ship **our own kit** and our own surfaces instead of reskinning the built-in panels.
 - Upstream rules our QML must follow: qualify the palette as `Commons.Color` (Qt 6.12 has its own `Color`); `textFormat: Text.PlainText` on any text that shows external data; every duration through `Style.duration(ms)`; no polling timers when an event source exists; `open(payloadJson)` / `close()` on panels, overlays and menus.
 - `qt6-multimedia`, `qt6-svg`, `ffmpeg`, `imagemagick`, `grim` are in Omarchy's base package list, so sound playback, SVG and capture need no extra packages.
@@ -52,11 +53,11 @@ All verified against upstream at commit `94a8c3c` (2026-11-23). Paths in the "Up
 theme/                      -> ~/.config/omarchy/themes/night-city
 shell/kit/                  shared QML kit (Nc* components, generated Tokens.qml, shaders/)
 shell/plugins/nc77.bar/     kind: bar            HUD top bar
-shell/plugins/nc77.menu/    kind: menu           launcher / Omarchy menu, main-menu style
+shell/plugins/nc77.menu/    kind: menu           clone of omarchy.menu: Omarchy menu + launcher grid (ADR-002)
 shell/plugins/nc77.hub/     kind: overlay        fullscreen Settings hub with tabs
 shell/plugins/nc77.power/   kind: overlay        pause-menu style session menu + confirm dialog
-shell/plugins/nc77.toasts/  kind: service        notifications (clone or own; ADR in T00)
-shell/plugins/nc77.osd/     kind: panel          volume/brightness OSD
+shell/plugins/nc77.toasts/  kind: service        clone of omarchy.notifications, our Toast view (ADR-003)
+shell/plugins/nc77.osd/     kind: panel          clone of omarchy.osd, our view (T11)
 shell/plugins/nc77.title/   kind: overlay        title / "press to continue" splash (cosmetic, not auth)
 shell/plugins/nc77.hud/     kind: service        desktop HUD widgets on the background layer
 shell/plugins/nc77.sfx/     kind: service        UI sound effects
@@ -75,7 +76,7 @@ design/tokens.json          source of truth for the look
 reference/                  game screenshots, catalogue, title art (private; stripped on public export)
 ```
 
-How plugins share the kit: each plugin directory holds a relative symlink `kit -> ../../kit` and QML imports it as `import "kit"`. T00 confirms this works with the plugin loader and hot reload, and otherwise switches to a single multi-kind plugin; the choice is recorded as ADR-001.
+How plugins share the kit (ADR-001): the repo keeps one `shell/kit/`; install and `tools/vm sync` copy it as a real `kit/` directory into every installed plugin folder, and QML imports it as `import "kit"`. Symlinks are rejected by the plugin loader's checks and are not watched for hot reload; a single multi-kind plugin cannot hold several overlays and clones.
 
 ## What each OS surface becomes
 
@@ -87,7 +88,7 @@ The game's menus and HUD look curved because they are drawn on a slightly spheri
 
 - **Geometry curvature (always on):** our own surfaces draw the curve. Long rules bow by a few pixels (`shape.barRule.sagitta`), side panels get a small perspective rotation (`Rotation` on the Y axis, which Qt maps input through correctly), HUD widgets in the corners are tilted toward the centre.
 - **Per-surface shaders (level subtle and up):** scanlines, glow, chromatic fringe and glitch transitions are `ShaderEffect`s inside our QML, applied to our layers only.
-- **Screen shader (level full only):** `fx/crt-full.frag` through Hyprland's `decoration.screen_shader` adds barrel distortion, vignette, grain and aberration to the whole output. It is opt-in because distortion offsets the pointer by up to ~20 px in the corners at 1080p.
+- **Screen shader (level full only):** `fx/full.frag` through Hyprland's `decoration.screen_shader`, set from our theme's `hyprland.lua` so it survives reloads (ADR-006), adds barrel distortion, vignette, grain and aberration to the whole output. It is opt-in because distortion offsets the pointer by up to ~20 px in the corners at 1080p.
 
 Levels are `off`, `subtle` (default), `full`, switched by `omarchy-2077 fx <level>` and by the Graphics tab of the hub (Film Grain, Chromatic Aberration, Scanlines, Curvature toggles, mirroring the game's own Graphics settings). Level `off` must cost nothing: no shader passes loaded.
 
@@ -96,7 +97,7 @@ Shaders must be GLSL ES 3.0 compatible and cheap: Try Omarchy on the Mac renders
 ## Staying current with Omarchy
 
 1. **Nothing to rebase.** `omarchy update` replaces the package; our files live in the home directory and survive.
-2. **Declared dependencies.** `compat/watch.txt` lists every upstream file whose contract we rely on (plugin manifest schema in `shell/services/PluginRegistry.qml`, `docs/omarchy-shell.md`, `docs/theming.md`, `default/themed/shell.toml.tpl`, `shell/Commons/Style.qml`, `shell/Commons/Color.qml`, the source of any cloned plugin, `bin/omarchy-theme-set`, `default/hypr/looknfeel.lua`). `compat/pin` holds the upstream commit we last passed against.
+2. **Declared dependencies.** `compat/watch.txt` lists every upstream file whose contract we rely on, with the reason (plugin registry, facades and load checks, the cloned plugin sources, theme staging and templates, Hyprland theme loading, menu routing, hooks, packages). `compat/pin` holds the upstream commit we last passed against.
 3. **Nightly watch (GitHub Actions cron, free):** `tools/upstream-watch` diffs the watched files between `compat/pin` and upstream `HEAD`; boots the current stable Omarchy VM image, installs the mod, runs `omarchy-2077 doctor` and the scene suite. If watched files changed or anything fails, it opens or updates one issue titled `Upstream drift` with the diff and failing scenes. If nothing fails, it bumps `compat/pin` by PR.
 4. **Repair.** While the Devin subscription is active, a Devin automation triggers a session on that issue. Afterwards, the issue is the work order for any agent: it contains the diff, the failing screenshots and the files to touch.
 5. **On the user's machine:** the `post-update` hook runs `omarchy-2077 doctor --quiet`, which checks the installed Omarchy version against `compat/range`, validates our plugins load without QML errors, and on failure switches to **safe mode** (stock bar and menu, theme colours kept) with one notification explaining how to update the mod. A broken mod must never leave the user without a working bar.

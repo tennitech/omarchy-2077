@@ -1,0 +1,37 @@
+# Upstream paths (basecamp/omarchy, branch quattro) whose contract Omarchy 2077 relies on.
+# Format: <path><TAB-or-spaces># reason. Diffed nightly between compat/pin and HEAD (T22).
+shell/services/PluginRegistry.qml        # manifest schema, scan layout, clonedFrom routing, hot-reload watcher (ADR-001/002/003)
+shell/services/PluginShellApi.qml        # summon/toggle/hide/appLibrary/firstPartyServiceFor facade used by nc77.bar and nc77.menu (ADR-004/007)
+shell/services/PluginFirstPartyServiceApi.qml  # omarchy.media proxy fields the bar reads (ADR-004)
+shell/services/PluginAppLibraryApi.qml   # app list facade for the menu clone's launcher (ADR-002)
+shell/services/AppLibrary.qml            # desktop-entry rows, launch and uninstall behind the apps provider (ADR-002)
+shell/shell.qml                          # plugin loading, reloadPlugins, shell IPC target (ADR-001/007)
+bin/omarchy-plugin-validate              # load-time checks incl. no symlinks (ADR-001)
+bin/omarchy-plugin-clone                 # clone layout and clonedFrom metadata we reproduce (ADR-002/003)
+bin/omarchy-plugin-enable                # used by install and safe mode (ADR-007)
+bin/omarchy-plugin-disable               # used by uninstall and safe mode (ADR-007)
+bin/omarchy-bar                          # `omarchy bar use` for installing nc77.bar and safe mode (ADR-007)
+bin/omarchy-menu                         # routes every menu call to the omarchy.menu id (ADR-002)
+shell/plugins/menu/                      # source of the nc77.menu clone (ADR-002)
+shell/plugins/notifications/             # source of the nc77.toasts clone (ADR-003)
+shell/plugins/osd/                       # source of the nc77.osd clone (T11)
+shell/plugins/lock/LockView.qml          # what the lock draws from tokens and background (ADR-005)
+shell/plugins/polkit/                    # [polkit] token consumers (ADR-005)
+shell/plugins/panels/clock/WallClock.qml # clock tick pattern we copy (ADR-004)
+shell/Commons/Style.qml                  # spacing, type, durations, bar size tokens
+shell/Commons/Color.qml                  # surface colour roles read from shell.toml
+default/themed/shell.toml.tpl            # token sections and names our theme/shell.toml must cover
+default/themed/hyprland.lua.tpl          # what a hand-written theme hyprland.lua replaces
+default/hypr/omarchy.lua                 # requires the current theme's hyprland.lua on every load (ADR-006)
+default/hypr/looknfeel.lua               # defaults our theme hyprland.lua overrides
+default/hypr/bindings/utilities.lua      # Super+Space menu and Apps bindings (ADR-002)
+default/omarchy/omarchy-menu.jsonc       # menu tree our clone renders (ADR-002)
+bin/omarchy-theme-set                    # staging rules (symlink vs git), Hyprland reload (ADR-006)
+bin/omarchy-plymouth-set-by-theme        # unlock.png and colours for Plymouth/SDDM (ADR-005)
+docs/omarchy-shell.md                    # plugin kinds, facades, IPC, shell.json
+docs/theming.md                          # theme files, intros/loops, installed-theme filter, icon sets
+docs/menu.md                             # menu sources, guards, providers, dmenu modes
+docs/notifications.md                    # notification contract the clone keeps
+manual/31-dotfiles.md                    # hook events and hook directory layout
+manual/41-branding.md                    # branding files for screensaver and About
+install/omarchy-base.packages            # packages we rely on (qt6-multimedia, qt6-svg, ffmpeg, imagemagick, grim, inotify-tools)

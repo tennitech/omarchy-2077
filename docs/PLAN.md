@@ -51,7 +51,7 @@ P0 is the product: theme, bar, menu, hub, toasts, OSD, session menu, lock, termi
 | Risk | Handling |
 |---|---|
 | Devin machines may not have usable KVM | T01 measures it first and falls back to GitHub Actions runners for screenshots (ADR-000) |
-| Sharing the kit between plugins by symlink may not survive the plugin loader | T00 tests it; fallback is one multi-kind plugin (ADR-001) |
+| Sharing the kit between plugins by symlink may not survive the plugin loader | Settled by ADR-001: symlinks are rejected, so the kit is copied into each plugin |
 | Lock screen and polkit cannot be replaced by plugins | Styled through tokens and art only; the cosmetic title splash runs after login |
 | Full-screen CRT distortion offsets the pointer | Curvature is drawn in geometry by default; the screen shader is opt-in (`full`) |
 | Try Omarchy on the Mac has no Vulkan and runs the `edge` channel | Shaders are GLSL ES 3.0 and cheap; CI runs against `edge` too; frame rate is checked at Gate C |
