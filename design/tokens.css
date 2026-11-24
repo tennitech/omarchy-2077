@@ -100,6 +100,10 @@
   --nc-type-label-px: 23px;
   --nc-type-label-weight: 600;
   --nc-type-label-tracking: -0.048em;
+  --nc-type-row-sub-family: "Rajdhani";
+  --nc-type-row-sub-px: 21px;
+  --nc-type-row-sub-weight: 500;
+  --nc-type-row-sub-tracking: -0.043em;
   --nc-type-hub-tab-family: "Rajdhani";
   --nc-type-hub-tab-px: 20px;
   --nc-type-hub-tab-weight: 500;
@@ -111,7 +115,11 @@
   --nc-type-tab-family: "Rajdhani";
   --nc-type-tab-px: 27px;
   --nc-type-tab-weight: 500;
-  --nc-type-tab-tracking: -0.053em;
+  --nc-type-tab-tracking: -0.0555em;
+  --nc-type-tab-on-family: "Rajdhani";
+  --nc-type-tab-on-px: 27px;
+  --nc-type-tab-on-weight: 500;
+  --nc-type-tab-on-tracking: -0.042em;
   --nc-type-menu-family: "Rajdhani";
   --nc-type-menu-px: 28px;
   --nc-type-menu-weight: 500;
@@ -144,6 +152,7 @@
   --nc-shape-toggle-height: 38px;
   --nc-shape-row-pitch: 47px;
   --nc-shape-tab-gap: 19px;
+  --nc-shape-tab-icon-size: 22px;
   --nc-shape-control-width: 450px;
   --nc-shape-toggle-gap: 6px;
   --nc-shape-label-column-x: 505px;

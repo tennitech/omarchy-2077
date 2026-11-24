@@ -165,6 +165,14 @@ QtObject {
     readonly property real tracking: -0.048
   }
 
+  component TypeRowSubTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 21
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.043
+  }
+
   component TypeHubTabTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 20
@@ -186,7 +194,15 @@ QtObject {
     readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property real tracking: -0.053
+    readonly property real tracking: -0.0555
+  }
+
+  component TypeTabOnTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 27
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.042
   }
 
   component TypeMenuTokens: QtObject {
@@ -239,9 +255,11 @@ QtObject {
     readonly property TypeBodySmTokens bodySm: TypeBodySmTokens {}
     readonly property TypeControlTokens control: TypeControlTokens {}
     readonly property TypeLabelTokens label: TypeLabelTokens {}
+    readonly property TypeRowSubTokens rowSub: TypeRowSubTokens {}
     readonly property TypeHubTabTokens hubTab: TypeHubTabTokens {}
     readonly property TypeHubTabOnTokens hubTabOn: TypeHubTabOnTokens {}
     readonly property TypeTabTokens tab: TypeTabTokens {}
+    readonly property TypeTabOnTokens tabOn: TypeTabOnTokens {}
     readonly property TypeMenuTokens menu: TypeMenuTokens {}
     readonly property TypeHeadingTokens heading: TypeHeadingTokens {}
     readonly property TypeSectionTokens section: TypeSectionTokens {}
@@ -324,6 +342,7 @@ QtObject {
     readonly property int toggleHeight: 38
     readonly property int rowPitch: 47
     readonly property int tabGap: 19
+    readonly property int tabIconSize: 22
     readonly property int controlWidth: 450
     readonly property int toggleGap: 6
     readonly property int labelColumnX: 505
