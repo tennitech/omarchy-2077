@@ -1,0 +1,54 @@
+// All kit text. `style` names an entry of Tokens.type (DESIGN.md section 3),
+// which sets family, size, weight, capitals and tracking.
+import QtQuick
+
+Item {
+  id: root
+
+  property string text: ""
+  property string style: "body"
+  property color color: Tokens.color.red
+  property bool glow: false
+  property color glowColor: color
+  property int horizontalAlignment: Text.AlignLeft
+  property int elide: Text.ElideNone
+  property int wrapMode: Text.NoWrap
+  property real lineHeight: 1
+
+  readonly property var spec: Tokens.type[style] || Tokens.type.body
+  // Body text never goes below the minimum size on the panel (device pixels);
+  // styles smaller than that keep their own size as the floor.
+  readonly property int pixelSize: Math.max(Math.ceil(Math.min(spec.px, Tokens.type.bodyMin.px) / Nc.dpr), Math.round(spec.px * Nc.s))
+  readonly property real paintedWidth: label.contentWidth
+
+  // Whole device pixels, so what is laid out after a label stays on the grid.
+  implicitWidth: Math.ceil(label.implicitWidth * Nc.dpr) / Nc.dpr
+  implicitHeight: Math.ceil(label.implicitHeight * Nc.dpr) / Nc.dpr
+  baselineOffset: label.baselineOffset
+
+  NcGlow {
+    anchors.fill: label
+    target: label
+    color: root.glowColor
+    active: root.glow
+  }
+
+  Text {
+    id: label
+
+    anchors.fill: parent
+    text: root.text
+    textFormat: Text.PlainText
+    renderType: Text.NativeRendering
+    color: root.color
+    font.family: root.spec.family
+    font.pixelSize: root.pixelSize
+    font.weight: root.spec.weight
+    font.capitalization: root.spec.caps ? Font.AllUppercase : Font.MixedCase
+    font.letterSpacing: root.spec.tracking * root.pixelSize
+    horizontalAlignment: root.horizontalAlignment
+    elide: root.elide
+    wrapMode: root.wrapMode
+    lineHeight: root.lineHeight
+  }
+}
