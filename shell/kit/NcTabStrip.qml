@@ -61,6 +61,11 @@ NcControl {
   Keys.onLeftPressed: step(-1)
   Keys.onRightPressed: step(1)
 
+  // A tab cell: `line` is how far its label's baseline is below its top.
+  component Tab: NcControl {
+    property real line: 0
+  }
+
   component End: NcControl {
     id: end
 
@@ -103,7 +108,7 @@ NcControl {
       readonly property real line: {
         let most = 0
         for (let i = 0; i < cells.count; i++) {
-          const item = cells.itemAt(i)
+          const item = cells.itemAt(i) as Tab
           if (item) most = Math.max(most, item.line)
         }
         return most
@@ -116,7 +121,7 @@ NcControl {
 
         model: root.model
 
-        NcControl {
+        Tab {
           id: tab
 
           required property var modelData
@@ -129,8 +134,14 @@ NcControl {
 
           // The current tab's larger icon stands out to the left of its place.
           readonly property real out: current && icon !== "" && root.currentStyle !== "" ? Nc.px(Tokens.shape.tabIconOut) : 0
-          readonly property real line: label.y + label.baselineOffset
 
+          line: caption.y + caption.baselineOffset
+          // A click on the part of the icon that stands out belongs to this tab.
+          containmentMask: QtObject {
+            function contains(point: point): bool {
+              return point.x >= -tab.out && point.x < tab.width && point.y >= 0 && point.y < tab.height
+            }
+          }
           y: tabs.line - line
           implicitWidth: index >= root.count - 1 ? cell.implicitWidth
             : index + 1 < root.stops.length ? root.stops[index + 1] - root.stops[index]
@@ -152,7 +163,7 @@ NcControl {
 
             NcIcon {
               // The icon's top stands above the capitals of its label.
-              y: Nc.snap(label.y + label.baselineOffset - label.capHeight) - Nc.px(Tokens.shape.tabIconRise)
+              y: Nc.snap(caption.y + caption.baselineOffset - caption.capHeight) - Nc.px(Tokens.shape.tabIconRise)
               visible: tab.icon !== ""
               source: tab.icon
               size: Nc.px(Tokens.shape.tabIconSize)
@@ -160,7 +171,7 @@ NcControl {
             }
 
             NcLabel {
-              id: label
+              id: caption
 
               anchors.verticalCenter: parent.verticalCenter
               text: tab.label
