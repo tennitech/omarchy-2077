@@ -65,9 +65,10 @@ scale = 1.0
 scale-with-font = true
 
 [font]
-# Root of the shell's type scale (upstream's default). The family is the
-# system monospace alias and stays a Nerd Font: the stock glyphs need it.
-base-size = 12
+# Root of the shell's type scale: the smallest body size the design allows
+# (upstream's default is one less). The family is the system monospace alias
+# and stays a Nerd Font: the stock glyphs need it.
+base-size = 13
 
 [popups]
 # Bar flyouts, dropdowns, the OSD and popup cards.
@@ -140,8 +141,9 @@ border           = "hyprland.active-border-foreground"
 border-error     = "#FFD741"
 border-alpha     = 1.0
 border-width     = 1
-scrim            = "#0E0E17"
-scrim-alpha      = 0.6
+# Near black behind the dialog, so nothing else on screen competes with it.
+scrim            = "#05070B"
+scrim-alpha      = 0.9
 accent           = "#5EF6FF"
 
 [lock]

@@ -76,6 +76,10 @@
   --nc-type-body-px: 22px;
   --nc-type-body-weight: 500;
   --nc-type-body-tracking: 0em;
+  --nc-type-body-min-family: "Rajdhani";
+  --nc-type-body-min-px: 13px;
+  --nc-type-body-min-weight: 500;
+  --nc-type-body-min-tracking: 0em;
   --nc-type-body-sm-family: "Rajdhani";
   --nc-type-body-sm-px: 18px;
   --nc-type-body-sm-weight: 500;

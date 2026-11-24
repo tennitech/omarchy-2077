@@ -107,6 +107,13 @@ QtObject {
       readonly property bool caps: false
       readonly property int tracking: 0
     }
+    readonly property QtObject bodyMin: QtObject {
+      readonly property string family: "Rajdhani"
+      readonly property int px: 13
+      readonly property int weight: 500
+      readonly property bool caps: false
+      readonly property int tracking: 0
+    }
     readonly property QtObject bodySm: QtObject {
       readonly property string family: "Rajdhani"
       readonly property int px: 18
