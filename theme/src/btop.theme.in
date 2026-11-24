@@ -1,0 +1,76 @@
+# btop in the Omarchy 2077 look: paper text, red boxes, cyan for what is
+# selected or live. Source: theme/src/btop.theme.in.
+
+# Main background and text
+theme[main_bg]="{{ color.bg }}"
+theme[main_fg]="{{ color.paper }}"
+
+# Box titles and the keys that can be pressed
+theme[title]="{{ color.red }}"
+theme[hi_fg]="{{ color.cyan }}"
+
+# Selected process: solid red row
+theme[selected_bg]="{{ color.redRow }}"
+theme[selected_fg]="{{ color.paper }}"
+
+# Inactive text, text on graphs, meter backgrounds
+theme[inactive_fg]="{{ palette.muted }}"
+theme[graph_text]="{{ color.paper }}"
+theme[meter_bg]="{{ color.redDark }}"
+
+# Mini graphs and status text in the process box
+theme[proc_misc]="{{ color.cyan }}"
+
+# Box outlines and dividers
+theme[cpu_box]="{{ color.red }}"
+theme[mem_box]="{{ color.red }}"
+theme[net_box]="{{ color.red }}"
+theme[proc_box]="{{ color.red }}"
+theme[div_line]="{{ color.redMid }}"
+
+# Temperature: fine, caution, hot
+theme[temp_start]="{{ color.green }}"
+theme[temp_mid]="{{ color.gold }}"
+theme[temp_end]="{{ color.red }}"
+
+# CPU load
+theme[cpu_start]="{{ color.cyanDim }}"
+theme[cpu_mid]="{{ color.cyan }}"
+theme[cpu_end]="{{ color.red }}"
+
+# Memory and disk meters
+theme[free_start]="{{ color.cyanDim }}"
+theme[free_mid]="{{ color.cyan }}"
+theme[free_end]="{{ color.cyanHot }}"
+theme[cached_start]="{{ color.cyanDim }}"
+theme[cached_mid]="{{ color.cyanSoft }}"
+theme[cached_end]="{{ color.cyan }}"
+theme[available_start]="{{ color.green }}"
+theme[available_mid]="{{ color.gold }}"
+theme[available_end]="{{ color.red }}"
+theme[used_start]="{{ color.redDim }}"
+theme[used_mid]="{{ color.red }}"
+theme[used_end]="{{ color.redHot }}"
+
+# Network: down is cyan, up is red
+theme[download_start]="{{ color.cyanDim }}"
+theme[download_mid]="{{ color.cyan }}"
+theme[download_end]="{{ color.cyanHot }}"
+theme[upload_start]="{{ color.redDim }}"
+theme[upload_mid]="{{ color.red }}"
+theme[upload_end]="{{ color.redHot }}"
+
+# Process list gradient for threads, memory and CPU
+theme[process_start]="{{ color.cyanDim }}"
+theme[process_mid]="{{ color.cyan }}"
+theme[process_end]="{{ color.red }}"
+
+# Graph shades from background to foreground
+theme[gradient_color_0]="{{ palette.background }}"
+theme[gradient_color_1]="{{ palette.lighter_background }}"
+theme[gradient_color_2]="{{ palette.selection }}"
+theme[gradient_color_3]="{{ palette.muted }}"
+theme[gradient_color_4]="{{ palette.dark_foreground }}"
+theme[gradient_color_5]="{{ palette.foreground }}"
+theme[gradient_color_6]="{{ palette.light_foreground }}"
+theme[gradient_color_7]="{{ palette.bright_foreground }}"

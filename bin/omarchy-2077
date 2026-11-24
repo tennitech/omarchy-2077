@@ -1,0 +1,217 @@
+#!/bin/bash
+# Omarchy 2077: installs the mod on top of stock Omarchy and takes it off again.
+#
+#   omarchy-2077 install [--dev]   theme, fonts and plugins into the home directory, then switch to the theme
+#   omarchy-2077 uninstall         undo every recorded change and go back to the previous theme
+#   omarchy-2077 status            what is installed, and whether it still matches the record
+#
+# Writes only under ~/.config, ~/.local/share and ~/.local/state/omarchy-2077
+# (docs/ARCHITECTURE.md). Every change is recorded in
+# ~/.local/state/omarchy-2077/manifest.json, with a backup of anything that
+# was in the way, so uninstall reverses exactly. Running install again
+# refreshes the files and keeps the first record of what was there before.
+#
+# --dev links the theme to this working copy instead of copying it. Plugins
+# are always copied, with shell/kit copied in as kit/ (ADR-001).
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+
+root=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
+theme=omarchy-2077
+config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077
+omarchy_state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy
+manifest=$state/manifest.json
+backups=$state/backup
+
+# Plugins to install, one "<id> [enable]" per line. A plugin's own task adds
+# its line; <id> is a directory under shell/plugins/. "enable" turns it on at
+# install (and off again at uninstall); without it the plugin is only copied.
+plugins=(
+)
+
+die() { echo "omarchy-2077: $*" >&2; exit 1; }
+log() { echo "omarchy-2077: $*" >&2; }
+
+# The manifest: { version, mode, source, previous_theme, entries: [ { path,
+# kind, backup } ] }. kind is theme, fonts, plugin or dir (a parent directory
+# we had to create); backup names what was moved out of the way, if anything.
+new_manifest() {
+  jq -n --arg mode "$1" --arg source "$root" --arg prev "$2" \
+    '{version: 1, mode: $mode, source: $source, previous_theme: $prev, entries: []}' >"$manifest.new"
+}
+recorded() { [[ -f $manifest.new ]] && jq -e --arg p "$1" 'any(.entries[]; .path == $p)' "$manifest.new" >/dev/null; }
+record() {
+  recorded "$1" && return
+  jq --arg p "$1" --arg k "$2" --arg b "${3:-}" \
+    '.entries += [{path: $p, kind: $k, backup: (if $b == "" then null else $b end)}]' "$manifest.new" >"$manifest.tmp"
+  mv "$manifest.tmp" "$manifest.new"
+}
+
+# Creates missing parents of $1, recording each so uninstall can remove the
+# ones that are empty again.
+make_parents() {
+  local dir missing=()
+  dir=$(dirname "$1")
+  while [[ ! -d $dir ]]; do missing=("$dir" "${missing[@]}"); dir=$(dirname "$dir"); done
+  for dir in "${missing[@]}"; do mkdir "$dir"; record "$dir" dir; done
+}
+
+# Clears $1 for us: something of ours from an earlier install is removed,
+# anything else is moved to the backup directory and recorded.
+claim() {
+  local path=$1 kind=$2 name
+  make_parents "$path"
+  if recorded "$path"; then
+    rm -rf "$path"
+    return
+  fi
+  name=""
+  if [[ -e $path || -L $path ]]; then
+    name=$(echo -n "$path" | sha256sum | cut -c1-16)
+    mkdir -p "$backups"
+    rm -rf "${backups:?}/$name"
+    mv "$path" "$backups/$name"
+    log "kept the existing $path in $backups/$name"
+  fi
+  record "$path" "$kind" "$name"
+}
+
+install_theme() {
+  local target=$config/themes/$theme
+  claim "$target" theme
+  if [[ $1 == dev ]]; then
+    ln -s "$root/theme" "$target"
+  else
+    mkdir "$target"
+    # src/ holds the templates the theme files are generated from.
+    (cd "$root/theme" && tar cf - --exclude=./src .) | tar xf - -C "$target"
+  fi
+}
+
+install_fonts() {
+  local target=$data/fonts/$theme files=("$root"/fonts/*.ttf "$root"/fonts/*.otf "$root"/fonts/*/*.ttf "$root"/fonts/*/*.otf)
+  (( ${#files[@]} )) || { log "no fonts in $root/fonts yet; skipping"; return; }
+  claim "$target" fonts
+  mkdir "$target"
+  cp -- "${files[@]}" "$target/"
+  fc-cache -f "$data/fonts" >/dev/null 2>&1 || true
+}
+
+install_plugins() {
+  local line id enable target
+  for line in "${plugins[@]}"; do
+    read -r id enable <<<"$line"
+    [[ -d $root/shell/plugins/$id ]] || die "plugin $id is registered but shell/plugins/$id does not exist"
+    target=$config/plugins/$id
+    claim "$target" plugin
+    mkdir "$target"
+    (cd "$root/shell/plugins/$id" && tar cf - --exclude=./kit .) | tar xf - -C "$target"
+    if [[ -d $root/shell/kit ]]; then
+      mkdir "$target/kit"
+      (cd "$root/shell/kit" && tar cf - .) | tar xf - -C "$target/kit"
+    fi
+    if [[ $enable == enable ]]; then
+      omarchy-plugin-enable "$id" >/dev/null || log "warning: could not enable $id"
+    fi
+  done
+}
+
+current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
+
+install() {
+  local mode=copy prev
+  case ${1:-} in
+    --dev) mode=dev ;;
+    "") ;;
+    *) die "unknown option $1 (usage: omarchy-2077 install [--dev])" ;;
+  esac
+  command -v omarchy-theme-set >/dev/null || die "this is not an Omarchy session: omarchy-theme-set is not on PATH"
+  command -v jq >/dev/null || die "jq is required"
+  [[ -f $root/theme/colors.toml ]] || die "$root/theme is incomplete; run tools/gen-tokens"
+
+  mkdir -p "$state"
+  if [[ -f $manifest ]]; then
+    # Reinstall: keep the record of what was there before the first install.
+    jq --arg mode "$mode" --arg source "$root" '.mode = $mode | .source = $source' "$manifest" >"$manifest.new"
+  else
+    prev=$(current_theme)
+    [[ $prev == "$theme" ]] && prev=""
+    new_manifest "$mode" "$prev"
+  fi
+
+  install_theme "$mode"
+  install_fonts
+  install_plugins
+  mv "$manifest.new" "$manifest"
+
+  omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
+  log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
+}
+
+uninstall() {
+  local prev path kind backup line id enable
+  [[ -f $manifest ]] || { log "not installed"; return 0; }
+  rm -f "$manifest.new" "$manifest.tmp"
+
+  prev=$(jq -r '.previous_theme // ""' "$manifest")
+  if [[ $(current_theme) == "$theme" ]]; then
+    if [[ -n $prev ]] && command -v omarchy-theme-set >/dev/null; then
+      omarchy-theme-set "$prev" || die "could not switch back to the theme '$prev'; nothing was removed"
+    else
+      log "warning: no previous theme on record; pick one with: omarchy theme set <name>"
+    fi
+  fi
+
+  for line in "${plugins[@]}"; do
+    read -r id enable <<<"$line"
+    [[ $enable == enable ]] && { omarchy-plugin-disable "$id" >/dev/null 2>&1 || true; }
+  done
+
+  # Newest first, so directories we created are empty by the time we reach them.
+  while IFS=$'\t' read -r path kind backup; do
+    if [[ $kind == dir ]]; then
+      rmdir "$path" 2>/dev/null || true
+      continue
+    fi
+    rm -rf "$path"
+    if [[ -n $backup && ( -e $backups/$backup || -L $backups/$backup ) ]]; then
+      mv "$backups/$backup" "$path"
+    fi
+    [[ $kind == fonts ]] && { fc-cache -f "$data/fonts" >/dev/null 2>&1 || true; }
+  done < <(jq -r '.entries | reverse | .[] | [.path, .kind, (.backup // "")] | @tsv' "$manifest")
+
+  # Omarchy remembers a background per theme; ours is gone.
+  rm -f "$omarchy_state/theme-backgrounds/$theme"
+  rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
+
+  rm -f "$manifest"
+  rmdir "$backups" 2>/dev/null || true
+  rmdir "$state" 2>/dev/null || true
+  log "uninstalled; theme: $(omarchy-theme-current 2>/dev/null || echo "${prev:-unknown}")"
+}
+
+status() {
+  local path kind bad=0
+  if [[ ! -f $manifest ]]; then
+    echo "not installed"
+    return 1
+  fi
+  echo "installed: $(jq -r .mode "$manifest") from $(jq -r .source "$manifest")"
+  echo "theme: $(current_theme) (before install: $(jq -r '.previous_theme | if . == "" then "unknown" else . end' "$manifest"))"
+  while IFS=$'\t' read -r path kind; do
+    [[ $kind == dir ]] && continue
+    if [[ -e $path ]]; then echo "ok       $kind  $path"; else echo "missing  $kind  $path"; bad=1; fi
+  done < <(jq -r '.entries[] | [.path, .kind] | @tsv' "$manifest")
+  if [[ $(current_theme) != "$theme" ]]; then echo "the current theme is not $theme"; bad=1; fi
+  (( bad == 0 )) || return 2
+}
+
+cmd=${1:-}; shift || true
+case $cmd in
+  install) install "$@" ;;
+  uninstall) uninstall ;;
+  status) status ;;
+  *) sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

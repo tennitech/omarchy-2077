@@ -1,0 +1,2 @@
+nc77-gen: no-header
+{{ color.cyan }}

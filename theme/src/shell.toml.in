@@ -1,0 +1,168 @@
+# Omarchy shell surfaces in the Omarchy 2077 look, as far as tokens reach
+# (docs/DESIGN.md §1-§2). Source: theme/src/shell.toml.in.
+#
+# Roles: red is everything at rest, cyan is whatever is live (hover, focus,
+# selection, the focused window), gold calls for attention. Fills are the base
+# background, see-through, so the blurred desktop shows behind them. Corners
+# are square: the shell takes its radius from Hyprland's rounding (0 in
+# hyprland.lua). Shape (cut corners) and font family are out of reach here.
+
+[bar]
+background       = "{{ color.bg }}"
+background-alpha = 0.88
+text             = "{{ color.red }}"
+# Modules calling for attention (recording, dictation, alerts, updates).
+active           = "{{ color.gold }}"
+# The shell's own scale: upstream's defaults, kept so the stock bar and the
+# stock panels stay in proportion.
+scale-with-font  = true
+size-horizontal  = 26
+size-vertical    = 28
+
+[hyprland]
+# Shared border roles the sections below refer to. active-border is the live
+# colour (the focused window's border in hyprland.lua); the foreground variant
+# is the resting outline.
+active-border            = "{{ color.cyan }}"
+active-border-foreground = "{{ color.red }}"
+
+[controls]
+# Normal: resting red outline.
+normal-color        = "{{ color.red }}"
+normal-fill-alpha   = 0.04
+normal-border       = "{{ color.red }}"
+normal-border-width = {{ shape.stroke }}
+normal-border-alpha = 1.0
+
+# Hover-cursor: mouse hover and the keyboard cursor turn the outline cyan.
+hover-cursor-color        = "{{ color.cyan }}"
+hover-cursor-fill-alpha   = 0.08
+hover-cursor-border       = "{{ color.cyan }}"
+hover-cursor-border-width = {{ shape.stroke }}
+hover-cursor-border-alpha = 1.0
+
+# Focus: the same state as hover.
+focus-color        = "{{ color.cyan }}"
+focus-fill-alpha   = 0.08
+focus-border       = "{{ color.cyan }}"
+focus-border-width = {{ shape.stroke }}
+focus-border-alpha = 1.0
+
+# Selected: solid row fill with an edge bar on the left.
+selected-color        = "{{ color.redRow }}"
+selected-fill-alpha   = 1.0
+selected-border       = "{{ color.cyan }}"
+selected-border-width = "0 0 0 {{ shape.selectedEdgeBar }}"
+selected-border-alpha = 1.0
+
+# Momentary fills.
+pressed-fill-alpha   = 0.22
+selection-fill-alpha = 0.35
+
+[spacing]
+scale = 1.0
+scale-with-font = true
+
+[font]
+# Root of the shell's type scale (upstream's default). The family is the
+# system monospace alias and stays a Nerd Font: the stock glyphs need it.
+base-size = 12
+
+[popups]
+# Bar flyouts, dropdowns, the OSD and popup cards.
+background       = "{{ color.bg }}"
+background-alpha = 0.92
+text             = "{{ color.red }}"
+border           = "hyprland.active-border-foreground"
+border-alpha     = 1.0
+border-width     = {{ shape.stroke }}
+
+[tooltip]
+background       = "{{ color.bg }}"
+background-alpha = 0.97
+text             = "{{ color.red }}"
+border           = "{{ color.redMid }}"
+border-alpha     = 1.0
+
+[notifications]
+# Body text is paper: red is tiring over more than a line or two.
+background       = "{{ color.bg }}"
+background-alpha = 0.92
+text             = "{{ color.paper }}"
+border           = "hyprland.active-border-foreground"
+border-alpha     = 1.0
+border-width     = {{ shape.stroke }}
+border-width-left = {{ shape.selectedEdgeBar }}
+countdown        = "{{ color.cyan }}"
+
+[launcher]
+# No upstream consumer yet (ADR-002); kept equal to [menu].
+background                = "{{ color.bg }}"
+background-alpha          = 0.9
+text                      = "{{ color.red }}"
+border                    = "hyprland.active-border-foreground"
+border-alpha              = 1.0
+scrim                     = "{{ color.bg }}"
+scrim-alpha               = 0.5
+selected-background       = "{{ color.cyan }}"
+selected-background-alpha = 0.08
+selected-text             = "{{ color.cyan }}"
+selected-border           = "hyprland.active-border"
+selected-border-alpha     = 1.0
+selected-border-width     = {{ shape.stroke }}
+
+[menu]
+# The Omarchy menu, and the clipboard and emoji overlays that inherit it:
+# red list in a red frame, the selected row in a cyan frame.
+background                = "{{ color.bg }}"
+background-alpha          = 0.9
+text                      = "{{ color.red }}"
+border                    = "hyprland.active-border-foreground"
+border-alpha              = 1.0
+border-width              = {{ shape.stroke }}
+scrim                     = "{{ color.bg }}"
+scrim-alpha               = 0.5
+selected-background       = "{{ color.cyan }}"
+selected-background-alpha = 0.08
+selected-text             = "{{ color.cyan }}"
+selected-border           = "hyprland.active-border"
+selected-border-alpha     = 1.0
+selected-border-width     = {{ shape.stroke }}
+
+[polkit]
+# The red dialog: red glass card, red outline; gold when the password fails.
+background       = "{{ color.redFaint }}"
+background-alpha = 0.94
+text             = "{{ color.red }}"
+text-error       = "{{ color.gold }}"
+border           = "hyprland.active-border-foreground"
+border-error     = "{{ color.gold }}"
+border-alpha     = 1.0
+border-width     = {{ shape.stroke }}
+scrim            = "{{ color.bg }}"
+scrim-alpha      = 0.6
+accent           = "{{ color.cyan }}"
+
+[lock]
+# The password field as a control field: dim cyan outline at rest, cyan while
+# typing, red on a wrong password (ADR-005).
+background       = "{{ color.field }}"
+background-alpha = 0.9
+text             = "{{ color.paper }}"
+placeholder      = "{{ color.redMid }}"
+text-error       = "{{ color.red }}"
+border           = "{{ color.cyanDim }}"
+border-active    = "hyprland.active-border"
+border-error     = "{{ color.red }}"
+border-alpha     = 1.0
+border-width     = {{ shape.stroke }}
+selection        = "{{ color.cyan }}"
+selection-alpha  = 0.45
+
+[image-picker]
+# Theme, wallpaper and icon pickers: red frames, the chosen one in cyan.
+text                    = "{{ color.red }}"
+selected-border         = "{{ color.cyan }}"
+selected-border-alpha   = 1.0
+unselected-border       = "{{ color.redMid }}"
+unselected-border-alpha = 1.0

@@ -12,9 +12,9 @@ Line numbers refer to the audited commit. Hyprland facts refer to `hyprwm/Hyprla
 | 2 | Bar, menu, panels, notifications, OSD, lock and dock are all plugins in one Quickshell process (L9) | confirmed | `docs/omarchy-shell.md:1-10`; `manual/32-shell-plugins.md:3`; `shell/plugins/` |
 | 3 | Everything we need is reachable from the home directory (L9, L13) | confirmed | `docs/omarchy-shell.md:58-98`; `docs/theming.md:19-33`; `manual/31-dotfiles.md:35-48` |
 | 4 | Plymouth and SDDM only through `omarchy plymouth set` (L14, L30) | confirmed | `bin/omarchy-plymouth-set:26-27,111` (refresh-plymouth / refresh-sddm modes) |
-| 5 | Theme installed at `~/.config/omarchy/themes/night-city` as a symlink (L24, L35) | confirmed | `docs/theming.md:55-63` (a symlink to a working copy is the user's own and is staged in full) |
+| 5 | Theme installed at `~/.config/omarchy/themes/omarchy-2077` as a symlink (L24, L35) | confirmed | `docs/theming.md:55-63` (a symlink to a working copy is the user's own and is staged in full) |
 | 6 | Plugins installed as symlinks `~/.config/omarchy/plugins/nc77.* -> shell/plugins/*` (L25) | **corrected** | `bin/omarchy-plugin-validate:111-116` rejects any symlink in or as a plugin folder; `manual/32-shell-plugins.md:96`; watcher `PluginRegistry.qml:726-750` does not follow symlinks. Plugins are copied (ADR-001) |
-| 7 | Icon set at `~/.config/omarchy/icons/night-city`, `*.svg.tpl` (L26) | confirmed | `docs/theming.md:393-434` |
+| 7 | Icon set at `~/.config/omarchy/icons/omarchy-2077`, `*.svg.tpl` (L26) | confirmed | `docs/theming.md:393-434` |
 | 8 | Hooks `~/.config/omarchy/hooks/{post-update,post-boot,theme-set}.d/` (L27) | confirmed | `manual/31-dotfiles.md:35-44` (also `font-set`, `battery-low`, `pre-refresh-pacman`) |
 | 9 | Menu extension `~/.config/omarchy/extensions/omarchy-menu.jsonc` (L28) | confirmed | `docs/menu.md:1-19,56-62` |
 | 10 | Branding `~/.config/omarchy/branding/{screensaver,about}.txt` (L29) | confirmed | `manual/41-branding.md:25,31` |
