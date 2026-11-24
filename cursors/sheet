@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Draws every cursor shape of an installed theme onto one 1920x1080 sheet.
+
+usage: cursors/sheet <theme dir> <out.png>
+
+Reads the Xcursor files the theme ships (what applications load), so the sheet
+shows the built images pixel for pixel: each shape at 1x (24 px) and 2x (48 px),
+first frame, on the dark background (top half) and the light paper colour
+(bottom half), with its name. Rendered with rsvg-convert; used by the
+cursor-sheet scene.
+"""
+import base64
+import importlib.machinery
+import os
+import struct
+import subprocess
+import sys
+import zlib
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+build = importlib.machinery.SourceFileLoader("cursor_build", os.path.join(ROOT, "cursors", "build")).load_module()
+T = build.TOKENS
+W, H, COLS = T["canvas"]["width"], T["canvas"]["height"], 8
+
+
+def image(path, size):
+    """(w, h, RGBA bytes) of the first frame at size in an Xcursor file."""
+    data = open(path, "rb").read()
+    for i in range(struct.unpack("<I", data[12:16])[0]):
+        _, sub, pos = struct.unpack("<3I", data[16 + 12 * i:28 + 12 * i])
+        if sub == size:
+            w, h = struct.unpack("<9I", data[pos:pos + 36])[4:6]
+            out = bytearray()
+            for (p,) in struct.iter_unpack("<I", data[pos + 36:pos + 36 + 4 * w * h]):
+                a = p >> 24
+                out += bytes(((p >> s & 255) * 255 // a if a else 0) for s in (16, 8, 0)) + bytes([a])
+            return w, h, bytes(out)
+    sys.exit(f"cursors/sheet: {path} has no {size} px image")
+
+
+def png(w, h, rgba):
+    rows = b"".join(b"\0" + rgba[y * w * 4:(y + 1) * w * 4] for y in range(h))
+    chunk = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def main():
+    if len(sys.argv) != 3:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    theme, out = sys.argv[1:]
+    color = lambda k: T["color"][k]["value"]
+    font = T["font"]["ui"]["family"]
+    rows = -(-len(build.SHAPES) // COLS)
+    cw, ch = W // COLS, H // 2 // rows
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}">',
+             f'<rect width="{W}" height="{H // 2}" fill="{color("bg")}"/>',
+             f'<rect y="{H // 2}" width="{W}" height="{H // 2}" fill="{color("paper")}"/>']
+    for half, ink in ((0, color("grey")), (1, color("bg"))):
+        for i, name in enumerate(build.SHAPES):
+            x, y = (i % COLS) * cw, half * H // 2 + (i // COLS) * ch
+            parts.append(f'<text x="{x + 16}" y="{y + 24}" font-family="{font}" font-size="16" fill="{ink}">{name}</text>')
+            px = x + 16
+            for size in (24, 48):
+                w, h, rgba = image(os.path.join(theme, "cursors", name), size)
+                data = base64.b64encode(png(w, h, rgba)).decode()
+                parts.append(f'<image x="{px}" y="{y + 40}" width="{w}" height="{h}" href="data:image/png;base64,{data}"/>')
+                px += w + 24
+    parts.append("</svg>")
+    with open(out, "wb") as f:
+        f.write(subprocess.run(["rsvg-convert", "-f", "png"], input="\n".join(parts).encode(),
+                               capture_output=True, check=True).stdout)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
