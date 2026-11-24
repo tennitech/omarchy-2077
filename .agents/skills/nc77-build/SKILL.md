@@ -10,7 +10,7 @@ description: How to build, install and iterate on Omarchy 2077 shell plugins and
 ```
 tools/bootstrap.sh            # once per machine
 tools/vm up                   # once per session; leaves the VM running
-tools/vm sync                 # copy tree + install --dev (symlinks)
+tools/vm sync                 # copy tree + install --dev (theme symlinked; plugins copied with kit/, ADR-001)
 tools/shots scenes <scene…>   # capture + side-by-side into out/
 tools/vm sh 'journalctl --user -b -t quickshell --no-pager | tail -50'   # shell log: QML errors land here
 tools/check                   # before every commit
@@ -24,7 +24,7 @@ Saving a file under an installed plugin hot-reloads it; if a change does not sho
 shell/plugins/nc77.<name>/
   manifest.json     schemaVersion 1, id "nc77.<name>", name, version, kinds, entryPoints
   <Entry>.qml       an Item; panels/overlays/menus expose open(payloadJson) and close()
-  kit -> ../../kit  shared components (ADR-001)
+  kit/              copy of shell/kit, added at install/sync (ADR-001; never a symlink)
   i18n/en.json      strings (use Commons.Translations; English is enough for v1)
 ```
 
@@ -47,7 +47,7 @@ Validate with `omarchy plugin validate <dir>` in the VM. Register the plugin in 
 2. `omarchy plugin validate`: manifest problems.
 3. `tools/vm sh 'omarchy-shell shell listPlugins' | jq '.[] | select(.id|startswith("nc77"))'`: discovered? enabled?
 4. Symlink targets resolve inside the VM? (`tools/vm sync` rewrites them.)
-5. Import path: the `kit` symlink exists in the plugin directory.
+5. Import path: the installed plugin has a real `kit/` directory, and the plugin folder holds no symlinks (`omarchy plugin validate <dir>`).
 
 ## Commit and PR
 
