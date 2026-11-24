@@ -77,9 +77,9 @@ Every surface is built from these primitives (the kit, `shell/kit/`). Build them
 | `NcMicro` | Block of generated microtext (hex pairs, serials, tiny barcode bars) seeded by a string so it is stable | decoration |
 | `NcScan` | Scanline + noise overlay (shader), clipped to its parent shape | fills |
 | `NcGlow` | Coloured blur behind an item | actives |
-| `NcSelector` | Field 450x36 with `◁ value ▷`, small pip row under the value showing position | settings |
-| `NcToggle` | Two halves 222x36 with 6px gap: `OFF | ON`; the chosen half is solid (red for OFF, cyan for ON) with dark text, the other is a ghost outline with dim text; chamfer on the outer bottom corners | settings |
-| `NcSlider` | Field 450x36, numeric value centred, a solid red thumb block 36 wide with a chamfered top-left corner that marks the position | settings, OSD |
+| `NcSelector` | Field 450x40 with `◁ value ▷`, small pip row under the value showing position | settings |
+| `NcToggle` | Two halves 222x38 with 6px gap: `OFF | ON`; the chosen half is solid (red for OFF, cyan for ON) with dark text, the other is a ghost outline with dim text; chamfer on the outer bottom corners | settings |
+| `NcSlider` | Field 450x40, numeric value centred, a solid red thumb block 40 wide with a chamfered top-left corner that marks the position | settings, OSD |
 | `NcButton` | Outline button, label cyan caps, chamfer bottom-right; hover fills cyan with dark text; primary variant is filled | DEFAULTS, CRAFT |
 | `NcSideButton` | Wider outline button with a key chip at the right end | GAMMA CORRECTION, CONTROL SCHEME |
 | `NcListRow` | Row with 6px left edge bar, label, optional right tag; selected = solid `redRow` fill, cyan label | hub lists |
@@ -89,7 +89,7 @@ Every surface is built from these primitives (the kit, `shell/kit/`). Build them
 | `NcProgress` | Thin track with solid fill, percent label, optional hazard stripes | uploads, loading |
 | `NcScrollbar` | 3px red line, brighter thumb segment | all scrolling |
 
-Measurements already taken from `graphics.png` (see `reference/measurements.md`): label column x=505; control column x=935, width 450; control height 36; row pitch 47; toggle halves 222 with a 6 gap; section band about 40 high spanning x=490 to 1410 with a cyan hairline above; hub bar rule 2px at y=76.
+Measurements already taken from `graphics.png` (see `reference/measurements.md`): label column x=505; control column x=935, width 450; control height 40 (toggle halves 38); row pitch 47; toggle halves 222 with a 6 gap; section band about 40 high spanning x=490 to 1410 with a cyan hairline above; hub bar rule 2px at y=76.
 
 ## 5. Layout patterns
 
