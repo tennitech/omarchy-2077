@@ -237,6 +237,22 @@ QtObject {
     readonly property int tracking: 0
   }
 
+  component TypeResourceTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 31
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property real tracking: -0.026
+  }
+
+  component TypeScreenTitleTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 32
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.027
+  }
+
   component TypeTitleTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 44
@@ -264,6 +280,8 @@ QtObject {
     readonly property TypeHeadingTokens heading: TypeHeadingTokens {}
     readonly property TypeSectionTokens section: TypeSectionTokens {}
     readonly property TypeStatTokens stat: TypeStatTokens {}
+    readonly property TypeResourceTokens resource: TypeResourceTokens {}
+    readonly property TypeScreenTitleTokens screenTitle: TypeScreenTitleTokens {}
     readonly property TypeTitleTokens title: TypeTitleTokens {}
   }
 

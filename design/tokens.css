@@ -136,6 +136,14 @@
   --nc-type-stat-px: 38px;
   --nc-type-stat-weight: 500;
   --nc-type-stat-tracking: 0em;
+  --nc-type-resource-family: "Rajdhani";
+  --nc-type-resource-px: 31px;
+  --nc-type-resource-weight: 500;
+  --nc-type-resource-tracking: -0.026em;
+  --nc-type-screen-title-family: "Rajdhani";
+  --nc-type-screen-title-px: 32px;
+  --nc-type-screen-title-weight: 600;
+  --nc-type-screen-title-tracking: -0.027em;
   --nc-type-title-family: "Rajdhani";
   --nc-type-title-px: 44px;
   --nc-type-title-weight: 600;
