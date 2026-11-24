@@ -283,7 +283,7 @@ valid_pack_name() { [[ $1 =~ ^[A-Za-z0-9._-]+$ && $1 != "." && $1 != ".." ]]; }
 # Copies the user's own files into $sounds/<name>/<event>.wav, picking each
 # event's file by the names listed for it in <dir>/import-map.json, or else in
 # sounds/import-map.example.json. Files that are not WAV are converted with
-# ffmpeg to 48 kHz 16-bit mono. Events with no file fall back to the default pack.
+# ffmpeg to 48 kHz 16-bit mono. Events with no file link to the default pack's.
 sfx_import() {
   local dir=${1:-} name=${2:-imported} map event target found file count=0
   [[ -n $dir && -d $dir ]] || die "usage: omarchy-2077 sfx import <dir> [name]"
@@ -317,6 +317,9 @@ sfx_import() {
     rm -rf "$target.tmp"
     die "no file in $dir matched $map"
   fi
+  for file in "$root"/sounds/default/*.wav; do
+    [[ -e $target.tmp/${file##*/} ]] || ln -s "../default/${file##*/}" "$target.tmp/${file##*/}"
+  done
   rm -rf "$target"
   mv "$target.tmp" "$target"
   log "imported $count sounds into $target; events without one use the default pack"

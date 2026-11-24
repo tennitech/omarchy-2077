@@ -69,6 +69,6 @@ omarchy-2077 sfx pack <name>  # a pack in ~/.local/share/omarchy-2077/sounds/
 
 ## Importing your own sounds
 
-`omarchy-2077 sfx import <dir> [name]` copies files you own into `~/.local/share/omarchy-2077/sounds/<name>/` (default name `imported`), one per event, picked by file name using `<dir>/import-map.json` or else `import-map.example.json` here. Files that are not WAV are converted with ffmpeg. Events with no match keep the default sound. Then `omarchy-2077 sfx pack <name>` switches to it.
+`omarchy-2077 sfx import <dir> [name]` copies files you own into `~/.local/share/omarchy-2077/sounds/<name>/` (default name `imported`), one per event, picked by file name using `<dir>/import-map.json` or else `import-map.example.json` here. Files that are not WAV are converted with ffmpeg. Events with no match are linked to the default sound. Then `omarchy-2077 sfx pack <name>` switches to it.
 
 Imported packs are local only: they never go into this repository (`sounds/local/` and `sounds/imported/` are ignored should you keep a copy here) and uninstall leaves them in place.

@@ -42,7 +42,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | todo |
 | T17 | Icon set | P1 | 3 | Fusion | todo |
 | T18 | Cursor theme | P1 | 3 | Fusion | todo |
-| T19 | Sound pack and SFX service | P1 | 3 | Fusion | todo |
+| T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI; kit and surface wiring to follow |
 | T20 | Motion pass | P1 | 3 | Normal | todo |
 | T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | todo |
 | T22 | Upstream watch | P0 | 4 | Fusion | todo |

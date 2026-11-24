@@ -4,8 +4,8 @@ import QtQuick
 import QtMultimedia
 
 // One preloaded SoundEffect per event: decoded once, played from memory
-// (ADR-008). A pack that lacks an event, or holds a file Qt cannot read,
-// falls back to the default pack for that event.
+// (ADR-008). An imported pack links the events it has no file for to the
+// default pack; a file Qt cannot read also falls back to the default one.
 Item {
   id: player
 
@@ -21,17 +21,17 @@ Item {
       id: effect
 
       required property string modelData
-      property bool fallback: false
+      // The pack whose file for this event failed to load, if any.
+      property string failedPack: ""
 
-      source: player.service.packUrl(effect.fallback ? "default" : player.service.pack, effect.modelData)
+      source: player.service.packUrl(effect.failedPack === player.service.pack ? "default" : player.service.pack,
+                                     effect.modelData)
       volume: player.service.volume
       onStatusChanged: {
-        if (effect.status === SoundEffect.Error && !effect.fallback && player.service.pack !== "default") {
-          effect.fallback = true
+        if (effect.status === SoundEffect.Error && player.service.pack !== "default"
+            && effect.failedPack !== player.service.pack) {
+          effect.failedPack = player.service.pack
         }
-      }
-      onSourceChanged: {
-        if (effect.fallback && player.service.pack === "default") effect.fallback = false
       }
 
       property Connections requests: Connections {
