@@ -15,6 +15,7 @@ NcControl {
 
   readonly property var spec: Tokens.type.control
   readonly property real pad: Nc.px(Tokens.shape.chamfer.field)
+  readonly property real fontPx: Math.max(Math.ceil(Tokens.type.bodyMin.px / Nc.dpr), Math.round(spec.px * Nc.s))
 
   signal accepted()
   signal edited(string text)
@@ -56,9 +57,9 @@ NcControl {
     selectionColor: Tokens.color.cyan
     selectedTextColor: Tokens.color.bg
     font.family: root.spec.family
-    font.pixelSize: Math.max(Math.ceil(Tokens.type.bodyMin.px / Nc.dpr), Math.round(root.spec.px * Nc.s))
+    font.pixelSize: root.fontPx
     font.weight: root.spec.weight
-    font.letterSpacing: root.spec.tracking * font.pixelSize
+    font.letterSpacing: root.spec.tracking * root.fontPx
     renderType: Text.NativeRendering
     onAccepted: root.accepted()
     onTextEdited: root.edited(text)
