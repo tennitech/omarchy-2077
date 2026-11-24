@@ -13,7 +13,7 @@ format = "${custom.path}$git_branch$git_status$status$character"
 [custom.path]
 when = true
 shell = ["bash", "--noprofile", "--norc"]
-command = 'p=${PWD/#$HOME/\~}; IFS=/ read -ra a <<<"$p"; (( ${#a[@]} > 2 )) && p="…/${a[-2]}/${a[-1]}"; printf "%s" "${p^^}"; [[ -w . ]] || printf " RO"'
+command = 'p=$PWD; [[ $p == "$HOME" || $p == "$HOME"/* ]] && p="~${p#"$HOME"}"; IFS=/ read -ra a <<<"${p#/}"; (( ${#a[@]} > 2 )) && p="…/${a[-2]}/${a[-1]}"; printf "%s" "${p^^}"; [[ -w . ]] || printf " RO"'
 style = "fg:{{ color.red }} bg:{{ color.redFaint }}"
 format = "[▌](fg:{{ color.red }} bg:{{ color.redFaint }})[ $output ]($style)[](fg:{{ color.redFaint }}) "
 
