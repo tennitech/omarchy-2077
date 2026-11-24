@@ -100,6 +100,14 @@ Item {
 
   onActiveChanged: syncPlayer()
 
+  // Rebuilds the player so it decodes the pack's files again.
+  function reloadPack() {
+    if (playerLoader.status === Loader.Null) return
+    playerLoader.source = ""
+    root.playerReady = false
+    syncPlayer()
+  }
+
   FileView {
     id: config
     path: root.configHome + "/omarchy-2077/sfx.json"
@@ -164,6 +172,11 @@ Item {
 
     function reload(): string {
       config.reload()
+      return "ok"
+    }
+
+    function reloadPack(): string {
+      root.reloadPack()
       return "ok"
     }
   }
