@@ -15,7 +15,7 @@ Sheet {
     stats: [{ x: 80, numeral: "1", w: 70 }, { x: 219, numeral: "1", w: 149 }],
     statBaseline: 53,
     statBar: 62,
-    tabs: { x: 518, y: 41, pitch: 162 },
+    tabs: { x: 518, y: 41, w: 887, pitch: 162 },
     resources: { weight: 1586, count: 1725, baseline: 58 },
     rule: { x: 51, y: 74, w: 1821 },
     header: { x: 136, y: 225, w: 616, h: 52, lip: 9, text: 167, baseline: 258, arrow: 700 },
@@ -84,6 +84,7 @@ Sheet {
     labelStyle: "hubTab"
     currentStyle: "hubTabOn"
     pitch: Nc.px(root.ref.tabs.pitch)
+    span: Nc.px(root.ref.tabs.w)
     fx: root.fx
   }
 
@@ -152,7 +153,7 @@ Sheet {
       x: Nc.px(root.ref.header.arrow - root.ref.header.x)
       anchors.verticalCenter: parent.verticalCenter
       source: Qt.resolvedUrl("kit/icons/arrow.svg")
-      color: Tokens.color.redMid
+      color: Tokens.color.panelRed2
       rotation: 90
     }
   }
