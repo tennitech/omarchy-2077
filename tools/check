@@ -191,6 +191,8 @@ def check_qmllint():
     # real kit/ copy, so `import "kit"` resolves; Qt, Quickshell and upstream's
     # qs.* modules come from the image. Nothing is disabled: zero warnings.
     with tempfile.TemporaryDirectory() as stage:
+        # Readable by the container user even when rootless Docker maps it elsewhere.
+        os.chmod(stage, 0o755)
         for f in qml:
             os.makedirs(os.path.join(stage, os.path.dirname(f)), exist_ok=True)
         for d, _, names in os.walk(ROOT):
