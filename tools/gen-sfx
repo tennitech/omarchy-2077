@@ -5,7 +5,8 @@ usage: tools/gen-sfx [--check] [--table] [--out DIR]
 
 Writes one WAV per event in design/tokens.json `sound.events` to sounds/default/
 (48 kHz, 16-bit, mono, peak-normalised to -6 dBFS, each within its
-`sound.maxDurationMs`). Everything is computed from fixed seeds, so the output
+`sound.maxDurationMs`), and pack.json, which tells the nc77.sfx service the
+event list, the default volume and the hover rate limit. Everything is computed from fixed seeds, so the output
 is the same on every run.
 
   --check  regenerate in memory and fail if a file in sounds/default differs
@@ -33,6 +34,8 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RATE = 48000
 PEAK_DBFS = -6.0
+# T19: hover plays at most once per this many milliseconds.
+HOVER_GAP_MS = 40
 
 
 def seconds(ms):
@@ -333,6 +336,17 @@ def main(argv):
         else:
             write(path, pcm)
         rows.append((event, ms, peak, max_ms(sound, event)))
+    info = json.dumps({"events": sound["events"], "defaultVolume": sound["defaultVolume"],
+                       "hoverGapMs": HOVER_GAP_MS}, indent=2) + "\n"
+    info_path = os.path.join(out, "pack.json")
+    if check:
+        have = open(info_path, encoding="utf-8").read() if os.path.isfile(info_path) else None
+        if have != info:
+            print(f"gen-sfx: {info_path} differs from tools/gen-sfx; regenerate it", file=sys.stderr)
+            bad += 1
+    else:
+        with open(info_path, "w", encoding="utf-8") as f:
+            f.write(info)
     if table:
         print("| Event | Duration (ms) | Limit (ms) | Peak (dBFS) |")
         print("|---|---:|---:|---:|")
