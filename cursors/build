@@ -10,13 +10,19 @@ usage: cursors/build [--check]
 
 Sources are SVG on a 32x32 grid. {{ ... }} is a design/tokens.json expression
 (the syntax of tools/gen-tokens); @name@ is a per-shape parameter from SHAPES
-below (rotation, badge glyph, animation step). Xcursor images are rendered with
-rsvg-convert at 24, 32, 48 and 64 px; hyprcursor ships the SVG and scales it.
+below (rotation, badge glyph, animation step). Every image is rendered with
+rsvg-convert at 4x its size and reduced to one colour per pixel: a pixel is
+opaque when at least half of it is covered, and takes the colour (one of the
+token colours the source uses) that covers most of it. So a 24 or 48 px image,
+whose 32-grid edges fall between pixels, stays hard-edged and on the tokens.
+Xcursor and hyprcursor ship the same PNG-exact images at 24, 32, 48 and 64 px.
 The build is a developer step: the themes are committed and the installer only
 copies them. --check writes nothing and exits 1 when the committed themes differ
 from what the sources produce.
 """
+import functools
 import importlib.machinery
+import re
 import io
 import os
 import shutil
@@ -34,6 +40,7 @@ OUT = os.path.join(HERE, "themes")
 GRID = 32
 SIZES = (24, 32, 48, 64)
 FRAMES = 8
+SUPER = 4
 MAIN, SQUARE = "omarchy-2077", "omarchy-2077-square"
 
 gen = importlib.machinery.SourceFileLoader("gen_tokens", os.path.join(ROOT, "tools", "gen-tokens")).load_module()
@@ -112,11 +119,51 @@ def frames(spec):
     return [(svg(source, {"angle": i * step, "trail": (i - 1) * step}), delay) for i in range(FRAMES)]
 
 
+@functools.lru_cache(maxsize=None)
 def rasterize(text, size):
-    """SVG text -> (width, height, premultiplied ARGB words)."""
-    png = subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), "-f", "png"],
+    """SVG text -> (width, height, ARGB words), one token colour or clear per pixel."""
+    big = size * SUPER
+    png = subprocess.run(["rsvg-convert", "-w", str(big), "-h", str(big), "-f", "png"],
                          input=text.encode(), capture_output=True, check=True).stdout
-    return decode_png(png)
+    w, h, rgba = decode_png(png)
+    palette = sorted({int(c, 16) for c in re.findall(r"#([0-9A-Fa-f]{6})\b", text)})
+    nearest = {}
+
+    def snap(rgb):
+        if rgb not in nearest:
+            r, g, b = rgb >> 16, rgb >> 8 & 255, rgb & 255
+            nearest[rgb] = min(palette, key=lambda c: ((c >> 16) - r) ** 2 + ((c >> 8 & 255) - g) ** 2 + ((c & 255) - b) ** 2)
+        return nearest[rgb]
+
+    px = []  # a tie goes to the lighter colour: the keyline gives way to the shape
+    for y in range(size):
+        for x in range(size):
+            votes = {}
+            for sy in range(y * SUPER, (y + 1) * SUPER):
+                for sx in range(x * SUPER, (x + 1) * SUPER):
+                    a = rgba[sy * w + sx]
+                    if a >> 24 >= 128:
+                        c = snap(a & 0xFFFFFF)
+                        votes[c] = votes.get(c, 0) + 1
+            if sum(votes.values()) * 2 >= SUPER * SUPER:
+                px.append(0xFF000000 | max(votes, key=lambda c: (votes[c], luma(c))))
+            else:
+                px.append(0)
+    return size, size, px
+
+
+def luma(rgb):
+    return 2 * (rgb >> 16) + 7 * (rgb >> 8 & 255) + (rgb & 255)
+
+
+def encode_png(w, h, px):
+    raw = b"".join(b"\0" + b"".join(struct.pack(">I", (p << 8 | p >> 24) & 0xFFFFFFFF)
+                                     for p in px[y * w:(y + 1) * w]) for y in range(h))
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
 def decode_png(data):
@@ -150,7 +197,7 @@ def decode_png(data):
                 line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
         for x in range(w):
             r, g, bl, al = line[x * 4:x * 4 + 4]
-            px.append(al << 24 | (r * al // 255) << 16 | (g * al // 255) << 8 | bl * al // 255)
+            px.append(al << 24 | r << 16 | g << 8 | bl)
         prev = line
     return w, h, px
 
@@ -174,19 +221,20 @@ def xcursor(spec):
 
 
 def hyprcursor(name, spec):
-    """A hyprcursor shape archive: meta.hl and the SVG frames."""
+    """A hyprcursor shape archive: meta.hl and the PNG frames at every size."""
     hx, hy = spec[1]
-    meta = ["resize_algorithm = bilinear", f"hotspot_x = {hx / GRID:.4f}", f"hotspot_y = {hy / GRID:.4f}"]
+    meta = ["resize_algorithm = nearest", f"hotspot_x = {hx / GRID:.4f}", f"hotspot_y = {hy / GRID:.4f}"]
     meta += [f"define_override = {a}" for a in spec[3].split()]
     files = []
-    for i, (text, delay) in enumerate(frames(spec)):
-        file = f"{name}.svg" if not delay else f"{name}-{i}.svg"
-        meta.append(f"define_size = 0, {file}" + (f", {delay}" if delay else ""))
-        files.append((file, text))
+    for size in SIZES:
+        for i, (text, delay) in enumerate(frames(spec)):
+            file = f"{name}_{size}.png" if not delay else f"{name}-{i}_{size}.png"
+            meta.append(f"define_size = {size}, {file}" + (f", {delay}" if delay else ""))
+            files.append((file, encode_png(*rasterize(text, size))))
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for file, text in [("meta.hl", "\n".join(meta) + "\n")] + files:
-            z.writestr(zipfile.ZipInfo(file, (1980, 1, 1, 0, 0, 0)), text)
+        for file, data in [("meta.hl", "\n".join(meta) + "\n")] + files:
+            z.writestr(zipfile.ZipInfo(file, (1980, 1, 1, 0, 0, 0)), data)
     return buf.getvalue()
 
 

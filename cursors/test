@@ -8,6 +8,10 @@
 # target is hit when the drawn cursor marks that pixel: the tip of the default
 # arrow sits on it, and the I-beam's stem covers it, centred. Checked for both
 # shapes at 24, 32, 48 and 64 px.
+# Files: in every Xcursor image of both themes, each pixel is clear or exactly
+# one of the colours in design/tokens.json, and the hotspot pixel of every
+# arrow-tipped shape (default, help, copy, alias, context-menu, progress, all
+# frames) is cyan, at 24, 32, 48 and 64 px.
 # Apps: the shape each toolkit asks for over its own window is ours: the
 # desktop (the shell's wallpaper layer), GTK (Nautilus), Qt (the shell's bar), XWayland (Chromium on
 # X11) and a Wayland terminal (foot). Crops go to out/cursor-test/.
@@ -62,6 +66,37 @@ centre() {
   vm_sh "for _ in \$(seq 200); do c=\$(hyprctl clients -j | jq -r --arg c '$1' 'first(.[] | select(.class | test(\$c; \"i\")) | \"\\(.at[0] + (.size[0] / 2 | floor)) \\(.at[1] + (.size[1] / 2 | floor))\")' 2>/dev/null); [[ -n \$c ]] && { sleep 2; echo \$c; exit 0; }; sleep 0.1; done; exit 1"
 }
 
+files() {
+  if python3 - "$root" <<'PY'; then echo "ok    files"; else echo "FAIL  files"; fails=$((fails + 1)); fi
+import json, os, struct, sys
+root = sys.argv[1]
+tokens = json.load(open(f"{root}/design/tokens.json"))["color"]
+colour = {int(t["value"][1:], 16): k for k, t in tokens.items() if isinstance(t, dict) and str(t.get("value", "")).startswith("#")}
+arrows = ("default", "help", "copy", "alias", "context-menu", "progress")
+bad = 0
+for theme in ("omarchy-2077", "omarchy-2077-square"):
+    d = f"{root}/cursors/themes/{theme}/cursors"
+    for name in sorted(os.listdir(d)):
+        b = open(f"{d}/{name}", "rb").read()
+        tips = []
+        for i in range(struct.unpack("<I", b[12:16])[0]):
+            _, _, pos = struct.unpack("<3I", b[16 + 12 * i:28 + 12 * i])
+            _, _, size, _, w, h, hx, hy, _ = struct.unpack("<9I", b[pos:pos + 36])
+            px = struct.unpack(f"<{w * h}I", b[pos + 36:pos + 36 + 4 * w * h])
+            off = [p for p in px if p >> 24 not in (0, 255) or p >> 24 and p & 0xFFFFFF not in colour]
+            if off:
+                print(f"      {theme}/{name} {size}px: {len(off)} pixels off the tokens"); bad += 1
+            if name in arrows and not (theme == "omarchy-2077-square" and name == "default"):
+                hot = px[hy * w + hx]
+                tips.append(colour.get(hot & 0xFFFFFF, f"#{hot & 0xFFFFFF:06X}") if hot >> 24 else "clear")
+        if tips and set(tips) != {"cyan"}:
+            print(f"      {theme}/{name}: hotspot pixel {sorted(set(tips))}"); bad += 1
+print(f"      {bad} problems" if bad else "      every image on the tokens, every arrow tip cyan")
+sys.exit(1 if bad else 0)
+PY
+}
+
+files
 reset
 # Clients started before install still hold the old theme; the shell reloads it.
 vm_sh 'omarchy-restart-shell >/dev/null 2>&1; sleep 4'
