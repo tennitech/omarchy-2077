@@ -32,7 +32,7 @@ done
 if ! command -v omarchy-theme-set-templates >/dev/null && [[ -n ${OMARCHY_PATH:-} ]]; then
   export PATH="$OMARCHY_PATH/bin:$PATH"
 fi
-for cmd in omarchy-theme-set-templates rsvg-convert montage jq; do
+for cmd in omarchy-theme-set-templates omarchy-theme-color rsvg-convert montage jq; do
   if ! command -v "$cmd" >/dev/null; then
     echo "icon-sheet: $cmd not found (set OMARCHY_PATH to an upstream checkout for omarchy-*)" >&2
     exit 1
@@ -40,7 +40,7 @@ for cmd in omarchy-theme-set-templates rsvg-convert montage jq; do
 done
 
 if [[ $custom_theme == "true" ]]; then
-  bg="$(sed -n 's/^background *= *"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$THEME/colors.toml" | head -1)"
+  bg="$(omarchy-theme-color --file "$THEME/colors.toml" background)"
 else
   bg="$(jq -r '.color.bg.value' "$ROOT/design/tokens.json")"
 fi
@@ -49,8 +49,14 @@ label="$(jq -r '.color.muted.value // "#808080"' "$ROOT/design/tokens.json")"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/set" "$work/svg" "$(dirname "$OUT")"
-cp "$SET"/*.svg.tpl "$work/set/"
-omarchy-theme-set-templates --icons "$THEME" "$work/svg" "$work/set"
+shopt -s nullglob
+templates=("$SET"/*.svg.tpl)
+finished=("$SET"/*.svg)
+if (( ${#templates[@]} > 0 )); then
+  cp "${templates[@]}" "$work/set/"
+  omarchy-theme-set-templates --icons "$THEME" "$work/svg" "$work/set"
+fi
+(( ${#finished[@]} == 0 )) || cp "${finished[@]}" "$work/svg/"
 
 names=()
 for svg in "$work/svg"/*.svg; do
