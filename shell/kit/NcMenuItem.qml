@@ -1,0 +1,110 @@
+// Menu row: text only. Selected, hovered or focused it gets a cyan frame with
+// a hatched chip in it and a small glyph block at the right end.
+pragma ComponentBehavior: Bound
+import QtQuick
+
+NcControl {
+  id: root
+
+  property string text: ""
+
+  readonly property bool framed: enabled && (selected || focused || pressed)
+  readonly property real inset: Nc.px(Tokens.shape.chamfer.field)
+  readonly property real line: Nc.line(Tokens.shape.strokeStrong)
+
+  implicitWidth: Nc.snap(Math.max(label.implicitWidth + inset * 2, Nc.px(Tokens.shape.controlWidth - Tokens.shape.rowPitch * 2 - stroke)))
+  implicitHeight: Nc.px(Tokens.shape.rowPitch + Tokens.shape.chamfer.sm + Tokens.shape.stroke)
+
+  readonly property int stroke: Tokens.shape.stroke
+
+  NcGlow {
+    anchors.fill: frame
+    target: frame
+    color: Tokens.color.cyan
+    active: root.fx && root.framed
+  }
+
+  NcFrame {
+    id: frame
+
+    anchors.fill: parent
+    visible: root.framed || root.hovered
+    fill: root.pressed ? Tokens.color.cyanFaint : "transparent"
+    outline: root.framed ? Tokens.color.cyan : Tokens.color.cyanDim
+    outlineWidth: root.framed ? root.line : Nc.line(Tokens.shape.stroke)
+  }
+
+  NcLabel {
+    id: label
+
+    x: root.inset
+    anchors.verticalCenter: parent.verticalCenter
+    text: root.text
+    style: "menu"
+    color: !root.enabled ? Tokens.color.redDark : root.framed || root.hovered ? Tokens.color.cyan : Tokens.color.red
+  }
+
+  // The hatched chip: full inner height, just past the middle of the frame.
+  Rectangle {
+    id: chip
+
+    readonly property real edge: Nc.px(Tokens.shape.strokeStrong * 2)
+    readonly property real dash: Nc.px(Tokens.shape.strokeStrong * 2)
+    readonly property real pitch: Nc.px(Tokens.shape.chamfer.sm)
+
+    x: Nc.snap(parent.width * Tokens.shape.rowPitch / (Tokens.shape.rowPitch * 2 + Tokens.shape.chamfer.field))
+    y: root.line
+    width: Nc.px(Tokens.shape.rowPitch + Tokens.shape.chamfer.sm + Tokens.shape.stroke)
+    height: parent.height - root.line * 2
+    visible: root.framed && x > label.x + label.width + root.inset
+    color: Tokens.color.cyan
+
+    Rectangle {
+      id: well
+
+      anchors.fill: parent
+      anchors.margins: chip.edge
+      color: Tokens.color.bgAlt
+      clip: true
+
+      Repeater {
+        model: Math.ceil(well.height / chip.pitch) * Math.ceil(well.width / chip.pitch + 1)
+
+        Rectangle {
+          required property int index
+          readonly property int perRow: Math.ceil(well.width / chip.pitch + 1)
+          readonly property int row: Math.floor(index / perRow)
+
+          x: (index % perRow) * chip.pitch - (row % 2) * chip.pitch / 2
+          y: row * chip.pitch + Nc.line(Tokens.shape.stroke)
+          width: chip.dash
+          height: Nc.line(Tokens.shape.strokeStrong)
+          rotation: -45
+          antialiasing: true
+          color: Tokens.color.cyanDim
+        }
+      }
+
+      Rectangle {
+        anchors.centerIn: parent
+        width: Nc.px(Tokens.shape.chamfer.lg)
+        height: Nc.px(Tokens.shape.chamfer.sm - Tokens.shape.stroke)
+        color: Tokens.color.bgAlt
+        border.color: Tokens.color.cyan
+        border.width: Nc.line(Tokens.shape.strokeStrong)
+      }
+    }
+  }
+
+  NcMicro {
+    anchors.right: parent.right
+    anchors.rightMargin: root.inset
+    anchors.verticalCenter: parent.verticalCenter
+    visible: root.framed && chip.visible
+    seed: root.text
+    lines: 2
+    chars: 8
+    bars: 6
+    color: Tokens.color.cyanDim
+  }
+}

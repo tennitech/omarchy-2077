@@ -1,0 +1,130 @@
+// Caps tabs with a key chip at each end for previous and next. A model entry
+// is a string, or { label, icon } for hub tabs. Left/Right move the tab.
+pragma ComponentBehavior: Bound
+import QtQuick
+
+NcControl {
+  id: root
+
+  property var model: []
+  property int currentIndex: 0
+  // Keys shown in the end chips; empty hides a chip.
+  property string prevKey: "1"
+  property string nextKey: "3"
+
+  readonly property int count: model ? model.length : 0
+
+  signal moved(int index)
+
+  function select(index) {
+    if (index < 0 || index >= count || index === currentIndex) return
+    currentIndex = index
+    moved(index)
+  }
+
+  function step(by) {
+    if (count > 0) select((currentIndex + by + count) % count)
+  }
+
+  implicitWidth: strip.implicitWidth
+  implicitHeight: strip.implicitHeight
+  tappable: false
+
+  Keys.onLeftPressed: step(-1)
+  Keys.onRightPressed: step(1)
+
+  component End: NcControl {
+    id: end
+
+    property int by: 1
+    property string key: ""
+
+    anchors.verticalCenter: parent.verticalCenter
+    implicitWidth: chip.implicitWidth
+    implicitHeight: chip.implicitHeight
+    visible: key !== ""
+    enabled: root.enabled
+    activeFocusOnTab: false
+    onActivated: root.step(by)
+
+    NcKeyChip {
+      id: chip
+
+      label: end.key
+      color: !end.enabled ? Tokens.color.cyanFaint : end.hovered ? Tokens.color.cyanHot : Tokens.color.cyan
+      pressed: end.pressed
+      size: Nc.px(Tokens.shape.keyChip.size + Tokens.shape.strokeStrong * 2)
+    }
+  }
+
+  Row {
+    id: strip
+
+    spacing: Nc.px(Tokens.shape.controlHeight + Tokens.shape.strokeStrong * 2)
+
+    End { by: -1; key: root.prevKey }
+
+    Row {
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Nc.px(Tokens.shape.rowPitch / 2)
+
+      Repeater {
+        model: root.model
+
+        NcControl {
+          id: tab
+
+          required property var modelData
+          required property int index
+          readonly property bool current: index === root.currentIndex
+          readonly property string label: typeof modelData === "string" ? modelData : (modelData.label || "")
+          readonly property string icon: typeof modelData === "string" ? "" : (modelData.icon || "")
+          readonly property bool lit: current || hovered
+          readonly property color ink: !enabled ? Tokens.color.redDark : current ? Tokens.color.cyanHot : hovered ? Tokens.color.cyan : Tokens.color.red
+
+          implicitWidth: cell.implicitWidth
+          implicitHeight: cell.implicitHeight
+          enabled: root.enabled && (typeof modelData === "string" || modelData.enabled !== false)
+          activeFocusOnTab: false
+          onActivated: {
+            root.forceActiveFocus(Qt.MouseFocusReason)
+            root.select(index)
+          }
+
+          Row {
+            id: cell
+
+            spacing: Nc.px(Tokens.shape.chamfer.sm)
+
+            NcIcon {
+              anchors.verticalCenter: parent.verticalCenter
+              visible: tab.icon !== ""
+              source: tab.icon
+              color: tab.ink
+            }
+
+            NcLabel {
+              anchors.verticalCenter: parent.verticalCenter
+              text: tab.label
+              style: "tab"
+              color: tab.ink
+              glow: root.fx && tab.enabled && tab.lit
+              glowColor: Tokens.color.cyan
+            }
+          }
+
+          // Keyboard focus: a cyan line under the current tab.
+          Rectangle {
+            anchors.top: cell.bottom
+            width: parent.width
+            height: Nc.line(Tokens.shape.strokeStrong)
+            visible: root.focused && tab.current
+            color: Tokens.color.cyan
+          }
+        }
+      }
+    }
+
+    End { by: 1; key: root.nextKey }
+  }
+}

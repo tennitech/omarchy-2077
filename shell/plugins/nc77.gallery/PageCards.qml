@@ -1,0 +1,303 @@
+// Menu rows, list rows, tiles and cards, each in every state. Hover, focus
+// and pressed are forced with showAs; Tab walks the real focus through them.
+pragma ComponentBehavior: Bound
+import QtQuick
+import "kit"
+
+Sheet {
+  id: root
+
+  readonly property var looks: ["rest", "hover", "focus", "pressed", "selected", "disabled"]
+  readonly property real gap: Nc.px(Tokens.shape.rowPitch / 2)
+  readonly property real pitch: Nc.px(Tokens.shape.rowPitch)
+  readonly property real small: Nc.px(Tokens.shape.chamfer.sm)
+  readonly property real gutter: pitch * 2
+  readonly property real field: Nc.px(Tokens.shape.controlWidth)
+  readonly property real rowWidth: field + Nc.px(Tokens.shape.controlHeight - Tokens.shape.chamfer.sm)
+
+  function t(key) {
+    return strings ? strings.t(key) : ""
+  }
+
+  function forced(name) {
+    return name === "hover" || name === "focus" || name === "pressed" ? name : ""
+  }
+
+  function focusFirst() {
+    firstControl.forceActiveFocus(Qt.TabFocusReason)
+  }
+
+  component StateName: NcLabel {
+    width: root.gutter - root.gap
+    style: "bodyMin"
+    color: Tokens.color.redMid
+  }
+
+  Row {
+    spacing: root.gap * 2
+
+    Column {
+      spacing: root.gap
+
+      Section {
+        name: "NcMenuItem"
+        width: root.gutter + menu.width
+
+        Column {
+          id: menu
+
+          x: root.gutter
+          spacing: root.small
+
+          Repeater {
+            model: root.looks
+
+            NcMenuItem {
+              id: item
+
+              required property string modelData
+              required property int index
+
+              text: root.t("menu." + index)
+              fx: root.fx
+              showAs: root.forced(modelData)
+              selected: modelData === "selected"
+              enabled: modelData !== "disabled"
+
+              StateName {
+                x: -root.gutter
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.t("state." + item.modelData)
+              }
+            }
+          }
+        }
+      }
+
+      Section {
+        name: "NcTile"
+        width: tiles.width
+
+        Row {
+          id: tiles
+
+          spacing: root.gap
+
+          Repeater {
+            model: root.looks
+
+            Column {
+              id: tileCell
+
+              required property string modelData
+              required property int index
+
+              spacing: root.small
+
+              NcLabel {
+                text: root.t("state." + tileCell.modelData)
+                style: "bodyMin"
+                color: Tokens.color.redMid
+              }
+
+              NcTile {
+                icon: tileCell.index === 1 ? "" : Qt.resolvedUrl(tileCell.index % 2 ? "kit/icons/signal.svg" : "kit/icons/grid.svg")
+                text: tileCell.index < 3 ? "" : root.t("tile.caption")
+                badge: tileCell.index === 2 || tileCell.index === 4 ? "x2" : ""
+                fx: root.fx
+                showAs: root.forced(tileCell.modelData)
+                selected: tileCell.modelData === "selected"
+                enabled: tileCell.modelData !== "disabled"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    Section {
+      name: "NcListRow"
+      width: root.gutter + root.rowWidth
+
+      Column {
+        x: root.gutter
+        spacing: root.small
+
+        Repeater {
+          model: root.looks
+
+          NcListRow {
+            id: row
+
+            required property string modelData
+            required property int index
+
+            width: root.rowWidth
+            text: root.t("list." + index % 3)
+            subtitle: root.t("list.sub." + index % 3)
+            tag: index === 4 || index === 1 ? root.t("list.tag") : ""
+            icon: index % 2 ? Qt.resolvedUrl("kit/icons/signal.svg") : ""
+            fx: root.fx
+            showAs: root.forced(modelData)
+            selected: modelData === "selected"
+            enabled: modelData !== "disabled"
+
+            StateName {
+              x: -root.gutter
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.t("state." + row.modelData)
+            }
+          }
+        }
+
+        // One-line rows in a scrolling list with its scrollbar.
+        Item {
+          width: root.rowWidth
+          height: root.pitch * 3 + root.small * 2
+
+          Flickable {
+            id: list
+
+            property int current: 1
+
+            width: parent.width - root.gap
+            height: parent.height
+            contentHeight: rows.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            Column {
+              id: rows
+
+              spacing: root.small
+
+              Repeater {
+                model: 6
+
+                NcListRow {
+                  required property int index
+
+                  width: list.width
+                  text: root.t("list." + index % 3)
+                  selected: index === list.current
+                  fx: root.fx
+                  onActivated: list.current = index
+                }
+              }
+            }
+          }
+
+          NcScrollbar {
+            anchors.right: parent.right
+            height: parent.height
+            flickable: list
+            fx: root.fx
+          }
+        }
+      }
+    }
+
+    Section {
+      id: cards
+
+      name: "NcCard"
+      width: root.width - x
+
+      Column {
+        width: parent.width
+        spacing: root.gap
+
+        NcCard {
+          id: ask
+
+          width: parent.width
+          fx: root.fx
+
+          NcLabel {
+            width: parent.width
+            text: root.t("card.ask")
+            style: "body"
+            wrapMode: Text.WordWrap
+          }
+        }
+
+        Row {
+          anchors.right: parent.right
+          spacing: Nc.px(Tokens.shape.toggleGap)
+
+          NcButton {
+            id: firstControl
+
+            variant: "dialog"
+            keyLabel: "F"
+            text: root.t("sample.confirm")
+            fx: root.fx
+          }
+
+          NcButton {
+            variant: "dialog"
+            keyLabel: "C"
+            text: root.t("sample.cancel")
+            fx: root.fx
+          }
+        }
+
+        NcCard {
+          width: parent.width
+          title: root.t("card.title")
+          accent: "cyan"
+          fx: root.fx
+
+          NcLabel {
+            width: parent.width
+            text: root.t("card.note")
+            style: "bodySm"
+            color: Tokens.color.paper
+            wrapMode: Text.WordWrap
+          }
+        }
+
+        NcCard {
+          width: parent.width
+          title: root.t("card.title")
+          lip: 0
+          fx: root.fx
+
+          Column {
+            width: parent.width
+            spacing: root.small * 2
+
+            NcLabel {
+              width: parent.width
+              text: root.t("card.note")
+              style: "bodySm"
+              wrapMode: Text.WordWrap
+            }
+
+            NcProgress {
+              width: parent.width
+              value: 0.62
+              showLabel: true
+              fx: root.fx
+            }
+          }
+        }
+
+        NcCard {
+          width: parent.width
+          title: root.t("card.title")
+          enabled: false
+          fx: root.fx
+
+          NcLabel {
+            width: parent.width
+            text: root.t("card.off")
+            style: "bodySm"
+            color: Tokens.color.redDark
+            wrapMode: Text.WordWrap
+          }
+        }
+      }
+    }
+  }
+}

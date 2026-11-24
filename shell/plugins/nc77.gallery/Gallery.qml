@@ -18,8 +18,8 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml"]
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml"]
 
   function open(payloadJson) {
     var payload = {}
@@ -47,6 +47,7 @@ Item {
 
   function turn(by) {
     root.page = (root.page + by + root.pages.length) % root.pages.length
+    keys.forceActiveFocus()
   }
 
   Commons.Translations {
@@ -94,6 +95,7 @@ Item {
       focus: true
       Keys.onPressed: function(event) {
         if (event.key === Qt.Key_Escape) root.dismiss()
+        else if ((event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && sheet.item instanceof Sheet) (sheet.item as Sheet).focusFirst()
         else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) root.turn(1)
         else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) root.turn(-1)
         else if (event.key === Qt.Key_F) root.fx = !root.fx
@@ -161,6 +163,8 @@ Item {
       width: parent.width - panel.margin * 2
       height: parent.height - y - Nc.px(Tokens.shape.rowPitch / 2)
       source: Qt.resolvedUrl(root.pageFiles[root.page])
+      // Keys a focused control does not use still turn the page or close.
+      Keys.forwardTo: [keys]
     }
 
     Binding {
