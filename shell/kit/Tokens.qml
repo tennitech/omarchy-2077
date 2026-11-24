@@ -162,7 +162,7 @@ QtObject {
     readonly property int px: 23
     readonly property int weight: 600
     readonly property bool caps: true
-    readonly property real tracking: -0.048
+    readonly property real tracking: -0.045
   }
 
   component TypeRowSubTokens: QtObject {
