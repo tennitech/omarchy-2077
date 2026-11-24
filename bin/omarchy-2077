@@ -159,9 +159,10 @@ install_plugins() {
 }
 
 # App configs that live outside the theme directory (apps/, T15): the Starship
-# prompt and the fastfetch layout replace the user's files, which are kept and
-# put back at uninstall; the tmux snippet and the Ghostty shader go in our own
-# data directory.
+# prompt, the fastfetch layout and the GTK 3/4 user CSS (with the cut-corner
+# tiles it points at) replace the user's files, which are kept and put back at
+# uninstall; the tmux snippet and the Ghostty shader go in our own data
+# directory.
 install_apps() {
   local target
   target=$HOME/.config/starship.toml
@@ -172,10 +173,19 @@ install_apps() {
     claim "$target" app
     cp -- "$root/apps/fastfetch/${target##*/}" "$target"
   done
+  local gtk
+  for gtk in gtk-3.0 gtk-4.0; do
+    target=$HOME/.config/$gtk/gtk.css
+    claim "$target" app
+    cp -- "$root/apps/$gtk/gtk.css" "$target"
+    target=$HOME/.config/$gtk/$theme
+    claim "$target" app
+    cp -r -- "$root/apps/gtk/$theme" "$target"
+  done
   target=$data/$theme/apps
   claim "$target" app
   mkdir "$target"
-  (cd "$root/apps" && tar cf - --exclude=./src --exclude=./starship.toml --exclude=./fastfetch .) | tar xf - -C "$target"
+  (cd "$root/apps" && tar cf - --exclude=./src --exclude=./starship.toml --exclude=./fastfetch --exclude='./gtk*' .) | tar xf - -C "$target"
   ghostty_fx
 }
 

@@ -1,0 +1,320 @@
+/* GTK 4 and libadwaita in the Omarchy 2077 look: flat dark ground, square
+ * corners, red rules and text, cyan for the active thing. Buttons, fields and
+ * popovers have their bottom-right corner cut (border-image over the tiles in
+ * omarchy-2077/). omarchy-2077 install puts this file at ~/.config/gtk-4.0/gtk.css
+ * and puts the user's own file back at uninstall.
+ * Source: apps/src/gtk-4.0/gtk.css.in. */
+
+:root {
+  --window-bg-color: {{ color.bg }};
+  --window-fg-color: {{ color.red }};
+  --view-bg-color: {{ color.bg }};
+  --view-fg-color: {{ color.red }};
+  --headerbar-bg-color: {{ color.bg }};
+  --headerbar-fg-color: {{ color.red }};
+  --headerbar-border-color: {{ color.red }};
+  --headerbar-backdrop-color: {{ color.bg }};
+  --headerbar-shade-color: {{ color.red }};
+  --headerbar-darker-shade-color: {{ color.red }};
+  --sidebar-bg-color: {{ color.bgDeep }};
+  --sidebar-fg-color: {{ color.red }};
+  --sidebar-backdrop-color: {{ color.bgDeep }};
+  --sidebar-border-color: {{ color.redDim }};
+  --sidebar-shade-color: {{ color.redDark }};
+  --secondary-sidebar-bg-color: {{ color.bgDeep }};
+  --secondary-sidebar-fg-color: {{ color.red }};
+  --secondary-sidebar-backdrop-color: {{ color.bgDeep }};
+  --secondary-sidebar-border-color: {{ color.redDim }};
+  --secondary-sidebar-shade-color: {{ color.redDark }};
+  --card-bg-color: {{ color.field }};
+  --card-fg-color: {{ color.red }};
+  --card-shade-color: {{ color.redDark }};
+  --dialog-bg-color: {{ color.bg }};
+  --dialog-fg-color: {{ color.red }};
+  --popover-bg-color: {{ color.bg }};
+  --popover-fg-color: {{ color.red }};
+  --popover-shade-color: {{ color.redDark }};
+  --thumbnail-bg-color: {{ color.field }};
+  --thumbnail-fg-color: {{ color.red }};
+  --shade-color: {{ color.bgDeep }};
+  --scrollbar-outline-color: {{ color.bg }};
+  --accent-bg-color: {{ color.redRow }};
+  --accent-fg-color: {{ color.cyan }};
+  --accent-color: {{ color.cyan }};
+  --destructive-bg-color: {{ color.redDark }};
+  --destructive-fg-color: {{ color.redHot }};
+  --destructive-color: {{ color.redHot }};
+  --success-bg-color: {{ color.cyanFaint }};
+  --success-fg-color: {{ color.streetCred }};
+  --success-color: {{ color.streetCred }};
+  --warning-bg-color: {{ color.band }};
+  --warning-fg-color: {{ color.yellow }};
+  --warning-color: {{ color.yellow }};
+  --error-bg-color: {{ color.redDark }};
+  --error-fg-color: {{ color.redHot }};
+  --error-color: {{ color.redHot }};
+  --border-color: {{ color.redDim }};
+  --window-radius: 0;
+  --monospace-font-family: "{{ font.mono.family }}";
+}
+
+* {
+  border-radius: 0;
+  -gtk-icon-shadow: none;
+  text-shadow: none;
+}
+
+window, dialog, popover, .background {
+  font-family: "{{ font.ui.family }}";
+  font-size: {{ font.size.bodySm.px }}px;
+  font-weight: {{ font.size.bodySm.weight }};
+}
+
+selection, text selection, label selection {
+  background-color: {{ color.redRow }};
+  color: {{ color.cyan }};
+}
+
+/* Header bars: flat ground, a red rule under them, capped titles. */
+headerbar, .titlebar, .top-bar, .bottom-bar, toolbarview > .top-bar headerbar {
+  background: {{ color.bg }};
+  color: {{ color.red }};
+  box-shadow: none;
+}
+headerbar, toolbarview > .top-bar.raised, .top-bar.raised {
+  box-shadow: inset 0 -{{ shape.stroke }}px {{ color.red }};
+}
+headerbar .title, windowtitle .title, .title-label, headerbar label.title {
+  font-family: "{{ font.display.family }}";
+  font-size: {{ font.size.control.px }}px;
+  font-weight: {{ font.size.control.weight }};
+  text-transform: uppercase;
+  color: {{ color.red }};
+}
+headerbar .subtitle, windowtitle .subtitle {
+  color: {{ color.redDim }};
+}
+
+/* Lists: red text, the selected row solid with a bar down its left edge. */
+list, listview, columnview, gridview, treeview, .navigation-sidebar, .boxed-list, row {
+  background-color: transparent;
+  color: {{ color.red }};
+}
+.boxed-list, list.boxed-list {
+  border: {{ shape.stroke }}px solid {{ color.redDim }};
+  box-shadow: none;
+}
+row, listview > row, columnview > listview > row, .navigation-sidebar > row {
+  box-shadow: none;
+  border-left: {{ shape.selectedEdgeBar }}px solid transparent;
+}
+row:hover, listview > row:hover, gridview > child:hover {
+  background-color: {{ color.redFaint }};
+}
+row:selected, listview > row:selected, columnview > listview > row:selected,
+gridview > child:selected, .navigation-sidebar > row:selected, treeview:selected {
+  background-color: {{ color.redRow }};
+  color: {{ color.cyan }};
+  border-left-color: {{ color.red }};
+}
+row:selected label, row:selected image, gridview > child:selected label, gridview > child:selected image {
+  color: {{ color.cyan }};
+}
+columnview > header > button, treeview > header > button {
+  background: {{ color.bg }};
+  border: none;
+  border-bottom: {{ shape.stroke }}px solid {{ color.redDim }};
+  border-image: none;
+  color: {{ color.redDim }};
+  text-transform: uppercase;
+}
+
+/* Buttons: red outline with the cut corner; hover fills cyan with dark text. */
+button {
+  background: none;
+  border-style: solid;
+  border-width: {{ shape.strokeStrong }}px {{ shape.chamfer.sm }}px {{ shape.chamfer.sm }}px {{ shape.strokeStrong }}px;
+  border-image: url("omarchy-2077/button.svg") {{ shape.strokeStrong }} {{ shape.chamfer.sm }} {{ shape.chamfer.sm }} {{ shape.strokeStrong }} fill / {{ shape.strokeStrong }}px {{ shape.chamfer.sm }}px {{ shape.chamfer.sm }}px {{ shape.strokeStrong }}px stretch;
+  box-shadow: none;
+  color: {{ color.red }};
+  font-weight: {{ font.size.control.weight }};
+  outline-color: {{ color.cyan }};
+}
+button:hover, button:focus:focus-visible {
+  border-image-source: url("omarchy-2077/button-hover.svg");
+  color: {{ color.bg }};
+}
+button:active, button:checked {
+  border-image-source: url("omarchy-2077/button-active.svg");
+  color: {{ color.bg }};
+}
+button:disabled {
+  border-image-source: url("omarchy-2077/button-disabled.svg");
+  color: {{ color.redDim }};
+}
+button.suggested-action, button.default {
+  border-image-source: url("omarchy-2077/button-suggested.svg");
+  color: {{ color.cyan }};
+}
+button.suggested-action:hover, button.default:hover {
+  border-image-source: url("omarchy-2077/button-hover.svg");
+  color: {{ color.bg }};
+}
+button:hover label, button:hover image, button:active label, button:active image, button:checked label, button:checked image {
+  color: {{ color.bg }};
+}
+button.flat, button.image-button.flat, headerbar button, .linked > button, row button.flat {
+  border-image-source: none;
+  border-color: transparent;
+}
+headerbar button:hover, button.flat:hover, .linked > button:hover {
+  border-image-source: url("omarchy-2077/button-hover.svg");
+}
+.linked > button {
+  border-image-source: url("omarchy-2077/button.svg");
+}
+
+/* Switches: two square blocks, the knob cyan when on. */
+switch {
+  background-color: {{ color.field }};
+  border: {{ shape.stroke }}px solid {{ color.redDim }};
+  box-shadow: none;
+  color: transparent;
+}
+switch:checked {
+  background-color: {{ color.cyanFaint }};
+  border-color: {{ color.cyan }};
+}
+switch > slider {
+  background: {{ color.redDim }};
+  border: none;
+  box-shadow: none;
+}
+switch:checked > slider {
+  background: {{ color.cyan }};
+}
+switch > image {
+  color: transparent;
+}
+checkbutton check, check, radio {
+  background: {{ color.field }};
+  border: {{ shape.stroke }}px solid {{ color.red }};
+  box-shadow: none;
+  color: {{ color.bg }};
+}
+check:checked, radio:checked {
+  background: {{ color.cyan }};
+  border-color: {{ color.cyan }};
+}
+
+/* Entries: control fields, dim outline, cyan when focused. */
+entry, spinbutton, searchbar entry, .search, passwordentry, editablelabel > stack > text {
+  background: none;
+  border-style: solid;
+  border-width: {{ shape.strokeStrong }}px {{ shape.chamfer.sm }}px {{ shape.chamfer.sm }}px {{ shape.strokeStrong }}px;
+  border-image: url("omarchy-2077/field.svg") {{ shape.strokeStrong }} {{ shape.chamfer.sm }} {{ shape.chamfer.sm }} {{ shape.strokeStrong }} fill / {{ shape.strokeStrong }}px {{ shape.chamfer.sm }}px {{ shape.chamfer.sm }}px {{ shape.strokeStrong }}px stretch;
+  box-shadow: none;
+  color: {{ color.paper }};
+  caret-color: {{ color.cyan }};
+  outline: none;
+}
+entry:focus-within, spinbutton:focus-within, entry:focus {
+  border-image-source: url("omarchy-2077/field-focus.svg");
+}
+entry > text > placeholder, text > placeholder {
+  color: {{ color.redDim }};
+}
+searchbar > revealer > box {
+  background: {{ color.bg }};
+  box-shadow: inset 0 -{{ shape.stroke }}px {{ color.redDim }};
+}
+
+/* Popovers and menus: dark ground, red outline, cut corner. */
+popover > contents, popover.menu > contents, popover > arrow {
+  background: none;
+  border-style: solid;
+  border-width: {{ shape.strokeStrong }}px {{ shape.chamfer.md }}px {{ shape.chamfer.md }}px {{ shape.strokeStrong }}px;
+  border-image: url("omarchy-2077/popover.svg") {{ shape.strokeStrong }} {{ shape.chamfer.md }} {{ shape.chamfer.md }} {{ shape.strokeStrong }} fill / {{ shape.strokeStrong }}px {{ shape.chamfer.md }}px {{ shape.chamfer.md }}px {{ shape.strokeStrong }}px stretch;
+  box-shadow: none;
+  color: {{ color.red }};
+}
+popover > arrow {
+  border-image: none;
+  border: {{ shape.stroke }}px solid {{ color.red }};
+  background: {{ color.bg }};
+}
+popover modelbutton:hover, popover.menu modelbutton:selected, popover.menu row:selected, menu menuitem:hover {
+  background-color: {{ color.redRow }};
+  color: {{ color.cyan }};
+}
+tooltip, tooltip.background {
+  background: {{ color.bg }};
+  border: {{ shape.stroke }}px solid {{ color.red }};
+  box-shadow: none;
+  color: {{ color.red }};
+}
+
+/* Scrollbars: thin red bar, wider while the pointer is on it. */
+scrollbar, scrollbar.overlay-indicator {
+  background: none;
+  border: none;
+}
+scrollbar > range > trough {
+  background: none;
+  border: none;
+  min-width: {{ shape.strokeStrong }}px;
+  min-height: {{ shape.strokeStrong }}px;
+}
+scrollbar > range > trough > slider, scrollbar slider {
+  background-color: {{ color.red }};
+  border: none;
+  min-width: {{ shape.strokeStrong }}px;
+  min-height: {{ shape.strokeStrong }}px;
+  margin: 0;
+}
+scrollbar:hover > range > trough > slider, scrollbar.hovering slider, scrollbar slider:hover {
+  background-color: {{ color.redHot }};
+  min-width: {{ shape.selectedEdgeBar }}px;
+  min-height: {{ shape.selectedEdgeBar }}px;
+}
+
+/* Smaller pieces of chrome. */
+separator {
+  background: {{ color.redDim }};
+  min-width: {{ shape.stroke }}px;
+  min-height: {{ shape.stroke }}px;
+}
+progressbar > trough, levelbar > trough, scale > trough {
+  background: {{ color.field }};
+  border: {{ shape.stroke }}px solid {{ color.redDim }};
+  box-shadow: none;
+}
+progressbar > trough > progress, levelbar block.filled, scale > trough > highlight {
+  background: {{ color.cyan }};
+  border: none;
+}
+scale > trough > slider {
+  background: {{ color.red }};
+  border: none;
+  box-shadow: none;
+}
+.card, frame > border, viewport > .card {
+  background: {{ color.field }};
+  border: {{ shape.stroke }}px solid {{ color.redDim }};
+  box-shadow: none;
+}
+placesview, .sidebar-pane, .navigation-sidebar {
+  background-color: {{ color.bgDeep }};
+}
+.dim-label, .dimmed, label.dim-label {
+  color: {{ color.redDim }};
+  opacity: 1;
+}
+link, button.link, label link {
+  color: {{ color.cyan }};
+}
+toast {
+  background: {{ color.bg }};
+  border: {{ shape.stroke }}px solid {{ color.cyan }};
+  color: {{ color.cyan }};
+}

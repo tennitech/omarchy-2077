@@ -1,0 +1,2 @@
+nc77-gen: no-header
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M31.5 31.5m-{{ shape.chamfer.sm }} 0l{{ shape.chamfer.sm }} -{{ shape.chamfer.sm }}V0.5H0.5V31.5Z" fill="{{ color.cyanHot }}" stroke="{{ color.cyanHot }}" stroke-width="{{ shape.stroke }}"/></svg>
