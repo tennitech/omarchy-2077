@@ -45,4 +45,4 @@ CI (`scenes.yml`) runs the same scenes on every PR that touches `shell/`, `theme
 - `tools/vm up` waits for the wallpaper: it fades in about 3 s after the shell answers, and a scene captured earlier is black.
 - The guest user `omarchy` has no passwordless sudo; the harness needs none.
 - The VM renders with llvmpipe: shader output is correct, frame rates are not meaningful (TESTING.md, L4 only).
-- The forbidden-string scan covers shipped paths only; `reference/`, `docs/`, `tasks/`, `design/`, agent and CI instructions, `README.md` and `AGENTS.md` are exempt. The planned theme and icon-set directory name `night-city` (ARCHITECTURE.md) is an in-world place name and will fail the scan once a shipped path uses it.
+- The forbidden-string scan covers shipped paths only; `reference/`, `docs/`, `tasks/`, `design/`, agent and CI instructions, `README.md` and `AGENTS.md` are exempt. The planned theme and icon-set directory name `night-city` (ARCHITECTURE.md) is an in-world place name and will fail the scan once a shipped path uses it. T03 therefore ships both as `omarchy-2077` and the other documents now use that name.

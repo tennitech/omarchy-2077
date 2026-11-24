@@ -11,6 +11,8 @@ usage: tools/check [--list]
              TOML or GLSL outside generated files (AGENTS.md rule 3)
   forbidden  strings from tests/forbidden.txt in shipped files (rule 7)
   glsl       every *.frag, *.vert, *.glsl compiles with glslangValidator
+  generated  files written by tools/gen-tokens match design/tokens.json and
+             their templates (tools/gen-tokens --check)
 
 A file is generated when one of its first five lines contains "@generated".
 A single line may opt out of the token lint with a trailing "nc77-lint: allow <reason>".
@@ -300,6 +302,16 @@ def check_glsl():
         return
     for f in shaders:
         stage = {".frag": "frag", ".vert": "vert"}.get(os.path.splitext(f)[1], "frag")
+        if f.endswith(".glsl") and not re.search(r"^\s*#version\b", read(f), re.M):
+            # An include fragment (constants, functions) has no #version or main of
+            # its own: compile it inside a minimal shader in both dialects.
+            for name, head, cmd in (("GLSL ES 3.0", "#version 300 es\nprecision mediump float;\n", [exe, "--stdin", "-S", stage]),
+                                    ("Vulkan GLSL", "#version 450\n", [exe, "--stdin", "-V", "-S", stage, "-o", os.devnull])):
+                r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                                   input=head + read(f) + "\nvoid main() {}\n")
+                if r.returncode:
+                    fail("glsl", f"{f} (as {name}): {(r.stdout + r.stderr).strip()}")
+            continue
         # GLSL ES (Hyprland screen shaders) is checked as written; Vulkan GLSL (Qt
         # ShaderEffect sources for qsb) is compiled to SPIR-V.
         with open(os.path.join(ROOT, f), encoding="utf-8", errors="replace") as fh:
@@ -310,9 +322,19 @@ def check_glsl():
             fail("glsl", f"{f}: {(r.stdout + r.stderr).strip()}")
 
 
+def check_generated():
+    gen = os.path.join(ROOT, "tools", "gen-tokens")
+    if not os.path.isfile(gen):
+        return
+    r = subprocess.run([sys.executable, gen, "--check"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        for line in (r.stdout + r.stderr).strip().splitlines():
+            fail("generated", line)
+
+
 CHECKS = [("parse", check_parse), ("manifest", check_manifest), ("qmllint", check_qmllint),
           ("shellcheck", check_shellcheck), ("tokens", check_tokens), ("forbidden", check_forbidden),
-          ("glsl", check_glsl)]
+          ("glsl", check_glsl), ("generated", check_generated)]
 
 
 def main():

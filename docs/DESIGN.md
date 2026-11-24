@@ -120,7 +120,7 @@ Short, dry, synthetic. Hover is a 30 to 60ms tick; select is a two-part click wi
 
 - The **title screen** (session splash, SDDM logo, Plymouth logo, lock background) shows the word OMARCHY in Omarchy's own blocky pixel lettering, composed like `reference/title/omarchy-title.png`. That is the only place the pixel wordmark appears.
 - Everywhere else that the game would show its wordmark (top of the launcher column, About, screensaver), show **OMARCHY in the game's slashed brush-lettering style, in yellow `#FCEE0A`**, drawn by us as an SVG. The game's own wordmark, the names "Cyberpunk" and "2077" as a logo, corporation logos and character art are not used anywhere.
-- In-world proper nouns from the game (corporations, districts, characters) do not appear in shipped UI text. The theme is called `night-city` internally; user-facing strings say "Omarchy 2077".
+- In-world proper nouns from the game (corporations, districts, characters) do not appear in shipped UI text. The theme, the icon set and every other shipped directory are named `omarchy-2077` (shown as "Omarchy 2077"): the forbidden-name scan covers paths too, so no in-world place name is used even internally.
 
 ## 9. What we leave out
 
@@ -128,4 +128,4 @@ Weapons, combat, health, inventory of items, perks, crafting, quests as game con
 
 ## 10. Accessibility and comfort
 
-Red body text on near-black is tiring for long reading, so long-form text surfaces we control (terminal, editor, notification bodies longer than two lines) use `paper`. FX level, SFX volume, idle motion and reduced-motion follow Omarchy's own toggles and are all switchable from the hub. A `night-city-calm` variant (same shapes, FX off, no idle motion, paper text in menus) is a P2 deliverable.
+Red body text on near-black is tiring for long reading, so long-form text surfaces we control (terminal, editor, notification bodies longer than two lines) use `paper`. FX level, SFX volume, idle motion and reduced-motion follow Omarchy's own toggles and are all switchable from the hub. A `omarchy-2077-calm` variant (same shapes, FX off, no idle motion, paper text in menus) is a P2 deliverable.

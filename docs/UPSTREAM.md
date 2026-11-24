@@ -12,9 +12,9 @@ Line numbers refer to the audited commit. Hyprland facts refer to `hyprwm/Hyprla
 | 2 | Bar, menu, panels, notifications, OSD, lock and dock are all plugins in one Quickshell process (L9) | confirmed | `docs/omarchy-shell.md:1-10`; `manual/32-shell-plugins.md:3`; `shell/plugins/` |
 | 3 | Everything we need is reachable from the home directory (L9, L13) | confirmed | `docs/omarchy-shell.md:58-98`; `docs/theming.md:19-33`; `manual/31-dotfiles.md:35-48` |
 | 4 | Plymouth and SDDM only through `omarchy plymouth set` (L14, L30) | confirmed | `bin/omarchy-plymouth-set:26-27,111` (refresh-plymouth / refresh-sddm modes) |
-| 5 | Theme installed at `~/.config/omarchy/themes/night-city` as a symlink (L24, L35) | confirmed | `docs/theming.md:55-63` (a symlink to a working copy is the user's own and is staged in full) |
+| 5 | Theme installed at `~/.config/omarchy/themes/omarchy-2077` as a symlink (L24, L35) | confirmed | `docs/theming.md:55-63` (a symlink to a working copy is the user's own and is staged in full) |
 | 6 | Plugins installed as symlinks `~/.config/omarchy/plugins/nc77.* -> shell/plugins/*` (L25) | **corrected** | `bin/omarchy-plugin-validate:111-116` rejects any symlink in or as a plugin folder; `manual/32-shell-plugins.md:96`; watcher `PluginRegistry.qml:726-750` does not follow symlinks. Plugins are copied (ADR-001) |
-| 7 | Icon set at `~/.config/omarchy/icons/night-city`, `*.svg.tpl` (L26) | confirmed | `docs/theming.md:393-434` |
+| 7 | Icon set at `~/.config/omarchy/icons/omarchy-2077`, `*.svg.tpl` (L26) | confirmed | `docs/theming.md:393-434` |
 | 8 | Hooks `~/.config/omarchy/hooks/{post-update,post-boot,theme-set}.d/` (L27) | confirmed | `manual/31-dotfiles.md:35-44` (also `font-set`, `battery-low`, `pre-refresh-pacman`) |
 | 9 | Menu extension `~/.config/omarchy/extensions/omarchy-menu.jsonc` (L28) | confirmed | `docs/menu.md:1-19,56-62` |
 | 10 | Branding `~/.config/omarchy/branding/{screensaver,about}.txt` (L29) | confirmed | `manual/41-branding.md:25,31` |
@@ -51,3 +51,8 @@ Line numbers refer to the audited commit. Hyprland facts refer to `hyprwm/Hyprla
 | A theme's `hyprland.lua` is required on every Hyprland config load | `default/hypr/omarchy.lua:34` |
 | Third-party ids beginning `omarchy.` are rejected | `PluginRegistry.qml:661-666` |
 | Clock pattern: `WallClock.qml` replaces `SystemClock` (DST bug) | `shell/plugins/panels/clock/WallClock.qml:4-9` |
+| Hyprland 0.56 shows its own colours (borders, shadows) lighter than written (`#431618` as `#451C1E`); window contents are untouched. `tools/gen-tokens` writes the inverse (`screen` filter) | measured with `tools/px.py` in the stable VM (T03) |
+| A theme with no `backgrounds/` leaves `current/background` pointing at a deleted file; files in `~/.config/omarchy/backgrounds/<theme>/` are overlaid on the theme's own | `docs/theming.md:9`; observed in the stable VM (T03) |
+| Inactive windows tagged `transparent-window` (terminals, the file manager) are drawn at 0.96 opacity, border included, so an unfocused border is the token blended 4% with what is behind it (`#411619` to `#49181B` over the stock wallpaper). The theme keeps this as shipped. On a window with the `opaque` property set (what `omarchy-hyprland-window-transparency-toggle` does) it is exactly `#431618`; the `border-unfocused` scene measures it that way | `default/hypr/helpers.lua:327`, `default/hypr/windows.lua:22`; measured in the stable VM (T03) |
+| The clipboard and emoji overlays draw the selected row from `menu.selected-background` and `menu.selected-text` only; unlike the menu they have no selected border to theme. The image picker has no scrim | `shell/plugins/clipboard/Clipboard.qml:486`, `shell/plugins/emojis/Emojis.qml`, `shell/Commons/Color.qml:133` (T03) |
+| The lock service keeps the previous wallpaper path decoded until the next lock request, so any theme switch (stock to stock included) logs `lock/Service.qml: Cannot open ...current/theme/backgrounds/...` on the next display change; the path is re-read when the lock starts | `shell/plugins/lock/Service.qml:142,230,613`; observed in the stable VM (T03) |

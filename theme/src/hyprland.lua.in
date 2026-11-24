@@ -1,0 +1,83 @@
+-- Window chrome in the Omarchy 2077 look (docs/SURFACES.md S02): square
+-- borders, cyan on the focused window and dark red on the rest, the shadow
+-- used as a soft cyan glow. Source: theme/src/hyprland.lua.in. Sets no key
+-- bindings.
+
+-- "screen": Hyprland shows its own dark colours lighter than written, so
+-- these are the values that come out as the cyan and redDark tokens.
+local active_border_color = "{{ color.cyan | screen | hypr }}"
+local inactive_border_color = "{{ color.redDark | screen | hypr }}"
+
+hl.config({
+  general = {
+    gaps_in = 8,
+    gaps_out = 12,
+    border_size = {{ shape.strokeStrong }},
+
+    col = {
+      active_border = active_border_color,
+      inactive_border = inactive_border_color,
+    },
+  },
+
+  decoration = {
+    rounding = 0,
+
+    -- Not a drop shadow: light of the border's own colour around the focused
+    -- window, none around the others.
+    shadow = {
+      enabled = true,
+      range = {{ shape.glow.blur }},
+      render_power = 2,
+      offset = "0 0",
+      color = "{{ color.cyan | screen | hypr shape.glow.alpha }}",
+      color_inactive = "{{ color.bg | hypr 0 }}",
+    },
+
+    blur = {
+      enabled = true,
+      size = 6,
+      passes = 2,
+      new_optimizations = true,
+      xray = false,
+      noise = {{ fx.filmGrain.subtle }},
+      popups = true,
+    },
+  },
+
+  group = {
+    col = {
+      border_active = active_border_color,
+      border_inactive = inactive_border_color,
+    },
+  },
+})
+
+-- Our surfaces are see-through fills over the desktop: blur what is behind
+-- them. The stock surfaces get the same, since shell.toml makes them
+-- see-through too.
+hl.layer_rule({
+  match = { namespace = "^nc77-" },
+  blur = true,
+  ignore_alpha = 0.3,
+})
+hl.layer_rule({
+  match = { namespace = "^(omarchy-bar|omarchy-menu|omarchy-notifications|omarchy-osd|omarchy-polkit|omarchy-reminders|omarchy-clipboard|omarchy-emojis|omarchy-keyboard-panel|omarchy-network-qr)$" },
+  blur = true,
+  ignore_alpha = 0.3,
+})
+
+-- Short and strongly eased out, never a bounce (docs/DESIGN.md §6).
+hl.curve("nc77", { type = "bezier", points = { { {{ motion.ease.0 }}, {{ motion.ease.1 }} }, { {{ motion.ease.2 }}, {{ motion.ease.3 }} } } })
+
+hl.animation({ leaf = "border", enabled = true, speed = {{ ms motion.fast }}, bezier = "nc77" })
+hl.animation({ leaf = "windows", enabled = true, speed = {{ ms motion.base }}, bezier = "nc77" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = {{ ms motion.base }}, bezier = "nc77", style = "popin 92%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = {{ ms motion.fast }}, bezier = "nc77", style = "popin 92%" })
+hl.animation({ leaf = "fadeIn", enabled = true, speed = {{ ms motion.base }}, bezier = "nc77" })
+hl.animation({ leaf = "fadeOut", enabled = true, speed = {{ ms motion.fast }}, bezier = "nc77" })
+hl.animation({ leaf = "fade", enabled = true, speed = {{ ms motion.base }}, bezier = "nc77" })
+hl.animation({ leaf = "layersIn", enabled = true, speed = {{ ms motion.base }}, bezier = "nc77", style = "fade" })
+hl.animation({ leaf = "layersOut", enabled = true, speed = {{ ms motion.fast }}, bezier = "nc77", style = "fade" })
+hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = {{ ms motion.base }}, bezier = "nc77" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = {{ ms motion.fast }}, bezier = "nc77" })

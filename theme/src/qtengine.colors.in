@@ -1,0 +1,220 @@
+# KDE colour scheme that qtengine turns into the Qt palette, laid out like
+# upstream's default/themed/qtengine.colors.tpl (normal and inactive groups
+# both spelled out). Source: theme/src/qtengine.colors.in.
+#
+# Content sits on the base background and window chrome on the darker one.
+# Selection is the solid red row with paper text; focus and hover are cyan.
+
+[General]
+ColorScheme=Omarchy2077
+Name=Omarchy 2077
+
+[KDE]
+contrast=0
+
+[ColorEffects:Disabled]
+Enable=true
+IntensityEffect=0
+ColorEffect=0
+ContrastEffect=1
+ContrastAmount=0.55
+
+[ColorEffects:Inactive]
+Enable=false
+ChangeSelectionColor=false
+
+[Colors:Window]
+BackgroundNormal={{ palette.dark_background | rgb }}
+BackgroundAlternate={{ mix palette.dark_background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.dark_background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Window][Inactive]
+BackgroundNormal={{ palette.dark_background | rgb }}
+BackgroundAlternate={{ mix palette.dark_background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.dark_background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:View]
+BackgroundNormal={{ palette.background | rgb }}
+BackgroundAlternate={{ mix palette.background palette.foreground 4% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:View][Inactive]
+BackgroundNormal={{ palette.background | rgb }}
+BackgroundAlternate={{ mix palette.background palette.foreground 4% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Button]
+BackgroundNormal={{ palette.background | rgb }}
+BackgroundAlternate={{ mix palette.background palette.foreground 6% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Button][Inactive]
+BackgroundNormal={{ palette.background | rgb }}
+BackgroundAlternate={{ mix palette.background palette.foreground 6% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Selection]
+BackgroundNormal={{ color.redRow | rgb }}
+BackgroundAlternate={{ color.redDim | rgb }}
+ForegroundNormal={{ color.paper | rgb }}
+ForegroundInactive={{ mix color.paper color.redRow 34% | rgb }}
+ForegroundActive={{ color.paper | rgb }}
+ForegroundLink={{ color.paper | rgb }}
+ForegroundVisited={{ color.paper | rgb }}
+ForegroundNegative={{ color.paper | rgb }}
+ForegroundNeutral={{ color.paper | rgb }}
+ForegroundPositive={{ color.paper | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Selection][Inactive]
+BackgroundNormal={{ color.redRow | rgb }}
+BackgroundAlternate={{ color.redDim | rgb }}
+ForegroundNormal={{ color.paper | rgb }}
+ForegroundInactive={{ mix color.paper color.redRow 34% | rgb }}
+ForegroundActive={{ color.paper | rgb }}
+ForegroundLink={{ color.paper | rgb }}
+ForegroundVisited={{ color.paper | rgb }}
+ForegroundNegative={{ color.paper | rgb }}
+ForegroundNeutral={{ color.paper | rgb }}
+ForegroundPositive={{ color.paper | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Tooltip]
+BackgroundNormal={{ palette.background | rgb }}
+BackgroundAlternate={{ mix palette.background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Tooltip][Inactive]
+BackgroundNormal={{ palette.background | rgb }}
+BackgroundAlternate={{ mix palette.background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Header]
+BackgroundNormal={{ palette.dark_background | rgb }}
+BackgroundAlternate={{ mix palette.dark_background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.dark_background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Header][Inactive]
+BackgroundNormal={{ palette.dark_background | rgb }}
+BackgroundAlternate={{ mix palette.dark_background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.dark_background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Complementary]
+BackgroundNormal={{ palette.dark_background | rgb }}
+BackgroundAlternate={{ mix palette.dark_background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.dark_background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
+
+[Colors:Complementary][Inactive]
+BackgroundNormal={{ palette.dark_background | rgb }}
+BackgroundAlternate={{ mix palette.dark_background palette.foreground 5% | rgb }}
+ForegroundNormal={{ palette.foreground | rgb }}
+ForegroundInactive={{ mix palette.foreground palette.dark_background 34% | rgb }}
+ForegroundActive={{ palette.accent | rgb }}
+ForegroundLink={{ color.cyan | rgb }}
+ForegroundVisited={{ color.cyanDim | rgb }}
+ForegroundNegative={{ palette.red | rgb }}
+ForegroundNeutral={{ palette.yellow | rgb }}
+ForegroundPositive={{ palette.green | rgb }}
+DecorationFocus={{ palette.accent | rgb }}
+DecorationHover={{ palette.accent | rgb }}
