@@ -281,11 +281,12 @@ sfx_set() {
 valid_pack_name() { [[ $1 =~ ^[A-Za-z0-9._-]+$ && $1 != "." && $1 != ".." ]]; }
 
 # Copies the user's own files into $sounds/<name>/<event>.wav, picking each
-# event's file by the names listed for it in <dir>/import-map.json, or else in
+# event's file (events from the default pack's pack.json, never from the map)
+# by the names listed for it in <dir>/import-map.json, or else in
 # sounds/import-map.example.json. Files that are not WAV are converted with
 # ffmpeg to 48 kHz 16-bit mono. Events with no file link to the default pack's.
 sfx_import() {
-  local dir=${1:-} name=${2:-imported} map event target found file count=0
+  local dir=${1:-} name=${2:-imported} map event target staging found file count=0
   [[ -n $dir && -d $dir ]] || die "usage: omarchy-2077 sfx import <dir> [name]"
   if ! valid_pack_name "$name" || [[ $name == "default" ]]; then
     die "pack name must be letters, digits, '.', '_' or '-', and not 'default'"
@@ -295,8 +296,8 @@ sfx_import() {
   [[ -f $map ]] || map=$root/sounds/import-map.example.json
   jq -e '.events | type == "object"' "$map" >/dev/null 2>&1 || die "$map has no events object"
   target=$sounds/$name
-  rm -rf "$target.tmp"
-  mkdir -p "$target.tmp"
+  mkdir -p "$sounds"
+  staging=$(mktemp -d "$sounds/.import-XXXXXX")
   while IFS= read -r event; do
     found=""
     while IFS= read -r file; do
@@ -306,22 +307,24 @@ sfx_import() {
     done < <(jq -r --arg e "$event" '.events[$e] // [] | if type == "string" then [.] else . end | .[]' "$map")
     [[ -n $found ]] || continue
     if [[ ${found,,} == *.wav ]]; then
-      cp -- "$found" "$target.tmp/$event.wav"
+      cp -- "$found" "$staging/$event.wav"
     else
-      ffmpeg -loglevel error -nostdin -y -i "$found" -ac 1 -ar 48000 -c:a pcm_s16le "$target.tmp/$event.wav" \
+      ffmpeg -loglevel error -nostdin -y -i "$found" -ac 1 -ar 48000 -c:a pcm_s16le "$staging/$event.wav" \
         || { log "warning: could not convert $found"; continue; }
     fi
     count=$((count + 1))
-  done < <(jq -r '.events | keys_unsorted[]' "$map")
+  done < <(jq -r '.events[]' "$root/sounds/default/pack.json")
   if (( count == 0 )); then
-    rm -rf "$target.tmp"
+    rm -rf "$staging"
     die "no file in $dir matched $map"
   fi
   for file in "$root"/sounds/default/*.wav; do
-    [[ -e $target.tmp/${file##*/} ]] || ln -s "../default/${file##*/}" "$target.tmp/${file##*/}"
+    [[ -e $staging/${file##*/} ]] || ln -s "../default/${file##*/}" "$staging/${file##*/}"
   done
   rm -rf "$target"
-  mv "$target.tmp" "$target"
+  mv "$staging" "$target"
+  # Same file names as before, so a running player would keep the old clips.
+  omarchy-shell nc77.sfx reloadPack >/dev/null 2>&1 || true
   log "imported $count sounds into $target; events without one use the default pack"
   log "use it with: omarchy-2077 sfx pack $name"
 }
