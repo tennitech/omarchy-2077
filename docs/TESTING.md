@@ -6,7 +6,7 @@ A desktop shell cannot be verified by unit tests alone, and booting an operating
 
 | Level | What | Cost | When |
 |---|---|---|---|
-| L0 Static | `tools/check`: JSON/TOML/JSONC parse, manifest schema, `qmllint` on our QML, `shellcheck`, token lint (no hex colour, px size, duration or font name outside generated files), forbidden-string scan (game names, weapon words), GLSL compile check with `glslangValidator` | seconds, no display | every commit, CI |
+| L0 Static | `tools/check`: JSON/TOML/JSONC parse, manifest schema, `qmllint` on our QML (Qt 6.12, Quickshell and upstream `qs.*` modules from an Omarchy-stable container, `tools/qmllint/Dockerfile`; plugins staged with their `kit/` copy; zero warnings), `shellcheck`, token lint (no hex colour, px size, duration or font name outside generated files), forbidden-string scan (game names, weapon words), GLSL compile check with `glslangValidator` | seconds, no display | every commit, CI |
 | L1 Gallery | `nc77.gallery` overlay renders every kit component in every state on a 1920x1080 sheet, running in the real shell inside the test VM; `tools/shots gallery` saves `out/gallery/*.png` | ~10 s per run once the VM is up | kit work, token changes |
 | L2 Scenes | `tools/shots scenes` drives the real desktop in the VM through scripted states and saves `out/scenes/<scene>.png` | ~1 to 2 min for the full set | every surface PR, CI |
 | L3 Motion | `tools/shots motion <scene>` records 60fps clips of transitions and tiles frames into strips | minutes | motion and FX tasks |
