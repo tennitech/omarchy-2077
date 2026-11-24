@@ -112,9 +112,9 @@ QtObject {
   component TypeHintTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 24
-    readonly property int weight: 500
+    readonly property int weight: 600
     readonly property bool caps: false
-    readonly property real tracking: -0.035
+    readonly property real tracking: -0.039
   }
 
   component TypeBodyTokens: QtObject {
