@@ -45,6 +45,7 @@ const float NC_SHAPE_CHAMFER_TOGGLE = 13.0;
 const float NC_SHAPE_CONTROL_HEIGHT = 40.0;
 const float NC_SHAPE_TOGGLE_HEIGHT = 38.0;
 const float NC_SHAPE_ROW_PITCH = 47.0;
+const float NC_SHAPE_TAB_GAP = 19.0;
 const float NC_SHAPE_CONTROL_WIDTH = 450.0;
 const float NC_SHAPE_TOGGLE_GAP = 6.0;
 const float NC_SHAPE_LABEL_COLUMN_X = 505.0;

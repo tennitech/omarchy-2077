@@ -117,6 +117,14 @@ QtObject {
     readonly property real tracking: -0.055
   }
 
+  component TypeMessageTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 25
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property real tracking: -0.042
+  }
+
   component TypeBodyMinTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 13
@@ -146,7 +154,7 @@ QtObject {
     readonly property int px: 23
     readonly property int weight: 700
     readonly property bool caps: true
-    readonly property real tracking: -0.045
+    readonly property real tracking: -0.048
   }
 
   component TypeHubTabTokens: QtObject {
@@ -154,7 +162,15 @@ QtObject {
     readonly property int px: 20
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property real tracking: -0.05
+    readonly property real tracking: -0.085
+  }
+
+  component TypeHubTabOnTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 24
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.07
   }
 
   component TypeTabTokens: QtObject {
@@ -162,7 +178,7 @@ QtObject {
     readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property real tracking: -0.055
+    readonly property real tracking: -0.053
   }
 
   component TypeMenuTokens: QtObject {
@@ -170,7 +186,7 @@ QtObject {
     readonly property int px: 28
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property real tracking: -0.06
+    readonly property real tracking: -0.057
   }
 
   component TypeHeadingTokens: QtObject {
@@ -209,11 +225,13 @@ QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
     readonly property TypeHintTokens hint: TypeHintTokens {}
     readonly property TypeBodyTokens body: TypeBodyTokens {}
+    readonly property TypeMessageTokens message: TypeMessageTokens {}
     readonly property TypeBodyMinTokens bodyMin: TypeBodyMinTokens {}
     readonly property TypeBodySmTokens bodySm: TypeBodySmTokens {}
     readonly property TypeControlTokens control: TypeControlTokens {}
     readonly property TypeLabelTokens label: TypeLabelTokens {}
     readonly property TypeHubTabTokens hubTab: TypeHubTabTokens {}
+    readonly property TypeHubTabOnTokens hubTabOn: TypeHubTabOnTokens {}
     readonly property TypeTabTokens tab: TypeTabTokens {}
     readonly property TypeMenuTokens menu: TypeMenuTokens {}
     readonly property TypeHeadingTokens heading: TypeHeadingTokens {}
@@ -272,6 +290,7 @@ QtObject {
     readonly property int controlHeight: 40
     readonly property int toggleHeight: 38
     readonly property int rowPitch: 47
+    readonly property int tabGap: 19
     readonly property int controlWidth: 450
     readonly property int toggleGap: 6
     readonly property int labelColumnX: 505
