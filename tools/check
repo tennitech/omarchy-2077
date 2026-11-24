@@ -190,6 +190,8 @@ def check_qmllint():
     # Lint a staged tree laid out as installed (ADR-001): every plugin gets a
     # real kit/ copy, so `import "kit"` resolves; Qt, Quickshell and upstream's
     # qs.* modules come from the image. Nothing is disabled: zero warnings.
+    # Paths are absolute: given a relative path, qmllint does not match a
+    # `pragma Singleton` file to its qmldir entry and reports it as undeclared.
     with tempfile.TemporaryDirectory() as stage:
         # Readable by the container user even when rootless Docker maps it elsewhere.
         os.chmod(stage, 0o755)
@@ -208,10 +210,10 @@ def check_qmllint():
                 if os.path.isdir(os.path.join(plugins, p)):
                     shutil.copytree(kit, os.path.join(plugins, p, "kit"), dirs_exist_ok=True)
         r = subprocess.run([docker, "run", "--rm", "--network", "none", "-u", f"{os.getuid()}:{os.getgid()}",
-                            "-v", f"{stage}:/src:ro", "-w", "/src", image, "-W", "0"] + qml,
+                            "-v", f"{stage}:/src:ro", "-w", "/src", image, "-W", "0"] + [f"/src/{f}" for f in qml],
                            capture_output=True, text=True)
     if r.returncode:
-        fail("qmllint", (r.stdout + r.stderr).strip())
+        fail("qmllint", (r.stdout + r.stderr).strip().replace("/src/", ""))
 
 
 def is_bash(rel):

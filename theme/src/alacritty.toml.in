@@ -1,0 +1,41 @@
+# Alacritty in the Omarchy 2077 look (see ghostty.conf; no shader). Font and
+# padding stay Omarchy's. Source: theme/src/alacritty.toml.in.
+
+[window]
+opacity = 0.92
+blur = true
+
+[cursor]
+style = { shape = "Block", blinking = "Off" }
+
+[colors.primary]
+background = "{{ color.bg }}"
+foreground = "{{ color.paper }}"
+
+[colors.cursor]
+text = "{{ color.bg }}"
+cursor = "{{ color.cyan }}"
+
+[colors.selection]
+text = "{{ color.cyan }}"
+background = "{{ color.redRow }}"
+
+[colors.normal]
+black = "{{ color.bg }}"
+red = "{{ color.red }}"
+green = "{{ color.green }}"
+yellow = "{{ color.gold }}"
+blue = "{{ palette.blue }}"
+magenta = "{{ color.magenta }}"
+cyan = "{{ color.cyan }}"
+white = "{{ color.paper }}"
+
+[colors.bright]
+black = "{{ color.cyanDim }}"
+red = "{{ color.redHot }}"
+green = "{{ palette.bright_green }}"
+yellow = "{{ color.yellow }}"
+blue = "{{ palette.bright_blue }}"
+magenta = "{{ palette.bright_magenta }}"
+cyan = "{{ color.cyanHot }}"
+white = "{{ palette.bright_foreground }}"

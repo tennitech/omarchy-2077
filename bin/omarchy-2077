@@ -1,7 +1,7 @@
 #!/bin/bash
 # Omarchy 2077: installs the mod on top of stock Omarchy and takes it off again.
 #
-#   omarchy-2077 install [--dev]   theme, fonts and plugins into the home directory, then switch to the theme
+#   omarchy-2077 install [--dev]   theme, fonts, plugins and app configs into the home directory, then switch to the theme
 #   omarchy-2077 uninstall         undo every recorded change and go back to the previous theme
 #   omarchy-2077 status            what is installed, and whether it still matches the record
 #   omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]
@@ -163,6 +163,43 @@ install_sounds() {
   cp -- "$root"/sounds/default/*.wav "$root/sounds/default/pack.json" "$sounds/default/"
 }
 
+# App configs that live outside the theme directory (apps/, T15): the Starship
+# prompt and the fastfetch layout replace the user's files, which are kept and
+# put back at uninstall; the tmux snippet and the Ghostty shader go in our own
+# data directory.
+install_apps() {
+  local target
+  target=$HOME/.config/starship.toml
+  claim "$target" app
+  cp -- "$root/apps/starship.toml" "$target"
+  for target in "$root"/apps/fastfetch/*; do
+    target=$HOME/.config/fastfetch/${target##*/}
+    claim "$target" app
+    cp -- "$root/apps/fastfetch/${target##*/}" "$target"
+  done
+  target=$data/$theme/apps
+  claim "$target" app
+  mkdir "$target"
+  (cd "$root/apps" && tar cf - --exclude=./src --exclude=./starship.toml --exclude=./fastfetch .) | tar xf - -C "$target"
+  ghostty_fx
+}
+
+# Ghostty loads ~/.local/state/omarchy-2077/ghostty-fx.conf from the theme's
+# ghostty.conf (a fixed path: Ghostty does not expand $XDG_STATE_HOME): the CRT
+# shader at FX level subtle or full, nothing at off. The level is the one in
+# ~/.config/omarchy-2077/fx.json (ADR-006), else the default in the tokens.
+ghostty_fx() {
+  local level target=$HOME/.local/state/omarchy-2077/ghostty-fx.conf
+  level=$(jq -r '.level // empty' "$HOME/.config/omarchy-2077/fx.json" 2>/dev/null || true)
+  [[ -n $level ]] || level=$(jq -r '.fx.default' "$root/design/tokens.json")
+  claim "$target" app
+  if [[ $level == "off" ]]; then
+    : >"$target"
+  else
+    echo "custom-shader = $data/$theme/apps/ghostty/crt.glsl" >"$target"
+  fi
+}
+
 current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
 
 install() {
@@ -189,6 +226,7 @@ install() {
   install_fonts
   install_sounds
   install_plugins
+  install_apps
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
