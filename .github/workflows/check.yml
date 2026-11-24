@@ -14,14 +14,14 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install L0 tools
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            shellcheck glslang-tools qt6-declarative-dev-tools qml6-module-qtquick
-          sudo ln -sf /usr/lib/qt6/bin/qmllint /usr/local/bin/qmllint
+            shellcheck glslang-tools
+      # qmllint runs in the image tools/check builds from tools/qmllint/Dockerfile.
       - name: tools/check
         run: tools/check
