@@ -1,0 +1,32 @@
+# Kitty in the Omarchy 2077 look (see ghostty.conf; no shader). Font and
+# padding stay Omarchy's. Source: theme/src/kitty.conf.in.
+
+background_opacity 0.92
+cursor_shape block
+cursor_blink_interval 0
+
+foreground {{ color.paper }}
+background {{ color.bg }}
+cursor {{ color.cyan }}
+cursor_text_color {{ color.bg }}
+selection_foreground {{ color.cyan }}
+selection_background {{ color.redRow }}
+active_border_color {{ color.cyan }}
+inactive_border_color {{ color.redDim }}
+
+color0 {{ color.bg }}
+color1 {{ color.red }}
+color2 {{ color.green }}
+color3 {{ color.gold }}
+color4 {{ palette.blue }}
+color5 {{ color.magenta }}
+color6 {{ color.cyan }}
+color7 {{ color.paper }}
+color8 {{ color.cyanDim }}
+color9 {{ color.redHot }}
+color10 {{ palette.bright_green }}
+color11 {{ color.yellow }}
+color12 {{ palette.bright_blue }}
+color13 {{ palette.bright_magenta }}
+color14 {{ color.cyanHot }}
+color15 {{ palette.bright_foreground }}

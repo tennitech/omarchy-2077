@@ -1,0 +1,11 @@
+singleton Tokens Tokens.qml
+singleton Nc Nc.qml
+NcCutRect NcCutRect.qml
+NcFrame NcFrame.qml
+NcBrackets NcBrackets.qml
+NcRule NcRule.qml
+NcScan NcScan.qml
+NcGlow NcGlow.qml
+NcLabel NcLabel.qml
+NcMicro NcMicro.qml
+NcIcon NcIcon.qml

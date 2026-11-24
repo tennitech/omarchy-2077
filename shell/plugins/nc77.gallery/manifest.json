@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.gallery",
+  "name": "Omarchy 2077 kit gallery",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "Every kit component in every state on a 1920x1080 sheet, for comparing with the references. Summon with: omarchy-shell shell summon nc77.gallery '{\"page\":1}'.",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Gallery.qml"
+  }
+}
