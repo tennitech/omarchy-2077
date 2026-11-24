@@ -226,7 +226,7 @@ QtObject {
     readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property real tracking: -0.02
+    readonly property real tracking: 0.005
   }
 
   component TypeStatTokens: QtObject {
@@ -361,6 +361,9 @@ QtObject {
     readonly property int rowPitch: 47
     readonly property int tabGap: 19
     readonly property int tabIconSize: 22
+    readonly property int tabDrop: 5
+    readonly property int tabIconRise: 7
+    readonly property int tabIconOut: 4
     readonly property int controlWidth: 450
     readonly property int toggleGap: 6
     readonly property int labelColumnX: 505

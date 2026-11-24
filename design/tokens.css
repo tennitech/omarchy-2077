@@ -131,7 +131,7 @@
   --nc-type-section-family: "Rajdhani";
   --nc-type-section-px: 22px;
   --nc-type-section-weight: 600;
-  --nc-type-section-tracking: -0.02em;
+  --nc-type-section-tracking: 0.005em;
   --nc-type-stat-family: "Rajdhani";
   --nc-type-stat-px: 38px;
   --nc-type-stat-weight: 500;
@@ -161,6 +161,9 @@
   --nc-shape-row-pitch: 47px;
   --nc-shape-tab-gap: 19px;
   --nc-shape-tab-icon-size: 22px;
+  --nc-shape-tab-drop: 5px;
+  --nc-shape-tab-icon-rise: 7px;
+  --nc-shape-tab-icon-out: 4px;
   --nc-shape-control-width: 450px;
   --nc-shape-toggle-gap: 6px;
   --nc-shape-label-column-x: 505px;
