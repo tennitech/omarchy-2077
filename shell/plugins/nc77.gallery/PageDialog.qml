@@ -19,7 +19,7 @@ Sheet {
     text: { x: 870, baseline: 331, w: 424 },
     buttons: [{ x: 983, key: "ENTER", label: "sample.confirm" }, { x: 1151, key: "ESC", label: "sample.cancel" }],
     button: { y: 445, w: 163 },
-    hints: { right: 1837, y: 1010 }  // nc77-lint: allow reference position
+    hints: { right: 1832, y: 1010, gap: 25 }  // nc77-lint: allow reference position
   })
 
   function t(key) {
@@ -106,6 +106,7 @@ Sheet {
   NcHintBar {
     x: Nc.px(root.ref.hints.right) - width
     y: Nc.px(root.ref.hints.y) - height / 2
+    spacing: Nc.px(root.ref.hints.gap)
     lens: Tokens.shape.lens.dialog
     fx: root.fx
     model: [
