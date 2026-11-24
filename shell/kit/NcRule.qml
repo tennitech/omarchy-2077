@@ -19,7 +19,12 @@ Item {
   // Short thicker blocks under both ends.
   property bool notches: false
   property real notchLength: Nc.px(Tokens.shape.rule.notch)
+  // Effects switch, taken from the nearest ancestor that has one.
+  property bool fx: Nc.fxOf(root)
+  // The wide light of a lit control.
   property bool glow: false
+  // The soft halo of a bright line: on for bright colours while effects are on.
+  property bool bloom: fx && Nc.lit(color)
 
   readonly property var bandPoints: Cut.band(width, thickness, sag, Nc.px(Tokens.shape.chamfer.sm))
   readonly property color clear: Qt.rgba(color.r, color.g, color.b, 0)
@@ -30,7 +35,8 @@ Item {
     anchors.fill: line
     target: line
     color: root.color
-    active: root.glow
+    soft: !root.glow
+    active: root.glow || root.bloom
   }
 
   Item {

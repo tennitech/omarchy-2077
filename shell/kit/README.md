@@ -22,6 +22,12 @@ Rules that hold for every component:
 - **FX off.** `NcScan` and `NcGlow` take `active`; `NcCutRect.scan`,
   `NcRule.glow` and `NcLabel.glow` are plain booleans. Bind them to the
   surface's effects switch. With effects off nothing else changes.
+- **Bloom.** Bright text, lines, outlines, key chips and icons carry a soft
+  halo of their own colour while effects are on (`Tokens.shape.bloom`). A
+  colour blooms when `Nc.lit()` says so; the effects switch is the `fx` of
+  the nearest ancestor that has one (`Nc.fxOf()`), so a surface declares
+  `property bool fx` once and everything below follows. Set `bloom: false`
+  on a label, rule or cut rectangle to opt one out.
 - **No motion here.** The primitives do not animate. Controls animate their
   own properties through `Style.duration()`.
 - **Text is plain.** `NcLabel` renders `Text.PlainText`.
@@ -43,6 +49,8 @@ Scale and pixel snapping, derived from the focused monitor.
 | `px(n)` | Canvas px to logical px, snapped to device pixels. |
 | `line(n)` | Canvas line width to logical px, at least one device pixel. |
 | `snap(v)` | Snaps a logical length to device pixels. |
+| `fxOf(item)` | The `fx` of the item's nearest ancestor that has one; `true` when none does. |
+| `lit(color)` | Whether a colour is bright enough to bloom. |
 
 ```qml
 width: Nc.px(Tokens.shape.controlWidth)
@@ -66,6 +74,7 @@ the item.
 | `tabWidth`, `tabDepth` | `0` | Raised tab at the left of the top edge. |
 | `notchLength`, `notchDepth` | `0` | Shallow notch in the middle of the left edge. |
 | `scan` | `false` | Scanline overlay clipped to the shape. |
+| `bloom` | bright outline and effects on | Soft halo around the outline. |
 
 ```qml
 NcCutRect { width: Nc.px(Tokens.shape.controlWidth); height: Nc.px(Tokens.shape.controlHeight); fill: Tokens.color.bg; fillEnd: Tokens.color.bgAlt; outline: Tokens.color.redDark }
@@ -114,7 +123,8 @@ Horizontal rule. Its height is the thickness plus the sag.
 | `fade` | `0` | Length at each end over which the line fades in from nothing; `Nc.px(Tokens.shape.rule.fadeLength)` for a section rule. |
 | `notches` | `false` | Short thicker blocks under both ends. |
 | `notchLength` | `Nc.px(Tokens.shape.rule.notch)` | Length of each notch. |
-| `glow` | `false` | Glow behind the line. |
+| `glow` | `false` | The wide light of a lit control behind the line. |
+| `bloom` | bright colour and effects on | Soft halo behind the line. |
 
 ```qml
 NcRule { width: parent.width; thickness: Nc.line(Tokens.shape.barRule.thickness); sag: Nc.px(Tokens.shape.barRule.sagitta); glow: true }
@@ -145,6 +155,29 @@ The shader source is `shaders/scan.frag`; the shipped `scan.frag.qsb` is baked
 from it with `qsb --qt6 -o shaders/scan.frag.qsb shaders/scan.frag`. Rebake
 after editing the source.
 
+## NcGlass
+
+The glass pane of a menu column (`main-menu`): a tint over whatever is behind
+it, thinner across and towards the top and bottom, with scanlines whose rows
+run in uneven streaks and block a little of the scene, a brighter line down
+each side and some light spilled outside (`Tokens.shape.glass`). The pattern
+is a hash of the pixel position, so it is the same on every run. With effects
+off it is an `NcCutRect` with `fill` and `outline` on the same bounds.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `fx` | `Nc.fxOf()` | Effects switch. |
+| `tint` | `Tokens.color.red` | The light the glass adds. |
+| `fill`, `outline` | `glassRed`, `panelRed2` | The effects-off pane. |
+| `strength` | `1` | Scales the tint. |
+| `phase` | `0` | Vertical offset of the scanlines in device px; animate it for drift. |
+
+```qml
+NcGlass { x: Nc.px(137); width: Nc.px(463); height: parent.height }
+```
+
+The shader source is `shaders/glass.frag`, baked like `scan.frag`.
+
 ## NcGlow
 
 Coloured blur of another item's silhouette. Declare it before `target`, as a
@@ -155,6 +188,7 @@ sibling with the same bounds, so the light sits behind it.
 | `target` | `null` | The item to glow. |
 | `color` | `Tokens.color.cyan` | Glow colour. |
 | `active` | `true` | Draws nothing while `false`. |
+| `soft` | `false` | The bloom of a bright stroke (`Tokens.shape.bloom`) instead of the light of a lit control (`Tokens.shape.glow`). |
 | `reach` | `Nc.px(Tokens.shape.glow.reach)` | Distance from the silhouette at which the light is still visible. |
 | `strength` | `Tokens.shape.glow.alpha` | Glow alpha. |
 
@@ -171,12 +205,13 @@ All kit text. The item is sized to the text, on whole device pixels.
 | `text` | `""` | The text, rendered as plain text. |
 | `style` | `"body"` | A key of `Tokens.type`: sets family, size, weight, capitals, tracking. |
 | `color` | `Tokens.color.red` | Text colour. |
-| `glow` | `false` | Glow behind the text. |
+| `glow` | `false` | The wide light of a lit control behind the text. |
 | `glowColor` | `color` | Glow colour. |
+| `bloom` | bright colour and effects on | Soft halo behind the text, in its own colour. |
 | `horizontalAlignment` | `Text.AlignLeft` | As `Text`. |
 | `elide` | `Text.ElideNone` | As `Text`; set a `width` with it. |
 | `wrapMode` | `Text.NoWrap` | As `Text`; set a `width` with it. |
-| `lineHeight` | `1` | Line height multiplier. |
+| `lineHeight` | `1` | Line height multiplier; of the style's own line distance where it has one (`message`). |
 | `paintedWidth` | read-only | Width of the drawn text. |
 
 ```qml
@@ -225,7 +260,7 @@ not repeated in the tables:
 |---|---|---|
 | `enabled` | `true` | Item's own flag. `false` draws the disabled look and ignores input. |
 | `selected` | `false` | The control is the chosen one of its group. |
-| `fx` | `true` | Glow and scanlines. Bind to the surface's effects switch. |
+| `fx` | `Nc.fxOf()` | Glow and scanlines. Bind to the surface's effects switch. |
 | `hasCursor` | `false` | Draw the focus look without holding keyboard focus (a list's current row). |
 | `tappable` | `true` | A click or Enter/Space fires `activated()`. |
 | `showAs` | `""` | Force a look: `"hover"`, `"focus"` or `"pressed"`. For the gallery and scenes only. |
@@ -248,7 +283,7 @@ Key hint: a small rounded square with the key's glyph. Not an `NcControl`.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `label` | `""` | Key name, drawn in caps (`"F1"`, `"ESC"`). |
+| `label` | `""` | Key name, drawn in caps (`"F1"`, `"ESC"`). `"ENTER"` is a low chip with a return arrow in it. |
 | `icon` | none | URL of an icon drawn instead of the box (`icons/mouse.svg`); narrower than the box and a little taller. |
 | `color` | `Tokens.color.cyan` | Outline and glyph colour. |
 | `pressed` | `false` | Filled, with a dark glyph. |
@@ -266,7 +301,7 @@ Footer hints: a row of chip and label pairs. Anchor its right edge. Not an
 | Property | Default | Meaning |
 |---|---|---|
 | `model` | `[]` | Entries `{ key, label }` or `{ icon, label }`; `enabled: false` dims one. |
-| `fx` | `true` | Label glow on hover. |
+| `fx` | `Nc.fxOf()` | Label glow on hover. |
 | `triggered(index)` | signal | A hint was clicked. |
 
 ```qml
@@ -354,7 +389,8 @@ NcButton { variant: "dialog"; keyLabel: "F"; text: strings.confirm; onActivated:
 ## NcSideButton
 
 The wide outline button of a settings side column: lip on the left, a raised
-tab on the top edge, a key chip at the right.
+tab on the top edge, a key chip at the right. With a chip the label is centred
+between the lip and the chip; without one it starts at the lip.
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -376,7 +412,9 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 | `currentIndex` | `0` | The active tab. |
 | `prevKey`, `nextKey` | `"1"`, `"3"` | Glyphs of the end chips. |
 | `labelStyle` | `"tab"` | Type style of the labels; `"hubTab"` for the hub bar. |
+| `currentStyle` | `"tabOn"` with `"tab"`, else `""` | Type style of the current tab's label; `"hubTabOn"` for the hub bar. Empty uses `labelStyle`. |
 | `pitch` | `0` | Distance from one tab's left edge to the next, as in the hub bar; `0` packs the tabs with a fixed gap. |
+| `span` | `0` | Width from the outside of one end chip to the outside of the other, as in the hub bar; `0` lets the tabs decide it. |
 | `moved(index)` | signal | The user picked another tab. |
 
 ```qml
@@ -404,7 +442,7 @@ fills red and the title turns cyan.
 | Property | Default | Meaning |
 |---|---|---|
 | `text` | `""` | Title, drawn in caps. |
-| `subtitle` | `""` | Second line, in caps, at the bottom edge; gold while the row is selected. The row is taller with one. |
+| `subtitle` | `""` | Second line, in smaller caps (`rowSub`), at the bottom edge; gold while the row is selected. The row is taller with one. |
 | `tag` | `""` | Boxed gold tag at the right. |
 | `icon` | none | Icon before the text; larger in a row with a subtitle. |
 
@@ -423,7 +461,7 @@ body, right of the lip and under the title. Not an `NcControl`.
 | `accent` | `"red"` | `"red"` or `"cyan"` (tooltips and live panels). |
 | `lip` | `Nc.px(Tokens.shape.rowPitch)` | Width of the lighter band down the left edge; `0` draws none. |
 | `padding` | `Nc.px(Tokens.shape.chamfer.lg)` | Space around the body. |
-| `fx` | `true` | Glow and scanlines. |
+| `fx` | `Nc.fxOf()` | Outline bloom, title glow and scanlines. |
 
 ```qml
 NcCard { title: strings.replace; NcLabel { text: strings.replaceBody; style: "body" } }
@@ -441,7 +479,7 @@ A thin track with a brighter fill. Not an `NcControl`.
 | `caution` | `false` | Gold fill with hazard stripes. |
 | `color` | red, or gold with `caution` | Fill colour; pass `Tokens.color.green` for a positive value. |
 | `thickness` | `Nc.line(Tokens.shape.strokeStrong * 2)` | Track height. |
-| `fx` | `true` | Glow on the fill. |
+| `fx` | `Nc.fxOf()` | Glow on the fill. |
 
 ```qml
 NcProgress { value: battery; showLabel: true; caution: battery < 0.2 }

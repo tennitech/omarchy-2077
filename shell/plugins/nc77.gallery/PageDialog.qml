@@ -12,12 +12,12 @@ Sheet {
   // Reference positions, not design values: where the screenshot has each
   // element. A line the token lint reads as a size says so.
   readonly property var ref: ({
-    title: { x: 871, text: 919, baseline: 69 },
+    title: { x: 871, text: 916, baseline: 69 },
     rule: { x: 40, y: 47, w: 1835, sag: 38 },
     card: { x: 620, y: 299, w: 679, h: 122, lip: 46 },
     icon: { x: 707, y: 324, w: 108, h: 65 },
-    text: { x: 870, baseline: 333, w: 424 },
-    buttons: [{ x: 983, key: "F", label: "sample.confirm" }, { x: 1151, key: "ESC", label: "sample.cancel" }],
+    text: { x: 870, baseline: 331, w: 424 },
+    buttons: [{ x: 983, key: "ENTER", label: "sample.confirm" }, { x: 1151, key: "ESC", label: "sample.cancel" }],
     button: { y: 445, w: 163 },
     hints: { right: 1837, y: 1005 }  // nc77-lint: allow reference position
   })
@@ -47,7 +47,7 @@ Sheet {
     x: Nc.px(root.ref.title.text)
     y: Nc.px(root.ref.title.baseline) - baselineOffset
     text: root.t("dialog.title")
-    style: "heading"
+    style: "screenTitle"
     color: Tokens.color.redMid
   }
 
@@ -83,7 +83,7 @@ Sheet {
     y: Nc.px(root.ref.text.baseline) - baselineOffset
     width: Nc.px(root.ref.text.w)
     text: root.t("dialog.ask")
-    style: "body"
+    style: "message"
     wrapMode: Text.WordWrap
   }
 

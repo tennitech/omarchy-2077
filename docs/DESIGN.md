@@ -22,6 +22,7 @@ Roles, not swatches. Use the token named in the middle column.
 |---|---|---|
 | Resting text, outlines, rules | `red` | |
 | Hovered resting text | `redHot` | brightens, never changes hue |
+| Resting menu item text on the glass column | `redMenu` | deeper than `red`; sampled from `main-menu` |
 | Disabled or far-background text, inactive outline | `redDark`, `redMid` | |
 | Solid red control fill (OFF half, selected hub row) | `redDim`, `redRow` | text on it is `red` brightened to `#FF8A80` or dark `bg` for small caps |
 | Selected/focused/active, key chips, values | `cyan` | |
@@ -37,7 +38,8 @@ Roles, not swatches. Use the token named in the middle column.
 Rules:
 
 - Never place cyan text on a red fill or red text on a cyan fill.
-- Glow is additive light of the element's own colour (blur 12, alpha 0.55), applied to cyan actives, the red bar rule and the wordmark only. Body text does not glow.
+- Glow is additive light of the element's own colour (blur 12, alpha 0.55), applied to cyan actives, the red bar rule and the wordmark only.
+- Bloom is the soft halo every bright stroke has: text, lines, outlines, key chips and icons in red, cyan, paper or gold (`shape.bloom`; Gate A review 1, item 2). It is on at FX subtle and above and absent with FX off. Dim colours (`redMid`, `redDark`, `cyanDim`) do not bloom.
 - The lime/teal pair (`lime`, `teal`) belongs to the breach-protocol look and is used only by the terminal-ui variant (terminal headers, the dev gallery, optional lock variant). Do not mix it into menus.
 - Marketing yellow `#FCEE0A` appears only on the wordmark.
 
@@ -45,7 +47,7 @@ Rules:
 
 | Style | Size / weight | Case | Colour at rest | Reference |
 |---|---|---|---|---|
-| Menu item | 26 / 500 | CAPS | red; selected cyan | `main-menu`, `pause` |
+| Menu item | 27 / 500 | CAPS | redMenu; selected cyan | `main-menu`, `pause` |
 | Settings tab | 24 / 500 | CAPS | red; active cyanHot + glow | `graphics`, `sound` |
 | Hub tab | 18 / 500 | CAPS | red; active cyanHot + icon | `inventory`, `journal` |
 | Panel heading | 26 / 600 | CAPS | red | `inventory` (WEAPONS) |
@@ -76,6 +78,7 @@ Every surface is built from these primitives (the kit, `shell/kit/`). Build them
 | `NcLabel` | Text with a style name from section 3; handles caps, tracking, glow | all text |
 | `NcMicro` | Block of generated microtext (hex pairs, serials, tiny barcode bars) seeded by a string so it is stable | decoration |
 | `NcScan` | Scanline + noise overlay (shader), clipped to its parent shape | fills |
+| `NcGlass` | Glass pane of a menu column: tint, streaked scanlines, side lines, spill (shader) | flat fill + outline |
 | `NcGlow` | Coloured blur behind an item | actives |
 | `NcSelector` | Field 450x40 with `◁ value ▷`, small pip row under the value showing position | settings |
 | `NcToggle` | Two halves 222x38 with 6px gap: `OFF | ON`; the chosen half is solid (red for OFF, cyan for ON) with dark text, the other is a ghost outline with dim text; chamfer on the outer bottom corners | settings |

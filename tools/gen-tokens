@@ -187,7 +187,7 @@ def model(tokens):
     for name, s in sizes.items():
         types[name] = {"family": families["deco" if name == "micro" else "ui"], "px": s["px"],
                        "weight": s["weight"], "caps": s.get("transform") == "uppercase",
-                       "tracking": s.get("tracking", 0)}
+                       "tracking": s.get("tracking", 0), "line": s.get("line", 0)}
     weights = {k: v["weights"] for k, v in font.items() if "weights" in v}
     weights["display"] = [font["display"]["weight"]]
     return {"canvas": t["canvas"], "color": t["color"], "palette": t["omarchyPalette"],
@@ -280,7 +280,7 @@ def tokens_css(tokens):
             lit = f"{num(v)}ms"
         elif top == "shape" and not any(w in path[-1].lower() for w in ("alpha", "count", "steps")):
             lit = f"{num(v)}px"
-        elif top == "type" and path[-1] == "px":
+        elif top == "type" and path[-1] in ("px", "line"):
             lit = f"{num(v)}px"
         elif top == "type" and path[-1] == "tracking":
             lit = f"{num(v)}em"

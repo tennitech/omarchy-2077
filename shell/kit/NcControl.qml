@@ -9,7 +9,7 @@ Item {
 
   property bool selected: false
   // Effects switch: glow and scanlines are drawn only while true.
-  property bool fx: true
+  property bool fx: Nc.fxOf(root)
   // A surface that moves its own keyboard cursor sets this instead of focus.
   property bool hasCursor: false
   // Whether a press anywhere on the control activates it.

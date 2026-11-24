@@ -17,18 +17,14 @@ NcControl {
 
   readonly property int stroke: Tokens.shape.stroke
 
-  NcGlow {
-    anchors.fill: frame
-    target: frame
-    color: Tokens.color.cyan
-    active: root.fx && root.framed
-  }
-
   NcFrame {
     id: frame
 
     anchors.fill: parent
     visible: root.framed || root.hovered
+    // The frame is a crisp line with no light around it (main-menu 300,439:
+    // the ground is flat from 2px off the line).
+    bloom: false
     fill: root.pressed ? Tokens.color.cyanFaint : "transparent"
     outline: root.framed ? Tokens.color.cyan : Tokens.color.cyanDim
     outlineWidth: root.framed ? root.line : Nc.line(Tokens.shape.stroke)
@@ -41,7 +37,10 @@ NcControl {
     anchors.verticalCenter: parent.verticalCenter
     text: root.text
     style: "menu"
-    color: !root.enabled ? Tokens.color.redDark : root.framed || root.hovered ? Tokens.color.cyan : Tokens.color.red
+    // No halo: between the letters the reference is as dark as the glass
+    // (main-menu SETTINGS, selected and not), and a halo closes those gaps.
+    bloom: false
+    color: !root.enabled ? Tokens.color.redDark : root.framed || root.hovered ? Tokens.color.cyan : Tokens.color.redMenu
   }
 
   // The hatched chip: full inner height, just past the middle of the frame.

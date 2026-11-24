@@ -13,7 +13,7 @@ Sheet {
   // element. A line the token lint reads as a size says so.
   readonly property var ref: ({
     tabs: { x: 436, y: 45 },  // nc77-lint: allow reference position
-    rows: [163, 210, 314, 361, 408, 455, 502, 549, 653, 700, 747, 794],
+    rows: [162, 210, 314, 361, 409, 456, 503, 551, 655, 702, 750, 796],
     labelBaseline: 21,
     bands: [260, 600],
     band: { x: 484, w: 926, text: 495, baseline: 28 },

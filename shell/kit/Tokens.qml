@@ -12,6 +12,7 @@ QtObject {
   component ColorTokens: QtObject {
     readonly property color red: "#FF6159"
     readonly property color redDim: "#932D2A"
+    readonly property color redMenu: "#F35647"
     readonly property color redRow: "#7E2626"
     readonly property color redDark: "#431618"
     readonly property color cyan: "#5EF6FF"
@@ -99,14 +100,25 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: 0.08
+    readonly property int line: 0
+  }
+
+  component TypeMicroLabelTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 9
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+    readonly property int line: 0
   }
 
   component TypeHintTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 24
-    readonly property int weight: 500
+    readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.039
+    readonly property int line: 0
   }
 
   component TypeBodyTokens: QtObject {
@@ -114,7 +126,17 @@ QtObject {
     readonly property int px: 24
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.0605
+    readonly property int line: 0
+  }
+
+  component TypeMessageTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 25
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property real tracking: -0.042
+    readonly property int line: 28
   }
 
   component TypeBodyMinTokens: QtObject {
@@ -123,6 +145,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeBodySmTokens: QtObject {
@@ -131,6 +154,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeControlTokens: QtObject {
@@ -138,15 +162,26 @@ QtObject {
     readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.04
+    readonly property int line: 0
   }
 
   component TypeLabelTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 23
-    readonly property int weight: 700
+    readonly property int weight: 600
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.045
+    readonly property int line: 0
+  }
+
+  component TypeRowSubTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 21
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.043
+    readonly property int line: 0
   }
 
   component TypeHubTabTokens: QtObject {
@@ -154,7 +189,17 @@ QtObject {
     readonly property int px: 20
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.085
+    readonly property int line: 0
+  }
+
+  component TypeHubTabOnTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 24
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.07
+    readonly property int line: 0
   }
 
   component TypeTabTokens: QtObject {
@@ -162,15 +207,26 @@ QtObject {
     readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.0555
+    readonly property int line: 0
+  }
+
+  component TypeTabOnTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 27
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.042
+    readonly property int line: 0
   }
 
   component TypeMenuTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 28
+    readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.037
+    readonly property int line: 0
   }
 
   component TypeHeadingTokens: QtObject {
@@ -178,7 +234,8 @@ QtObject {
     readonly property int px: 27
     readonly property int weight: 600
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.035
+    readonly property int line: 0
   }
 
   component TypeSectionTokens: QtObject {
@@ -186,7 +243,8 @@ QtObject {
     readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: 0.005
+    readonly property int line: 0
   }
 
   component TypeStatTokens: QtObject {
@@ -195,6 +253,25 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
+  }
+
+  component TypeResourceTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 31
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property real tracking: -0.026
+    readonly property int line: 0
+  }
+
+  component TypeScreenTitleTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 32
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.027
+    readonly property int line: 0
   }
 
   component TypeTitleTokens: QtObject {
@@ -203,22 +280,30 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeTokens: QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
+    readonly property TypeMicroLabelTokens microLabel: TypeMicroLabelTokens {}
     readonly property TypeHintTokens hint: TypeHintTokens {}
     readonly property TypeBodyTokens body: TypeBodyTokens {}
+    readonly property TypeMessageTokens message: TypeMessageTokens {}
     readonly property TypeBodyMinTokens bodyMin: TypeBodyMinTokens {}
     readonly property TypeBodySmTokens bodySm: TypeBodySmTokens {}
     readonly property TypeControlTokens control: TypeControlTokens {}
     readonly property TypeLabelTokens label: TypeLabelTokens {}
+    readonly property TypeRowSubTokens rowSub: TypeRowSubTokens {}
     readonly property TypeHubTabTokens hubTab: TypeHubTabTokens {}
+    readonly property TypeHubTabOnTokens hubTabOn: TypeHubTabOnTokens {}
     readonly property TypeTabTokens tab: TypeTabTokens {}
+    readonly property TypeTabOnTokens tabOn: TypeTabOnTokens {}
     readonly property TypeMenuTokens menu: TypeMenuTokens {}
     readonly property TypeHeadingTokens heading: TypeHeadingTokens {}
     readonly property TypeSectionTokens section: TypeSectionTokens {}
     readonly property TypeStatTokens stat: TypeStatTokens {}
+    readonly property TypeResourceTokens resource: TypeResourceTokens {}
+    readonly property TypeScreenTitleTokens screenTitle: TypeScreenTitleTokens {}
     readonly property TypeTitleTokens title: TypeTitleTokens {}
   }
 
@@ -234,6 +319,8 @@ QtObject {
     readonly property int size: 30
     readonly property int radius: 3
     readonly property real stroke: 1.5
+    readonly property int low: 20
+    readonly property int mark: 15
   }
 
   component ShapeBracketTokens: QtObject {
@@ -258,10 +345,34 @@ QtObject {
     readonly property real grainAlpha: 0.02
   }
 
+  component ShapeGlassTokens: QtObject {
+    readonly property real alpha: 0.27
+    readonly property real across: 0.45
+    readonly property real riseFrom: 0.25
+    readonly property real riseTo: 0.4
+    readonly property real fadeFrom: 0.72
+    readonly property real fadeTo: 0.05
+    readonly property real lineAlpha: 0.3
+    readonly property real shade: 0.3
+    readonly property real streak: 0.3
+    readonly property int streakLength: 140
+    readonly property int edge: 2
+    readonly property real edgeAlpha: 0.28
+    readonly property real edgeAcross: 0.75
+    readonly property int spill: 16
+    readonly property real spillAlpha: 0.08
+  }
+
   component ShapeGlowTokens: QtObject {
     readonly property int blur: 12
     readonly property real alpha: 0.55
     readonly property int reach: 12
+  }
+
+  component ShapeBloomTokens: QtObject {
+    readonly property int reach: 1
+    readonly property real alpha: 0.8
+    readonly property real floor: 0.8
   }
 
   component ShapeTokens: QtObject {
@@ -272,6 +383,11 @@ QtObject {
     readonly property int controlHeight: 40
     readonly property int toggleHeight: 38
     readonly property int rowPitch: 47
+    readonly property int tabGap: 19
+    readonly property int tabIconSize: 22
+    readonly property int tabDrop: 5
+    readonly property int tabIconRise: 7
+    readonly property int tabIconOut: 4
     readonly property int controlWidth: 450
     readonly property int toggleGap: 6
     readonly property int labelColumnX: 505
@@ -286,7 +402,9 @@ QtObject {
     readonly property ShapeRuleTokens rule: ShapeRuleTokens {}
     readonly property ShapeBarRuleTokens barRule: ShapeBarRuleTokens {}
     readonly property ShapeScanlineTokens scanline: ShapeScanlineTokens {}
+    readonly property ShapeGlassTokens glass: ShapeGlassTokens {}
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
+    readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {

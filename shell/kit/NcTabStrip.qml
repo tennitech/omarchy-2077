@@ -13,11 +13,22 @@ NcControl {
   property string nextKey: "3"
   // Type style of the labels: "tab" for settings, "hubTab" for the hub bar.
   property string labelStyle: "tab"
+  // Type style of the current tab's label: settings tabs set it a little
+  // wider ("tabOn"), the hub bar draws it larger ("hubTabOn"). Empty uses
+  // labelStyle.
+  property string currentStyle: labelStyle === "tab" ? "tabOn" : ""
   // Distance from one tab's left edge to the next; 0 packs the tabs with a
   // fixed gap instead.
   property real pitch: 0
+  // Left edge of each tab from the first one's, for a design that spaces its
+  // tabs unevenly; empty uses pitch.
+  property var stops: []
+  // Width from the outside of one end chip to the outside of the other; 0
+  // lets the tabs decide it.
+  property real span: 0
 
   readonly property int count: model ? model.length : 0
+  readonly property bool spaced: pitch > 0 || stops.length > 0
 
   signal moved(int index)
 
@@ -50,6 +61,11 @@ NcControl {
   Keys.onLeftPressed: step(-1)
   Keys.onRightPressed: step(1)
 
+  // A tab cell: `line` is how far its label's baseline is below its top.
+  component Tab: NcControl {
+    property real line: 0
+  }
+
   component End: NcControl {
     id: end
 
@@ -76,20 +92,36 @@ NcControl {
   Row {
     id: strip
 
-    spacing: Nc.px(Tokens.shape.controlHeight + (root.pitch > 0 ? Tokens.shape.chamfer.md : Tokens.shape.stroke))
+    spacing: Nc.px(Tokens.shape.controlHeight + (root.spaced ? Tokens.shape.chamfer.md : Tokens.shape.stroke))
 
-    End { by: -1; key: root.prevKey }
+    End { id: prev; by: -1; key: root.prevKey }
 
     Row {
       // Caps sit a little under the chips' centre line (graphics 509,38).
       anchors.verticalCenter: parent.verticalCenter
-      anchors.verticalCenterOffset: Nc.px(Tokens.shape.strokeStrong)
-      spacing: root.pitch > 0 ? 0 : Nc.px(Tokens.shape.rowPitch / 2)
+      anchors.verticalCenterOffset: Nc.px(Tokens.shape.tabDrop)
+      width: root.span > 0 ? root.span - (prev.width + next.width) - strip.spacing * 2 : implicitWidth
+      id: tabs
+
+      // The baseline the tabs share: a current tab set larger stands on the
+      // same line as the others (journal: capitals end at y 51 and 52).
+      readonly property real line: {
+        let most = 0
+        for (let i = 0; i < cells.count; i++) {
+          const item = cells.itemAt(i) as Tab
+          if (item) most = Math.max(most, item.line)
+        }
+        return most
+      }
+
+      spacing: root.spaced ? 0 : Nc.px(Tokens.shape.tabGap)
 
       Repeater {
+        id: cells
+
         model: root.model
 
-        NcControl {
+        Tab {
           id: tab
 
           required property var modelData
@@ -100,7 +132,20 @@ NcControl {
           readonly property bool lit: current || hovered
           readonly property color ink: !enabled ? Tokens.color.redDark : current ? Tokens.color.cyanHot : hovered ? Tokens.color.cyan : Tokens.color.red
 
-          implicitWidth: root.pitch > 0 && index < root.count - 1 ? root.pitch : cell.implicitWidth
+          // The current tab's larger icon stands out to the left of its place.
+          readonly property real out: current && icon !== "" && root.currentStyle !== "" ? Nc.px(Tokens.shape.tabIconOut) : 0
+
+          line: caption.y + caption.baselineOffset
+          // A click on the part of the icon that stands out belongs to this tab.
+          containmentMask: QtObject {
+            function contains(point: point): bool {
+              return point.x >= -tab.out && point.x < tab.width && point.y >= 0 && point.y < tab.height
+            }
+          }
+          y: tabs.line - line
+          implicitWidth: index >= root.count - 1 ? cell.implicitWidth
+            : index + 1 < root.stops.length ? root.stops[index + 1] - root.stops[index]
+            : root.pitch > 0 ? root.pitch : cell.implicitWidth
           implicitHeight: cell.implicitHeight
           enabled: root.enabled && root.usable(index)
           activeFocusOnTab: false
@@ -112,19 +157,25 @@ NcControl {
           Row {
             id: cell
 
-            spacing: Nc.px(Tokens.shape.chamfer.sm)
+            x: -tab.out
+            // 5 to 7px of ground between icon and label (journal 618..625).
+            spacing: Nc.px(Tokens.shape.strokeStrong * 2) + tab.out
 
             NcIcon {
-              anchors.verticalCenter: parent.verticalCenter
+              // The icon's top stands above the capitals of its label.
+              y: Nc.snap(caption.y + caption.baselineOffset - caption.capHeight) - Nc.px(Tokens.shape.tabIconRise)
               visible: tab.icon !== ""
               source: tab.icon
+              size: Nc.px(Tokens.shape.tabIconSize)
               color: tab.ink
             }
 
             NcLabel {
+              id: caption
+
               anchors.verticalCenter: parent.verticalCenter
               text: tab.label
-              style: root.labelStyle
+              style: tab.current && root.currentStyle !== "" ? root.currentStyle : root.labelStyle
               color: tab.ink
               glow: root.fx && tab.enabled && tab.lit
               glowColor: Tokens.color.cyan
@@ -143,6 +194,6 @@ NcControl {
       }
     }
 
-    End { by: 1; key: root.nextKey }
+    End { id: next; by: 1; key: root.nextKey }
   }
 }

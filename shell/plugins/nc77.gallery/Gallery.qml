@@ -111,6 +111,9 @@ Item {
     Row {
       id: header
 
+      // The labels below take their effects switch from here (Nc.fxOf).
+      property bool fx: root.fx
+
       visible: !root.calibration
       x: panel.margin
       y: Nc.px(Tokens.shape.controlHeight)
@@ -148,6 +151,7 @@ Item {
       text: strings.t(root.fx ? "fx.on" : "fx.off") + "    " + strings.t("hint")
       style: "bodyMin"
       color: Tokens.color.redMid
+      fx: root.fx
     }
 
     NcRule {
@@ -159,6 +163,7 @@ Item {
       width: parent.width - panel.margin * 2
       thickness: Nc.line(Tokens.shape.barRule.thickness)
       sag: Nc.px(Tokens.shape.barRule.sagitta)
+      fx: root.fx
       glow: root.fx
     }
 

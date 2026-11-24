@@ -5,6 +5,7 @@ NcFrame NcFrame.qml
 NcBrackets NcBrackets.qml
 NcRule NcRule.qml
 NcScan NcScan.qml
+NcGlass NcGlass.qml
 NcGlow NcGlow.qml
 NcLabel NcLabel.qml
 NcMicro NcMicro.qml
