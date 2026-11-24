@@ -159,10 +159,11 @@ install_apps() {
   target=$HOME/.config/starship.toml
   claim "$target" app
   cp -- "$root/apps/starship.toml" "$target"
-  target=$HOME/.config/fastfetch
-  claim "$target" app
-  mkdir "$target"
-  cp -- "$root"/apps/fastfetch/* "$target/"
+  for target in "$root"/apps/fastfetch/*; do
+    target=$HOME/.config/fastfetch/${target##*/}
+    claim "$target" app
+    cp -- "$root/apps/fastfetch/${target##*/}" "$target"
+  done
   target=$data/$theme/apps
   claim "$target" app
   mkdir "$target"
