@@ -136,6 +136,6 @@
   "hub.row.2": "Mirror refresh",
   "hub.row.sub.2": "Status: queued",
   "dialog.title": "Save layout",
-  "dialog.ask": "Replace this layout with the one on screen?\nThe saved layout cannot be brought back.",
+  "dialog.ask": "Replace this layout with the new one?\nThe saved layout cannot be brought back.",
   "dialog.hint.remove": "Remove Entry"
 }
