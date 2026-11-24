@@ -156,6 +156,12 @@ Sheet {
 
             property int current: 1
 
+            // Scroll just far enough to show a row that took keyboard focus.
+            function reveal(row) {
+              if (row.y < contentY) contentY = row.y
+              else if (row.y + row.height > contentY + height) contentY = row.y + row.height - height
+            }
+
             width: parent.width - root.gap
             height: parent.height
             contentHeight: rows.height
@@ -178,6 +184,7 @@ Sheet {
                   selected: index === list.current
                   fx: root.fx
                   onActivated: list.current = index
+                  onActiveFocusChanged: if (activeFocus) list.reveal(this)
                 }
               }
             }
