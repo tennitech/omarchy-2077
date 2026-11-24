@@ -34,6 +34,7 @@ sfx_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/sfx.json
 # its line; <id> is a directory under shell/plugins/. "enable" turns it on at
 # install (and off again at uninstall); without it the plugin is only copied.
 plugins=(
+  "nc77.gallery enable"
   "nc77.sfx enable"
 )
 
@@ -137,7 +138,7 @@ install_fonts() {
 }
 
 install_plugins() {
-  local line id enable target enabled=()
+  local line id enable target
   for line in "${plugins[@]}"; do
     read -r id enable <<<"$line"
     [[ -d $root/shell/plugins/$id ]] || die "plugin $id is registered but shell/plugins/$id does not exist"
@@ -149,18 +150,16 @@ install_plugins() {
       mkdir "$target/kit"
       (cd "$root/shell/kit" && tar cf - .) | tar xf - -C "$target/kit"
     fi
-    [[ $enable == enable ]] && enabled+=("$id")
-  done
-  (( ${#enabled[@]} )) || return 0
-  # The shell learns about new plugins only after a rescan, which runs in the
-  # background, so the first enable can fail with "not known" for a moment.
-  omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
-  for id in "${enabled[@]}"; do
-    for _ in {1..50}; do
-      omarchy-plugin-enable "$id" >/dev/null 2>&1 && continue 2
-      sleep 0.2
-    done
-    log "warning: could not enable $id"
+    if [[ $enable == enable ]]; then
+      # The shell knows a new plugin directory only after a scan, which
+      # rescanPlugins starts without waiting for it to finish.
+      omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+      for _ in {1..20}; do
+        omarchy-shell shell listPlugins 2>/dev/null | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
+        sleep 0.25
+      done
+      omarchy-plugin-enable "$id" >/dev/null || log "warning: could not enable $id"
+    fi
   done
 }
 
