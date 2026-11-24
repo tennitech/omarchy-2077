@@ -1,0 +1,256 @@
+#!/bin/bash
+# Boots stock Omarchy (the published VM image) and drives it over SSH and QMP.
+# Spec: docs/TESTING.md; loop: docs/decisions/ADR-000-test-loop.md.
+#
+#   tools/vm up [--channel stable|edge] [--res 1920x1080] [--scale 1]
+#   tools/vm fetch [--channel stable|edge]   download + verify the image only
+#   tools/vm sync                            copy the tree in, run the installer if there is one
+#   tools/vm sh '<cmd>'                      run in the desktop session environment ('-' reads stdin)
+#   tools/vm shot <out.png>
+#   tools/vm rec start | stop <out.mp4>
+#   tools/vm key '<qmp key combo>'           e.g. meta_l-space, ctrl-alt-delete, esc
+#   tools/vm res <WxH> [scale]
+#   tools/vm status | down
+#
+# Env: NC77_CACHE (~/.cache/omarchy-2077), NC77_IMAGE_DIR (use this image dir as is),
+#      NC77_VM_STATE (~/.local/state/omarchy-2077/vm), SMP (4), MEM (6G), NC77_OFFLINE=1,
+#      NC77_ACCEL=tcg (force software emulation, for timing the no-KVM case).
+set -euo pipefail
+shopt -s inherit_errexit
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cache=${NC77_CACHE:-$HOME/.cache/omarchy-2077}
+state=${NC77_VM_STATE:-$HOME/.local/state/omarchy-2077/vm}
+site=${NC77_SITE:-https://nightly.omarchy.org}
+guest_dir=omarchy-2077
+
+die() { echo "tools/vm: $*" >&2; exit 1; }
+log() { echo "tools/vm: $*" >&2; }
+ms() { echo $(( $(date +%s%N) / 1000000 )); }
+
+ssh_opts() {
+  echo -i "$state/id_ed25519" -p "$(cat "$state/port")" -o BatchMode=yes -o IdentitiesOnly=yes \
+    -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+    -o ConnectTimeout="${CONNECT_TIMEOUT:-5}" -o ControlMaster=auto -o ControlPath="$state/ssh.sock" -o ControlPersist=600
+}
+# shellcheck disable=SC2046
+ssh_vm() { ssh $(ssh_opts) omarchy@127.0.0.1 "$@"; }
+running() { [[ -f $state/qemu.pid ]] && kill -0 "$(cat "$state/qemu.pid")" 2>/dev/null; }
+need_running() { running || die "no VM is running; start one with tools/vm up"; }
+
+# The desktop session's environment (HYPRLAND_INSTANCE_SIGNATURE, WAYLAND_DISPLAY,
+# OMARCHY_PATH, PATH...), as an Omarchy terminal sees it.
+session_prelude='set -a; eval "$(systemctl --user show-environment)"; set +a; cd ~;'
+vm_sh() { ssh_vm "bash -c $(printf %q "$session_prelude $1")"; }
+
+fetch() {
+  local channel=$1 meta sha dir url base f
+  if [[ -n ${NC77_IMAGE_DIR:-} ]]; then echo "$NC77_IMAGE_DIR"; return; fi
+  mkdir -p "$cache"
+  if [[ ${NC77_OFFLINE:-} == 1 ]] || ! meta=$(curl -fsS --retry 3 "$site/$channel/latest.json"); then
+    [[ -d $cache/$channel-latest ]] || die "cannot reach $site and no cached $channel image"
+    log "offline: using cached $(readlink "$cache/$channel-latest")"
+    echo "$cache/$channel-latest"; return
+  fi
+  sha=$(jq -r .vm.sha256 <<<"$meta"); url=$(jq -r .vm.url <<<"$meta"); base=$(jq -r .vm.unpacked <<<"$meta")
+  [[ $sha =~ ^[0-9a-f]{64}$ ]] || die "bad sha256 in $channel/latest.json"
+  dir=$cache/$sha; mkdir -p "$dir"
+  if [[ ! -s $dir/omarchy.qcow2 ]]; then
+    log "downloading $url"
+    if command -v aria2c >/dev/null; then
+      aria2c --quiet -x 16 -s 16 -d "$dir" -o omarchy.qcow2.part "$url"
+    else
+      curl -fsSL --retry 5 -C - -o "$dir/omarchy.qcow2.part" "$url"
+    fi
+    echo "$sha  $dir/omarchy.qcow2.part" | sha256sum -c --quiet || die "sha256 mismatch for $url"
+    mv "$dir/omarchy.qcow2.part" "$dir/omarchy.qcow2"
+  fi
+  if ! (cd "$dir" && [[ -s SHA256SUMS ]] && sha256sum -c --quiet --ignore-missing SHA256SUMS 2>/dev/null &&
+    [[ -s vmlinuz && -s initrd && -s cmdline ]]); then
+    curl -fsS --retry 5 -o "$dir/SHA256SUMS" "${base}SHA256SUMS"
+    for f in vmlinuz initrd cmdline; do
+      curl -fsS --retry 5 -o "$dir/$f.part" "$base$f"
+      (cd "$dir" && sed -n "s/  $f\$/  $f.part/p" SHA256SUMS | sha256sum -c --quiet) || die "sha256 mismatch for $base$f"
+      mv "$dir/$f.part" "$dir/$f"
+    done
+  fi
+  printf '%s\n' "$meta" >"$dir/latest.json"
+  ln -sfn "$sha" "$cache/$channel-latest"
+  echo "$dir"
+}
+
+# The wallpaper fades in a few seconds after the shell is up: wait until the
+# screen is painted (not one flat colour) and two frames in a row match.
+settle() {
+  local a=$state/settle-a.png b=$state/settle-b.png
+  for _ in $(seq 60); do
+    vm_sh 'grim -t png -' >"$a" 2>/dev/null; sleep 0.3
+    vm_sh 'grim -t png -' >"$b" 2>/dev/null
+    python3 - "$a" "$b" <<'PY' && { rm -f "$a" "$b"; return 0; }
+import sys
+from PIL import Image, ImageChops, ImageStat
+a, b = (Image.open(p).convert("L") for p in sys.argv[1:])
+painted = ImageStat.Stat(a).stddev[0] > 2
+still = ImageStat.Stat(ImageChops.difference(a, b)).mean[0] < 0.05
+sys.exit(0 if painted and still else 1)
+PY
+  done
+  rm -f "$a" "$b"
+  log "warning: the screen did not settle"
+}
+
+set_res() {
+  local res=$1 scale=${2:-1}
+  # The rule goes into the guest's (disposable) monitors.lua too, so a config
+  # reload during startup does not put the preferred mode back.
+  vm_sh "out=\$(hyprctl monitors -j | jq -r '.[0].name')
+    rule=\"hl.monitor({ output = \\\"\$out\\\", mode = \\\"${res}@60\\\", position = \\\"0x0\\\", scale = ${scale} })\"
+    sed -i '/-- nc77-vm$/d' ~/.config/hypr/monitors.lua; printf '%s -- nc77-vm\\n' \"\$rule\" >>~/.config/hypr/monitors.lua
+    hyprctl eval \"\$rule\" >/dev/null
+    for _ in \$(seq 50); do hyprctl monitors -j 2>/dev/null | jq -e '.[0] | \"\\(.width)x\\(.height)\" == \"$res\"' >/dev/null 2>&1 && exit 0; sleep 0.1; done; exit 1" ||
+    die "could not set the monitor to $res"
+}
+
+up() {
+  local channel=stable res=1920x1080 scale=1 dir disk port keys t0 t_ssh t_desk
+  while (( $# )); do
+    case $1 in
+      --channel) channel=$2; shift 2 ;;
+      --res) res=$2; shift 2 ;;
+      --scale) scale=$2; shift 2 ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
+  running && die "a VM is already running (tools/vm down first)"
+  dir=$(fetch "$channel")
+  disk=$dir/omarchy.qcow2; [[ -s $disk ]] || disk=$dir/base.qcow2
+  [[ -s $disk ]] || die "no disk image in $dir"
+  rm -rf "$state"; mkdir -p "$state"
+  port=$(( 20000 + RANDOM % 10000 )); echo "$port" >"$state/port"
+  ssh-keygen -q -t ed25519 -N '' -C nc77-vm -f "$state/id_ed25519"
+  keys=$(printf 'd /home/omarchy/.ssh 0700 omarchy omarchy -\nf+ /home/omarchy/.ssh/authorized_keys 0600 omarchy omarchy - %s\n' \
+    "$(cat "$state/id_ed25519.pub")" | base64 -w0)
+  qemu-img create -qf qcow2 -b "$(realpath "$disk")" -F qcow2 "$state/run.qcow2"
+  # shellcheck disable=SC2054
+  local accel=(-cpu host -enable-kvm -machine q35,accel=kvm)
+  if [[ ${NC77_ACCEL:-} == tcg || ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+    log "no KVM: software emulation (TCG), expect minutes"
+    # shellcheck disable=SC2054
+    accel=(-cpu max -machine q35,accel=tcg)
+  fi
+  t0=$(ms)
+  # shellcheck disable=SC2086
+  qemu-system-x86_64 "${accel[@]}" -smp "${SMP:-4}" -m "${MEM:-6G}" \
+    -kernel "$dir/vmlinuz" -initrd "$dir/initrd" -append "$(cat "$dir/cmdline")" \
+    -uuid "$(cat /proc/sys/kernel/random/uuid)" \
+    -drive "file=$state/run.qcow2,format=qcow2,if=none,id=d0" -device virtio-blk-pci,drive=d0 \
+    -smbios "type=11,value=io.systemd.credential.binary:tmpfiles.extra=$keys" \
+    -device virtio-vga -device virtio-rng-pci -display none \
+    -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=n0 \
+    -qmp "unix:$state/qmp.sock,server,nowait" -pidfile "$state/qemu.pid" -daemonize ${QEMU_EXTRA:-}
+  until CONNECT_TIMEOUT=1 ssh_vm true </dev/null 2>/dev/null; do
+    running || die "qemu exited before SSH came up"
+    (( $(ms) - t0 < 600000 )) || die "no SSH after 600 s"
+    sleep 0.2
+  done
+  t_ssh=$(( $(ms) - t0 ))
+  until ssh_vm 'systemctl --user show-environment | grep -q ^HYPRLAND_INSTANCE_SIGNATURE= && pgrep -u omarchy -f omarchy-shell >/dev/null' </dev/null 2>/dev/null; do
+    (( $(ms) - t0 < 600000 )) || die "no desktop session after 600 s"
+    sleep 0.2
+  done
+  vm_sh 'systemd-run --user --quiet --collect --wait omarchy-toggle-idle stay-awake' >/dev/null || die "could not keep the session awake"
+  # The shell answers one ping, then drops calls while plugins load: wait for three in a row.
+  vm_sh 'n=0; for _ in $(seq 120); do if omarchy-shell shell ping >/dev/null 2>&1; then n=$((n+1)); (( n >= 3 )) && exit 0; else n=0; fi; sleep 0.5; done; exit 1' ||
+    log "warning: omarchy-shell did not answer pings"
+  set_res "$res" "$scale"
+  settle
+  t_desk=$(( $(ms) - t0 ))
+  printf 'channel=%s\nimage=%s\nversion=%s\nssh_ms=%s\ndesktop_ms=%s\n' "$channel" "$(realpath "$dir")" \
+    "$(jq -r .omarchy_version "$dir/latest.json" 2>/dev/null || echo unknown)" "$t_ssh" "$t_desk" >"$state/info"
+  log "up: Omarchy $(sed -n 's/^version=//p' "$state/info") ($channel), SSH ${t_ssh} ms, desktop ready ${t_desk} ms, $res scale $scale"
+}
+
+sync_tree() {
+  need_running
+  # shellcheck disable=SC2046
+  rsync -a --delete --exclude .git --exclude out/ --exclude reference/ --exclude '*.qcow2' \
+    -e "ssh $(ssh_opts)" "$root/" "omarchy@127.0.0.1:$guest_dir/"
+  if [[ -x $root/bin/omarchy-2077 ]]; then
+    vm_sh "\"\$HOME/$guest_dir/bin/omarchy-2077\" install --dev"
+  elif [[ -d $root/shell/plugins ]]; then
+    # No installer yet: copy each plugin as a real directory with the kit
+    # copied in as kit/ (ADR-001: never symlinks). Nothing is enabled.
+    vm_sh "set -e; cd ~/$guest_dir; mkdir -p ~/.config/omarchy/plugins
+      for p in shell/plugins/*/; do n=\$(basename \"\$p\"); d=~/.config/omarchy/plugins/\$n
+        rsync -a --delete --exclude kit/ \"\$p\" \"\$d/\"
+        if [[ -d shell/kit ]]; then rsync -a --delete shell/kit/ \"\$d/kit/\"; fi
+      done"
+  fi
+  log "synced"
+}
+
+# gpu-screen-recorder (Omarchy's default recorder) refuses llvmpipe, which is
+# all the VM has. wf-recorder is Omarchy's own fallback backend; its binary is
+# copied into the disposable guest's /tmp, never installed (ADR-000).
+wfr_pkg=wf-recorder-0.6.0-2-x86_64.pkg.tar.zst
+wfr_sha=b20d3f19f9f0fddbabceab0ccac747160d9ff1c28ae7adf6f8e00e16d300079e
+guest_recorder() {
+  local d=$cache/tools
+  vm_sh '[[ -x /tmp/nc77-wf-recorder ]]' && return
+  if [[ ! -x $d/usr/bin/wf-recorder ]]; then
+    mkdir -p "$d"
+    curl -fsSL --retry 5 -o "$d/$wfr_pkg" "https://archive.archlinux.org/packages/w/wf-recorder/$wfr_pkg"
+    echo "$wfr_sha  $d/$wfr_pkg" | sha256sum -c --quiet || die "sha256 mismatch for $wfr_pkg"
+    tar --zstd -xf "$d/$wfr_pkg" -C "$d" usr/bin/wf-recorder
+  fi
+  ssh_vm 'cat >/tmp/nc77-wf-recorder && chmod +x /tmp/nc77-wf-recorder' <"$d/usr/bin/wf-recorder"
+}
+
+qmp() {
+  need_running
+  { echo '{"execute":"qmp_capabilities"}'; for c in "$@"; do echo "$c"; done; sleep 0.3; } |
+    socat - "UNIX-CONNECT:$state/qmp.sock" >/dev/null
+}
+
+cmd=${1:-}; shift || true
+case $cmd in
+  up) up "$@" ;;
+  fetch) if [[ ${1:-} == --channel ]]; then fetch "$2"; else fetch stable; fi ;;
+  sync) sync_tree ;;
+  sh)
+    need_running
+    if [[ ${1:-} == - ]]; then vm_sh "$(cat)"; else vm_sh "$*"; fi ;;
+  shot)
+    need_running; out=${1:?usage: tools/vm shot <out.png>}; mkdir -p "$(dirname "$out")"
+    vm_sh 'grim -t png -' >"$out" || die "screenshot failed"
+    [[ -s $out ]] || die "screenshot is empty" ;;
+  rec)
+    need_running
+    case ${1:-} in
+      start)
+        guest_recorder
+        vm_sh 'systemctl --user stop nc77-rec >/dev/null 2>&1; systemctl --user reset-failed nc77-rec >/dev/null 2>&1
+          rm -f /tmp/nc77-rec.mp4; out=$(hyprctl monitors -j | jq -r ".[0].name")
+          systemd-run --user --quiet --collect --unit=nc77-rec /tmp/nc77-wf-recorder -y -D -o "$out" -r 60 \
+            -c libx264 -p preset=ultrafast -p crf=16 -f /tmp/nc77-rec.mp4
+          for _ in $(seq 50); do [[ -s /tmp/nc77-rec.mp4 ]] && exit 0; sleep 0.1; done; exit 1' || die "recorder did not start" ;;
+      stop)
+        out=${2:?usage: tools/vm rec stop <out.mp4>}; mkdir -p "$(dirname "$out")"
+        vm_sh 'systemctl --user kill -s INT nc77-rec >/dev/null 2>&1; while systemctl --user is-active -q nc77-rec; do sleep 0.1; done'
+        vm_sh 'cat /tmp/nc77-rec.mp4' >"$out"; [[ -s $out ]] || die "no recording" ;;
+      *) die "usage: tools/vm rec start | stop <out.mp4>" ;;
+    esac ;;
+  key)
+    combo=${1:?usage: tools/vm key '<qmp key combo>'}
+    qmp "$(jq -cn --arg k "sendkey $combo" '{execute:"human-monitor-command",arguments:{"command-line":$k}}')" ;;
+  res) need_running; set_res "${1:?usage: tools/vm res WxH [scale]}" "${2:-1}" ;;
+  status) if running; then cat "$state/info"; else echo "down"; exit 1; fi ;;
+  down)
+    if running; then
+      ssh -o ControlPath="$state/ssh.sock" -O exit omarchy@127.0.0.1 2>/dev/null || true
+      pid=$(cat "$state/qemu.pid"); kill "$pid" 2>/dev/null || true
+      for _ in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+    fi
+    rm -rf "$state" ;;
+  *) sed -n '2,15p' "$0" >&2; exit 2 ;;
+esac

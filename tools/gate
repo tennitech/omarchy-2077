@@ -1,0 +1,70 @@
+#!/bin/bash
+# Collects gate evidence into out/gate-<x>/ with an index.md, and zips it.
+# Gates are defined in docs/TESTING.md; capture the evidence first:
+#   A: tools/shots gallery (+ the kit side-by-sides in out/sxs/)
+#   B: tools/shots scenes, tools/shots motion <scene> for the motion work
+#   C: everything above, plus notes and recordings from the real machine in out/real/
+#
+#   tools/gate <A|B|C>
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+out=${NC77_OUT:-$root/out}
+gate=${1:-}
+[[ $gate =~ ^[ABCabc]$ ]] || { echo "usage: tools/gate <A|B|C>" >&2; exit 2; }
+gate=${gate^^}
+x=${gate,,}
+dest=$out/gate-$x
+
+case $gate in
+  A) sources=(gallery sxs) ;;
+  B) sources=(scenes sxs motion) ;;
+  C) sources=(gallery scenes sxs motion real) ;;
+esac
+
+rm -rf "$dest" "$dest.zip"; mkdir -p "$dest"
+missing=()
+for s in "${sources[@]}"; do
+  if compgen -G "$out/$s/*" >/dev/null; then
+    cp -r "$out/$s" "$dest/$s"
+  else
+    missing+=("$s")
+  fi
+done
+[[ -f $out/contact-sheet.png ]] && cp "$out/contact-sheet.png" "$dest/"
+
+check_log=$dest/check.txt
+if "$root/tools/check" >"$check_log" 2>&1; then check=pass; else check=FAIL; fi
+
+{
+  echo "# Gate $gate evidence"
+  echo
+  echo "| | |"
+  echo "|---|---|"
+  echo "| Commit | \`$(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo unknown)\`$(git -C "$root" diff --quiet 2>/dev/null || echo ' (uncommitted changes)') |"
+  echo "| Collected | $(date -u +%Y-%m-%dT%H:%MZ) |"
+  if "$root/tools/vm" status >/dev/null 2>&1; then
+    echo "| Omarchy | $("$root/tools/vm" status | sed -n 's/^version=//p') ($("$root/tools/vm" status | sed -n 's/^channel=//p')) |"
+  fi
+  echo "| tools/check | $check ([check.txt](check.txt)) |"
+  if (( ${#missing[@]} )); then echo "| Missing evidence | ${missing[*]} |"; fi
+  echo
+  [[ -f $dest/contact-sheet.png ]] && { echo "![contact sheet](contact-sheet.png)"; echo; }
+  for s in "${sources[@]}"; do
+    [[ -d $dest/$s ]] || continue
+    echo "## $s"; echo
+    while IFS= read -r f; do
+      rel=${f#"$dest"/}
+      case $f in
+        *.png) echo "- [$rel]($rel)"; echo; echo "  ![$rel]($rel)"; echo ;;
+        *) echo "- [$rel]($rel)" ;;
+      esac
+    done < <(find "$dest/$s" -type f | sort)
+    echo
+  done
+} >"$dest/index.md"
+
+(cd "$out" && rm -f "gate-$x.zip" && python3 -m zipfile -c "gate-$x.zip" "gate-$x" >/dev/null)
+echo "$dest/index.md"
+echo "$out/gate-$x.zip"
+if (( ${#missing[@]} )); then echo "tools/gate: missing evidence: ${missing[*]}" >&2; exit 1; fi

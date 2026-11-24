@@ -1,0 +1,135 @@
+# Strings that must not appear in shipped files (AGENTS.md rule 7).
+# tools/check matches each line case-insensitively as a whole word or phrase;
+# spaces in a phrase also match a hyphen, underscore or no separator.
+# Exempt: reference/, docs/, tasks/ and this file.
+
+# The game, its studio, its publisher
+cyberpunk
+cyberpunk 2077
+cp2077
+cd projekt
+cdpr
+cd projekt red
+phantom liberty
+
+# Places
+night city
+pacifica
+dogtown
+santo domingo
+heywood
+westbrook
+japantown
+jig-jig street
+afterlife bar
+the afterlife
+
+# Corporations and brands
+arasaka
+militech
+kang tao
+biotechnica
+petrochem
+zetatech
+trauma team
+kiroshi
+netwatch
+kendachi
+dynalar
+rostovic
+darra polytechnic
+midnight arms
+budget arms
+constitutional arms
+nokota
+orbital air
+delamain
+kaukaz
+quadra
+mizutani
+rayfield
+herrera
+militech-datashard
+
+# Gangs
+maelstrom
+tyger claws
+valentinos
+voodoo boys
+aldecaldos
+6th street
+
+# Characters
+silverhand
+johnny silverhand
+judy alvarez
+panam palmer
+jackie welles
+kerry eurodyne
+river ward
+goro takemura
+takemura
+dexter deshawn
+viktor vektor
+misty olszewski
+rogue amendiares
+saburo
+yorinobu
+hanako arasaka
+evelyn parker
+alt cunningham
+adam smasher
+meredith stout
+songbird
+solomon reed
+rosalind myers
+placide
+t-bug
+
+# In-world terms
+braindance
+ripperdoc
+sandevistan
+kerenzikov
+mantis blades
+gorilla arms
+monowire
+eddies
+netrunner
+preem
+choom
+delta out
+flatline
+flatlined
+
+# Weapons, combat, injury
+weapon
+weapons
+gun
+guns
+handgun
+pistol
+pistols
+rifle
+rifles
+shotgun
+revolver
+sniper
+katana
+grenade
+grenades
+ammo
+ammunition
+bullet
+bullets
+firearm
+melee
+combat
+headshot
+gore
+blood
+bloody
+wound
+wounded
+injury
+corpse

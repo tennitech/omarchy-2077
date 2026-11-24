@@ -1,0 +1,140 @@
+name: scenes
+
+on:
+  pull_request:
+    paths:
+      - "shell/**"
+      - "theme/**"
+      - "fx/**"
+      - "apps/**"
+      - "bin/**"
+      - "tools/**"
+      - "tests/scenes/**"
+      - ".github/workflows/scenes.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: scenes-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  SITE: https://nightly.omarchy.org
+
+jobs:
+  scenes:
+    # Same runner as upstream's test.yml: its /dev/shm holds the 4 GB image.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install tools
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            qemu-system-x86 qemu-utils socat aria2 zstd ffmpeg python3-pil jq rsync
+
+      # Same fetch as upstream's test workflow: straight into RAM.
+      - name: Fetch the VM image
+        run: |
+          curl -fsS --retry 3 -o /tmp/latest.json "$SITE/stable/latest.json"
+          # Upstream fetches into /dev/shm. A private-repo runner (2 CPUs, 7 GiB)
+          # cannot hold the 4 GB image in RAM next to the guest (growing the
+          # tmpfs fails with "Disk quota exceeded"), so it falls back to disk.
+          need=$(( $(jq -r .vm.size /tmp/latest.json) / 1048576 + 512 ))
+          if (( $(df -m --output=avail /dev/shm | tail -1) >= need )); then
+            dir=/dev/shm/image
+          else
+            dir=$RUNNER_TEMP/image
+          fi
+          echo "NC77_IMAGE_DIR=$dir" >>"$GITHUB_ENV"
+          echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem/ {print $2}') GiB RAM, /dev/shm $(df -h --output=size /dev/shm | tail -1 | tr -d ' '), image in $dir" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$dir" && cd "$dir"
+          mv /tmp/latest.json .
+          jq -r '"Image: Omarchy \(.omarchy_version), kernel \(.kernel)"' latest.json | tee -a "$GITHUB_STEP_SUMMARY"
+          unpacked=$(jq -r .vm.unpacked latest.json)
+          for file in vmlinuz initrd cmdline; do
+            curl -fsS --retry 3 -o "$file" "$unpacked$file"
+          done
+          url=$(jq -r .vm.url latest.json)
+          started=$SECONDS
+          aria2c --console-log-level=warn --summary-interval=0 --file-allocation=none -x 16 -s 16 -o base.qcow2 "$url"
+          echo "Fetched $(stat -c %s base.qcow2) bytes in $(( SECONDS - started )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$(jq -r .vm.sha256 latest.json)  base.qcow2" | sha256sum -c -
+
+      - name: Boot
+        run: |
+          set -o pipefail
+          MEM=$(( $(free -m | awk '/^Mem/ {print $2}') / 2 ))M SMP=$(nproc) tools/vm up 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install the mod
+        run: tools/vm sync
+
+      - name: Scenes
+        run: tools/shots scenes
+
+      - name: Motion
+        run: tools/shots motion stock-menu
+
+      - name: Shut down
+        if: always()
+        run: tools/vm down || true
+
+      - name: Upload out/
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scenes-out
+          path: out/
+          retention-days: 14
+
+      # Private repos cannot serve artifact images inline, so the contact
+      # sheet is pushed to the ci-evidence branch and linked from the comment.
+      - name: Post the contact sheet
+        if: github.event_name == 'pull_request' && always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          dir=pr-$PR/${SHA::7}
+          if [[ -f out/contact-sheet.png ]]; then
+            git config --global user.name "github-actions[bot]"
+            git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            work=$(mktemp -d)
+            if git ls-remote --exit-code --heads origin ci-evidence >/dev/null; then
+              git clone -q --depth 1 --branch ci-evidence "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$work"
+            else
+              git init -q -b ci-evidence "$work"
+              git -C "$work" remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY"
+            fi
+            mkdir -p "$work/$dir"
+            cp out/contact-sheet.png "$work/$dir/"
+            [[ -d out/motion ]] && cp out/motion/*-strip.png "$work/$dir/" 2>/dev/null || true
+            git -C "$work" add -A && git -C "$work" commit -qm "Evidence for PR #$PR at ${SHA::7}"
+            git -C "$work" push -q origin ci-evidence
+            img="https://github.com/$GITHUB_REPOSITORY/blob/ci-evidence/$dir/contact-sheet.png?raw=true"
+            body=$(printf '<!-- nc77-scenes -->\n### Scenes at %s\n\n%s\n\n![contact sheet](%s)\n\n[Run and full `out/` artifact](%s)\n' \
+              "${SHA::7}" "$(sed -n 's/^- \([^:]*\):.*/- \1/p' out/scenes.md 2>/dev/null || true)" "$img" "$RUN_URL")
+          else
+            body=$(printf '<!-- nc77-scenes -->\n### Scenes at %s\n\nNo contact sheet: the run failed before capturing. [Run](%s)\n' "${SHA::7}" "$RUN_URL")
+          fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- nc77-scenes -->")) | .id' | head -1)
+          if [[ -n $id ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh pr comment "$PR" --body "$body"
+          fi

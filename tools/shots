@@ -1,0 +1,146 @@
+#!/bin/bash
+# Captures from the running test VM (tools/vm up first). Spec: docs/TESTING.md.
+#
+#   tools/shots gallery            out/gallery/*.png (needs the nc77.gallery plugin, T04)
+#   tools/shots scenes [name...]   out/scenes/<name>.png, out/sxs/<name>.png, out/contact-sheet.png
+#   tools/shots motion <scene>     out/motion/<scene>.mp4 (60fps) and out/motion/<scene>-strip.png
+#
+# Env: NC77_OUT (out/), MOTION_SECS (2), STRIP_FPS (8)
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+out=${NC77_OUT:-$root/out}
+scenes_dir=$root/tests/scenes
+refs=$root/reference/screenshots
+export NC77_ROOT=$root
+
+die() { echo "tools/shots: $*" >&2; exit 1; }
+log() { echo "tools/shots: $*" >&2; }
+
+"$root/tools/vm" status >/dev/null || die "no VM is running; start one with tools/vm up"
+
+# Runs one scene in a subshell: setup, settle, capture, teardown, side-by-side.
+run_scene() {
+  local name=$1 file=$scenes_dir/$1.sh
+  [[ -f $file ]] || { log "no scene $name"; return 1; }
+  (
+    set -euo pipefail
+    REF='' CROP='' REF_CROP='' ZOOM='' SETTLE=1
+    # shellcheck source=/dev/null
+    source "$scenes_dir/lib.sh"
+    # shellcheck source=/dev/null
+    source "$file"
+    [[ -n $REF ]] || die "$name: REF is not set"
+    [[ -f $refs/$REF.png ]] || die "$name: no reference $refs/$REF.png"
+    trap teardown EXIT
+    setup
+    sleep "$SETTLE"
+    "$root/tools/vm" shot "$out/scenes/$name.png"
+    args=()
+    [[ -n $CROP ]] && args+=(--crop "$CROP")
+    [[ -n $REF_CROP ]] && args+=(--ref-crop "$REF_CROP")
+    [[ -n $ZOOM ]] && args+=(--zoom "$ZOOM")
+    "$root/tools/sxs" "$refs/$REF.png" "$out/scenes/$name.png" "$out/sxs/$name.png" "${args[@]}" \
+      --labels "REFERENCE  $REF" "OURS  $name"
+  )
+}
+
+contact_sheet() {
+  local sheets=() n
+  for n in "$@"; do sheets+=("$out/sxs/$n.png"); done
+  rm -f "$out/contact-sheet.png"
+  (( ${#sheets[@]} )) || return 0
+  python3 - "$out/contact-sheet.png" "${sheets[@]}" <<'PY'
+import sys
+from PIL import Image
+out, paths = sys.argv[1], sys.argv[2:]
+width, gap = 1600, 16
+imgs = [Image.open(p).convert("RGB") for p in paths]
+imgs = [i.resize((width, round(i.height * width / i.width)), Image.LANCZOS) for i in imgs]
+sheet = Image.new("RGB", (width + 2 * gap, sum(i.height + gap for i in imgs) + gap), (16, 16, 20))
+y = gap
+for i in imgs:
+    sheet.paste(i, (gap, y))
+    y += i.height + gap
+sheet.save(out)
+PY
+}
+
+scenes() {
+  local names=("$@") failed=() passed=() n rc
+  if (( ${#names[@]} == 0 )); then
+    for f in "$scenes_dir"/*.sh; do
+      n=$(basename "$f" .sh); [[ $n == lib ]] || names+=("$n")
+    done
+  fi
+  mkdir -p "$out/scenes" "$out/sxs"
+  for n in "${names[@]}"; do
+    local t0=$SECONDS
+    rm -f "$out/sxs/$n.png"
+    # Not in an if: that would turn off errexit inside the scene's subshell.
+    set +e; run_scene "$n"; rc=$?; set -e
+    if (( rc == 0 )); then passed+=("$n"); log "$n: ok ($(( SECONDS - t0 )) s) -> out/sxs/$n.png"; else failed+=("$n"); log "$n: FAILED"; fi
+  done
+  contact_sheet "${passed[@]}"
+  {
+    echo "# Scenes"; echo
+    "$root/tools/vm" status | sed 's/^/    /'; echo
+    for n in "${names[@]}"; do
+      if [[ " ${failed[*]} " == *" $n "* ]]; then echo "- $n: FAILED"; else echo "- $n: [side-by-side](sxs/$n.png), [capture](scenes/$n.png)"; fi
+    done
+  } >"$out/scenes.md"
+  (( ${#failed[@]} == 0 )) || die "failed scenes: ${failed[*]}"
+}
+
+motion() {
+  local name=${1:?usage: tools/shots motion <scene>} file=$scenes_dir/$1.sh secs=${MOTION_SECS:-2}
+  [[ -f $file ]] || die "no scene $name"
+  mkdir -p "$out/motion"
+  (
+    set -euo pipefail
+    REF='' CROP='' REF_CROP='' ZOOM='' SETTLE=1
+    # shellcheck source=/dev/null
+    source "$scenes_dir/lib.sh"
+    # shellcheck source=/dev/null
+    source "$file"
+    declare -F action >/dev/null || action() { setup; }
+    trap '"$root/tools/vm" sh "systemctl --user stop nc77-rec >/dev/null 2>&1 || true"; teardown' EXIT
+    reset_desktop
+    sleep 0.5
+    "$root/tools/vm" rec start
+    sleep 0.3
+    action
+    sleep "$secs"
+    "$root/tools/vm" rec stop "$out/motion/$name.mp4"
+  )
+  local mp4=$out/motion/$name.mp4 fps dur frames rows
+  fps=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$mp4")
+  dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$mp4")
+  frames=$(awk -v d="$dur" -v f="${STRIP_FPS:-8}" 'BEGIN { n = int(d * f); print (n < 1 ? 1 : n) }')
+  rows=$(( (frames + 3) / 4 ))
+  ffmpeg -v error -y -i "$mp4" -vf "fps=${STRIP_FPS:-8},scale=480:-1,tile=4x$rows:padding=6:color=0x101014" \
+    -frames:v 1 "$out/motion/$name-strip.png"
+  log "$name: $mp4 ($fps fps), strip $out/motion/$name-strip.png"
+}
+
+gallery() {
+  local pages=${GALLERY_PAGES:-1} i
+  "$root/tools/vm" sh 'omarchy-shell shell list 2>/dev/null | grep -q nc77.gallery || ls ~/.config/omarchy/plugins/nc77.gallery >/dev/null 2>&1' ||
+    die "the nc77.gallery plugin is not installed in the VM (it arrives with T04; run tools/vm sync)"
+  mkdir -p "$out/gallery"
+  for (( i = 1; i <= pages; i++ )); do
+    "$root/tools/vm" sh "omarchy-shell shell summon nc77.gallery '{\"page\":$i}' >/dev/null"
+    sleep "${SETTLE:-1.5}"
+    "$root/tools/vm" shot "$out/gallery/page-$i.png"
+  done
+  "$root/tools/vm" sh 'omarchy-shell shell hide nc77.gallery >/dev/null 2>&1 || true'
+  log "gallery: $pages page(s) in $out/gallery"
+}
+
+cmd=${1:-}; shift || true
+case $cmd in
+  scenes) scenes "$@" ;;
+  motion) motion "$@" ;;
+  gallery) gallery ;;
+  *) sed -n '2,8p' "$0" >&2; exit 2 ;;
+esac
