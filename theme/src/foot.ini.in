@@ -1,0 +1,34 @@
+# Foot in the Omarchy 2077 look (see ghostty.conf; no shader). Font and
+# padding stay Omarchy's (~/.config/foot/foot.ini). Source: theme/src/foot.ini.in.
+
+[cursor]
+style=block
+blink=no
+
+[colors-dark]
+alpha=0.92
+# Foot reads blur only at launch, so it is on from the start.
+blur=yes
+foreground={{ color.paper | strip }}
+background={{ color.bg | strip }}
+cursor={{ color.bg | strip }} {{ color.cyan | strip }}
+selection-foreground={{ color.cyan | strip }}
+selection-background={{ color.redRow | strip }}
+
+regular0={{ color.bg | strip }}
+regular1={{ color.red | strip }}
+regular2={{ color.green | strip }}
+regular3={{ color.gold | strip }}
+regular4={{ palette.blue | strip }}
+regular5={{ color.magenta | strip }}
+regular6={{ color.cyan | strip }}
+regular7={{ color.paper | strip }}
+
+bright0={{ color.cyanDim | strip }}
+bright1={{ color.redHot | strip }}
+bright2={{ palette.bright_green | strip }}
+bright3={{ color.yellow | strip }}
+bright4={{ palette.bright_blue | strip }}
+bright5={{ palette.bright_magenta | strip }}
+bright6={{ color.cyanHot | strip }}
+bright7={{ palette.bright_foreground | strip }}

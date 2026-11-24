@@ -25,7 +25,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T01 | Test harness and CI | P0 | 1 | Normal | done |
 | T02 | Fonts, wordmarks, title art | P0 | 1 | Normal | done |
 | T03 | Tokens generator, theme base, installer skeleton | P0 | 1 | Fusion | done |
-| T04 | UI kit and gallery | P0 | 1 | Normal (Ultra only for a retry after a failed Gate A) | todo |
+| T04 | UI kit and gallery | P0 | 1 | Normal (Ultra only for a retry after a failed Gate A) | slice a merged (#23); b, c todo |
 | — | **Gate A: kit review** | | | human | pending |
 | T05 | Top bar | P0 | 2 | Normal | todo |
 | T06 | Menu and launcher | P0 | 2 | Normal | todo |
@@ -38,7 +38,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
-| T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | todo |
+| T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a done (terminal); b, c todo |
 | T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | todo |
 | T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27); UI glyphs in `shell/kit/icons/` to come after the kit |
 | T18 | Cursor theme | P1 | 3 | Fusion | review |

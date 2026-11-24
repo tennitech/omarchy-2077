@@ -1,0 +1,29 @@
+# tmux status line in the Omarchy 2077 look, like the hub's tab row: windows
+# as uppercase tabs in red, the current one cyan on a faint cyan fill with a
+# cyan cap. omarchy-2077 install puts this file in ~/.local/share/omarchy-2077/apps/;
+# to use it, add to ~/.config/tmux/tmux.conf:
+#   source-file -q ~/.local/share/omarchy-2077/apps/tmux.conf.snippet
+# Source: apps/src/tmux.conf.snippet.in.
+
+set -g status-position top
+set -g status-justify left
+set -g status-style "bg=default,fg={{ color.red }}"
+set -g status-left-length 40
+set -g status-left "#[fg={{ color.red }},bg={{ color.redFaint }}]▌#[fg={{ color.paper }}] #{=20:session_name} #[fg={{ color.redFaint }},bg=default] "
+set -g status-right-length 40
+set -g status-right "#[fg={{ color.redDim }}]#{host_short} #[fg={{ color.red }}]%H:%M "
+
+set -g window-status-separator ""
+set -g window-status-format "#[fg={{ color.red }}] #I #{=16:window_name} "
+set -g window-status-current-format "#[fg={{ color.cyan }},bg={{ color.cyanFaint }}]▌#[bold] #I #{=16:window_name} #[nobold,fg={{ color.cyanFaint }},bg=default]"
+set -g window-status-activity-style "fg={{ color.yellow }}"
+set -g window-status-bell-style "fg={{ color.redHot }}"
+
+set -g pane-border-style "fg={{ color.redDim }}"
+set -g pane-active-border-style "fg={{ color.cyan }}"
+set -g message-style "fg={{ color.cyan }},bg={{ color.cyanFaint }}"
+set -g message-command-style "fg={{ color.cyan }},bg={{ color.cyanFaint }}"
+set -g mode-style "fg={{ color.cyan }},bg={{ color.redRow }}"
+set -g display-panes-active-colour "{{ color.cyan }}"
+set -g display-panes-colour "{{ color.red }}"
+set -g clock-mode-colour "{{ color.cyan }}"
