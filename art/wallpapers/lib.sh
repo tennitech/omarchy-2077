@@ -1,5 +1,5 @@
 # Shared by art/wallpapers/render and render-video: temp dir, cleanup, the SVG rasteriser.
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2034  # here, root and names are for the scripts that source this
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 names=(1-neon-bars 2-wire-city 3-data-wall)
