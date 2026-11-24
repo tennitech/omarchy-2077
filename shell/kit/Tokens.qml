@@ -282,6 +282,12 @@ QtObject {
     readonly property int reach: 12
   }
 
+  component ShapeBloomTokens: QtObject {
+    readonly property int reach: 3
+    readonly property real alpha: 0.6
+    readonly property real floor: 0.8
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -306,6 +312,7 @@ QtObject {
     readonly property ShapeBarRuleTokens barRule: ShapeBarRuleTokens {}
     readonly property ShapeScanlineTokens scanline: ShapeScanlineTokens {}
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
+    readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {

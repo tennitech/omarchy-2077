@@ -165,6 +165,9 @@
   --nc-shape-glow-blur: 12px;
   --nc-shape-glow-alpha: 0.55;
   --nc-shape-glow-reach: 12px;
+  --nc-shape-bloom-reach: 3px;
+  --nc-shape-bloom-alpha: 0.6;
+  --nc-shape-bloom-floor: 0.8px;
   --nc-motion-fast: 90ms;
   --nc-motion-base: 160ms;
   --nc-motion-slow: 280ms;
