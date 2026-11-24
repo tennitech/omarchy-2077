@@ -5,7 +5,8 @@ usage: tools/check [--list]
 
   parse      every *.json, *.jsonc and *.toml parses
   manifest   shell/plugins/*/manifest.json follows the plugin manifest schema
-  qmllint    our QML (shell/, generated files excluded), zero warnings
+  qmllint    our QML (generated files excluded), zero warnings, with the Qt 6.12,
+             Quickshell and upstream qs.* modules Omarchy runs (tools/qmllint)
   shellcheck every bash script, warnings and errors
   tokens     no literal colour, pixel size, duration or font name in QML, CSS,
              TOML or GLSL outside generated files (AGENTS.md rule 3)
@@ -17,12 +18,14 @@ usage: tools/check [--list]
 A file is generated when one of its first five lines contains "@generated".
 A single line may opt out of the token lint with a trailing "nc77-lint: allow <reason>".
 """
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 try:
     import tomllib
@@ -159,20 +162,52 @@ def tool(name):
     return path
 
 
+def qmllint_image():
+    """The tools/qmllint image, built on first use and keyed by its inputs."""
+    docker = tool("docker")
+    if not docker:
+        return None, None
+    pin = read("compat/pin").strip()
+    key = hashlib.sha256((read("tools/qmllint/Dockerfile") + pin).encode()).hexdigest()[:12]
+    image = f"nc77-qmllint:{key}"
+    if subprocess.run([docker, "image", "inspect", image], capture_output=True).returncode:
+        r = subprocess.run([docker, "build", "-q", "-t", image,
+                            "--build-arg", f"OMARCHY_PIN={pin}", os.path.join(ROOT, "tools/qmllint")],
+                           capture_output=True, text=True)
+        if r.returncode:
+            fail("qmllint", f"cannot build {image}: {(r.stdout + r.stderr).strip()[-2000:]}")
+            return None, None
+    return docker, image
+
+
 def check_qmllint():
     qml = [f for f in files(".qml") if not f.startswith(("reference/", "tests/fixtures/")) and not generated(read(f))]
     if not qml:
         return
-    exe = tool("qmllint")
-    if not exe:
+    docker, image = qmllint_image()
+    if not image:
         return
-    # Quickshell and Omarchy's Commons are not importable on the host, so
-    # unresolved imports and types from them are not ours to fix here.
-    args = [exe, "--import", "disable", "--unresolved-type", "disable", "--max-warnings", "0"]
-    for d in ("shell", "shell/kit"):
-        if os.path.isdir(os.path.join(ROOT, d)):
-            args += ["-I", os.path.join(ROOT, d)]
-    r = subprocess.run(args + qml, cwd=ROOT, capture_output=True, text=True)
+    # Lint a staged tree laid out as installed (ADR-001): every plugin gets a
+    # real kit/ copy, so `import "kit"` resolves; Qt, Quickshell and upstream's
+    # qs.* modules come from the image. Nothing is disabled: zero warnings.
+    with tempfile.TemporaryDirectory() as stage:
+        for f in qml:
+            os.makedirs(os.path.join(stage, os.path.dirname(f)), exist_ok=True)
+        for d, _, names in os.walk(ROOT):
+            rel = os.path.relpath(d, ROOT)
+            if rel.split(os.sep)[0] in SKIP_DIRS or not os.path.isdir(os.path.join(stage, rel)):
+                continue
+            for n in names:
+                shutil.copy2(os.path.join(d, n), os.path.join(stage, rel, n))
+        kit = os.path.join(ROOT, "shell/kit")
+        plugins = os.path.join(stage, "shell/plugins")
+        if os.path.isdir(kit) and os.path.isdir(plugins):
+            for p in os.listdir(plugins):
+                if os.path.isdir(os.path.join(plugins, p)):
+                    shutil.copytree(kit, os.path.join(plugins, p, "kit"), dirs_exist_ok=True)
+        r = subprocess.run([docker, "run", "--rm", "--network", "none", "-u", f"{os.getuid()}:{os.getgid()}",
+                            "-v", f"{stage}:/src:ro", "-w", "/src", image, "-W", "0"] + qml,
+                           capture_output=True, text=True)
     if r.returncode:
         fail("qmllint", (r.stdout + r.stderr).strip())
 
