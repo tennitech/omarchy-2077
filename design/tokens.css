@@ -137,13 +137,13 @@
   --nc-shape-bracket-arm: 8px;
   --nc-shape-bracket-thickness: 3px;
   --nc-shape-rule-notch: 16px;
-  --nc-shape-rule-fade: 0.1px;
+  --nc-shape-rule-fade-alpha: 0.1;
   --nc-shape-bar-rule-thickness: 2px;
   --nc-shape-bar-rule-y: 76px;
   --nc-shape-bar-rule-sagitta: 3px;
   --nc-shape-scanline-period: 3px;
   --nc-shape-scanline-alpha: 0.1;
-  --nc-shape-scanline-grain: 0.02px;
+  --nc-shape-scanline-grain-alpha: 0.02;
   --nc-shape-glow-blur: 12px;
   --nc-shape-glow-alpha: 0.55;
   --nc-shape-glow-reach: 12px;

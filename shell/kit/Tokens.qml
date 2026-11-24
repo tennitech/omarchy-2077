@@ -204,7 +204,7 @@ QtObject {
     }
     readonly property QtObject rule: QtObject {
       readonly property int notch: 16
-      readonly property real fade: 0.1
+      readonly property real fadeAlpha: 0.1
     }
     readonly property QtObject barRule: QtObject {
       readonly property int thickness: 2
@@ -214,7 +214,7 @@ QtObject {
     readonly property QtObject scanline: QtObject {
       readonly property int period: 3
       readonly property real alpha: 0.1
-      readonly property real grain: 0.02
+      readonly property real grainAlpha: 0.02
     }
     readonly property QtObject glow: QtObject {
       readonly property int blur: 12
