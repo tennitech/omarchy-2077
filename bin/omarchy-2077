@@ -18,10 +18,11 @@ shopt -s inherit_errexit nullglob
 
 root=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 theme=omarchy-2077
-config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy
+# Omarchy reads its own paths from $HOME, not from the XDG variables.
+config=$HOME/.config/omarchy
+omarchy_state=$HOME/.local/state/omarchy
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077
-omarchy_state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy
 manifest=$state/manifest.json
 backups=$state/backup
 
@@ -35,18 +36,24 @@ die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
 # The manifest: { version, mode, source, previous_theme, entries: [ { path,
-# kind, backup } ] }. kind is theme, backgrounds, fonts, plugin or dir (a parent directory
+# kind, backup } ] }. kind is theme, background, fonts, plugin or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
+# Each change is written to the manifest before it is made, so an interrupted
+# install or uninstall can be run again without losing a backup.
+edit_manifest() {
+  jq "$@" "$manifest" >"$manifest.tmp"
+  mv "$manifest.tmp" "$manifest"
+}
 new_manifest() {
   jq -n --arg mode "$1" --arg source "$root" --arg prev "$2" \
-    '{version: 1, mode: $mode, source: $source, previous_theme: $prev, entries: []}' >"$manifest.new"
+    '{version: 1, mode: $mode, source: $source, previous_theme: $prev, entries: []}' >"$manifest"
 }
-recorded() { [[ -f $manifest.new ]] && jq -e --arg p "$1" 'any(.entries[]; .path == $p)' "$manifest.new" >/dev/null; }
+recorded() { jq -e --arg p "$1" 'any(.entries[]; .path == $p)' "$manifest" >/dev/null; }
+backup_of() { jq -r --arg p "$1" 'first(.entries[] | select(.path == $p) | .backup) // ""' "$manifest"; }
 record() {
   recorded "$1" && return
-  jq --arg p "$1" --arg k "$2" --arg b "${3:-}" \
-    '.entries += [{path: $p, kind: $k, backup: (if $b == "" then null else $b end)}]' "$manifest.new" >"$manifest.tmp"
-  mv "$manifest.tmp" "$manifest.new"
+  edit_manifest --arg p "$1" --arg k "$2" --arg b "${3:-}" \
+    '.entries += [{path: $p, kind: $k, backup: (if $b == "" then null else $b end)}]'
 }
 
 # Creates missing parents of $1, recording each so uninstall can remove the
@@ -64,18 +71,25 @@ claim() {
   local path=$1 kind=$2 name
   make_parents "$path"
   if recorded "$path"; then
-    rm -rf "$path"
+    name=$(backup_of "$path")
+    if [[ -n $name && ! -e $backups/$name && ! -L $backups/$name ]]; then
+      # An earlier run stopped before the move: what is there is still the original.
+      mv "$path" "$backups/$name"
+    else
+      rm -rf "$path"
+    fi
     return
   fi
   name=""
   if [[ -e $path || -L $path ]]; then
     name=$(echo -n "$path" | sha256sum | cut -c1-16)
     mkdir -p "$backups"
-    rm -rf "${backups:?}/$name"
+    record "$path" "$kind" "$name"
     mv "$path" "$backups/$name"
     log "kept the existing $path in $backups/$name"
+  else
+    record "$path" "$kind"
   fi
-  record "$path" "$kind" "$name"
 }
 
 install_theme() {
@@ -93,16 +107,18 @@ install_theme() {
 # Until the theme ships wallpapers of its own, keep the one on screen: Omarchy
 # overlays ~/.config/omarchy/backgrounds/<theme>/ on a theme's backgrounds, and
 # a theme with none leaves the desktop pointing at a file the switch deletes.
+# Only the copied file is recorded: the directory is the user's, and wallpapers
+# they add to it later stay after uninstall.
 keep_background() {
-  local target=$config/backgrounds/$theme shipped current
+  local dir=$config/backgrounds/$theme shipped own current target
   shipped=("$root"/theme/backgrounds/*.*)
-  (( ${#shipped[@]} == 0 )) || return 0
-  recorded "$target" && return 0
+  own=("$dir"/*.*)
+  (( ${#shipped[@]} == 0 && ${#own[@]} == 0 )) || return 0
   current=$(readlink -f "$omarchy_state/current/background" 2>/dev/null || true)
   [[ -f $current ]] || return 0
-  claim "$target" backgrounds
-  mkdir "$target"
-  cp -- "$current" "$target/"
+  target=$dir/$(basename "$current")
+  claim "$target" background
+  cp -- "$current" "$target"
 }
 
 install_fonts() {
@@ -136,7 +152,7 @@ install_plugins() {
 current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
 
 install() {
-  local mode=copy prev
+  local mode=copy
   case ${1:-} in
     --dev) mode=dev ;;
     "") ;;
@@ -149,18 +165,15 @@ install() {
   mkdir -p "$state"
   if [[ -f $manifest ]]; then
     # Reinstall: keep the record of what was there before the first install.
-    jq --arg mode "$mode" --arg source "$root" '.mode = $mode | .source = $source' "$manifest" >"$manifest.new"
+    edit_manifest --arg mode "$mode" --arg source "$root" '.mode = $mode | .source = $source'
   else
-    prev=$(current_theme)
-    [[ $prev == "$theme" ]] && prev=""
-    new_manifest "$mode" "$prev"
+    new_manifest "$mode" "$(current_theme)"
   fi
 
   install_theme "$mode"
   keep_background
   install_fonts
   install_plugins
-  mv "$manifest.new" "$manifest"
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
@@ -169,10 +182,12 @@ install() {
 uninstall() {
   local prev path kind backup line id enable
   [[ -f $manifest ]] || { log "not installed"; return 0; }
-  rm -f "$manifest.new" "$manifest.tmp"
+  rm -f "$manifest.tmp"
 
+  # A theme of the same name that was active before install is restored below
+  # and applied after that.
   prev=$(jq -r '.previous_theme // ""' "$manifest")
-  if [[ $(current_theme) == "$theme" ]]; then
+  if [[ $(current_theme) == "$theme" && $prev != "$theme" ]]; then
     if [[ -n $prev ]] && command -v omarchy-theme-set >/dev/null; then
       omarchy-theme-set "$prev" || die "could not switch back to the theme '$prev'; nothing was removed"
     else
@@ -191,16 +206,22 @@ uninstall() {
       rmdir "$path" 2>/dev/null || true
       continue
     fi
-    rm -rf "$path"
-    if [[ -n $backup && ( -e $backups/$backup || -L $backups/$backup ) ]]; then
+    if [[ -z $backup ]]; then
+      rm -rf "$path"
+    elif [[ -e $backups/$backup || -L $backups/$backup ]]; then
+      rm -rf "$path"
       mv "$backups/$backup" "$path"
-    fi
+    fi  # else an earlier uninstall already put the original back
     [[ $kind == fonts ]] && { fc-cache -f "$data/fonts" >/dev/null 2>&1 || true; }
   done < <(jq -r '.entries | reverse | .[] | [.path, .kind, (.backup // "")] | @tsv' "$manifest")
 
-  # Omarchy remembers a background per theme; ours is gone.
-  rm -f "$omarchy_state/theme-backgrounds/$theme"
-  rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
+  if [[ $prev == "$theme" && -e $config/themes/$theme ]] && command -v omarchy-theme-set >/dev/null; then
+    omarchy-theme-set "$theme" || log "warning: could not reapply the restored theme; run: omarchy theme set $theme"
+  else
+    # Omarchy remembers a background per theme; ours is gone.
+    rm -f "$omarchy_state/theme-backgrounds/$theme"
+    rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
+  fi
 
   rm -f "$manifest"
   rmdir "$backups" 2>/dev/null || true
