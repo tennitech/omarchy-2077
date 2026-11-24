@@ -16,6 +16,7 @@
 #      NC77_VM_STATE (~/.local/state/omarchy-2077/vm), SMP (4), MEM (6G), NC77_OFFLINE=1,
 #      NC77_ACCEL=tcg (force software emulation, for timing the no-KVM case).
 set -euo pipefail
+shopt -s inherit_errexit
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cache=${NC77_CACHE:-$HOME/.cache/omarchy-2077}
@@ -64,9 +65,15 @@ fetch() {
     echo "$sha  $dir/omarchy.qcow2.part" | sha256sum -c --quiet || die "sha256 mismatch for $url"
     mv "$dir/omarchy.qcow2.part" "$dir/omarchy.qcow2"
   fi
-  for f in vmlinuz initrd cmdline; do
-    [[ -s $dir/$f ]] || curl -fsS --retry 5 -o "$dir/$f" "$base$f"
-  done
+  if ! (cd "$dir" && [[ -s SHA256SUMS ]] && sha256sum -c --quiet --ignore-missing SHA256SUMS 2>/dev/null &&
+    [[ -s vmlinuz && -s initrd && -s cmdline ]]); then
+    curl -fsS --retry 5 -o "$dir/SHA256SUMS" "${base}SHA256SUMS"
+    for f in vmlinuz initrd cmdline; do
+      curl -fsS --retry 5 -o "$dir/$f.part" "$base$f"
+      (cd "$dir" && sed -n "s/  $f\$/  $f.part/p" SHA256SUMS | sha256sum -c --quiet) || die "sha256 mismatch for $base$f"
+      mv "$dir/$f.part" "$dir/$f"
+    done
+  fi
   printf '%s\n' "$meta" >"$dir/latest.json"
   ln -sfn "$sha" "$cache/$channel-latest"
   echo "$dir"
@@ -222,7 +229,8 @@ case $cmd in
     case ${1:-} in
       start)
         guest_recorder
-        vm_sh 'rm -f /tmp/nc77-rec.mp4; out=$(hyprctl monitors -j | jq -r ".[0].name")
+        vm_sh 'systemctl --user stop nc77-rec >/dev/null 2>&1; systemctl --user reset-failed nc77-rec >/dev/null 2>&1
+          rm -f /tmp/nc77-rec.mp4; out=$(hyprctl monitors -j | jq -r ".[0].name")
           systemd-run --user --quiet --collect --unit=nc77-rec /tmp/nc77-wf-recorder -y -D -o "$out" -r 60 \
             -c libx264 -p preset=ultrafast -p crf=16 -f /tmp/nc77-rec.mp4
           for _ in $(seq 50); do [[ -s /tmp/nc77-rec.mp4 ]] && exit 0; sleep 0.1; done; exit 1' || die "recorder did not start" ;;
