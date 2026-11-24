@@ -267,8 +267,12 @@ class Scene:
         W, H = self.w, self.h
         # thin red interference lines across the lettering
         d = self.quad(27, 7.6, 46, 7.72) + self.quad(55, 8.5, 82, 8.62) + self.quad(-2, 5.2, 9, 5.3) + self.quad(60, 10.1, 81, 10.18)
-        o.append(self.path(d, c['red'], 0.6))
-        o.append(self.path(self.lines(-0.5, 81.5, 0, 19, 0.45, 0.1), c['cyanDim'], 0.18))  # scanlines show through the ink
+        # everything that follows the letter shapes goes out with the wordmark layer, not with the grime,
+        # so the plain artwork carries no trace of the lettering
+        e = ease((self.t - 0.62) / 0.2)
+        worn = self.worn = []
+        worn.append(self.path(d, c['red'], 0.6 * e))
+        worn.append(self.path(self.lines(-0.5, 81.5, 0, 19, 0.45, 0.1), c['cyanDim'], 0.18 * e))  # scanlines show through the ink
         rects = self.rects()
         chips, flecks = '', ''
         for _ in range(260):                           # chipped print: bites out of the letter edges
@@ -281,8 +285,10 @@ class Scene:
         for _ in range(420):                           # and finer wear inside the strokes
             x, y, w, h = r.choice(rects)
             flecks += self.blob(*self.set(x + r.uniform(0, w), y + r.uniform(0, h)), r.uniform(0.05, 0.22), r.uniform(0.05, 0.3), 5)
-        o.append(self.path(chips, c['cyanDim'], 0.95))
-        o.append(self.path(flecks, c['cyanSoft'], 0.75))
+        worn.append(self.path(chips, c['cyanDim'], 0.95 * e))
+        worn.append(self.path(flecks, c['cyanSoft'], 0.75 * e))
+        if e <= 0:
+            del worn[:]
         long_, hair = '', ''
         for i in range(34):                            # a few long scratches of uneven width
             x, y = r.uniform(-0.05, 0.95) * W, r.uniform(0.0, 1.0) * H
@@ -342,11 +348,9 @@ class Scene:
 <radialGradient id="gVig" cx="0.5" cy="0.46" r="0.75"><stop offset="0.55" stop-color="{bgDeep}" stop-opacity="0"/><stop offset="1" stop-color="{bgDeep}" stop-opacity="0.8"/></radialGradient>
 <linearGradient id="gTint" x1="0" y1="0" x2="0" y2="1"><stop offset="0.7" stop-color="{bgRedTop}" stop-opacity="0"/><stop offset="1" stop-color="{bgRedTop}" stop-opacity="0.7"/></linearGradient>
 </defs>'''.format(W=W, H=H, bx0=bx0, by0=by0, bx1=bx1, by1=by1, lx0=lx0, ly0=ly0, lx1=lx1, ly1=ly1, rx0=rx0, ry0=ry0, rx1=rx1, ry1=ry1, g1=7 * k, g2=2.2 * k, g3=22 * k, g4=7 * k, **c)
-        body = []
-        for name in LAYERS:                              # always walk every layer so the random stream is stable
-            part = getattr(self, name)()
-            if name in layers:
-                body.append('<g id="%s">%s</g>' % (name, '\n'.join(part)))
+        parts = {name: getattr(self, name)() for name in LAYERS}   # always walk every layer: stable random stream
+        parts['wordmark'] += self.worn
+        body = ['<g id="%s">%s</g>' % (name, '\n'.join(parts[name])) for name in LAYERS if name in layers]
         out = ['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%d" height="%d" viewBox="0 0 %d %d">' % (W, H, W, H), defs,
                '<g id="scene">', '\n'.join(body), '</g>']
         if grade:
