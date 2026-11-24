@@ -8,7 +8,7 @@ docs/TESTING.md: if the Devin machine has a usable `/dev/kvm`, later tasks itera
 | Probe | Result |
 |---|---|
 | `/dev/kvm` | present, `crw-rw---- root kvm`, the `ubuntu` user is in `kvm`: usable |
-| Docker | usable (server 29.9.2, `docker ps` works); not needed by the loop |
+| Docker | usable (server 29.9.2, `docker ps` works); not needed by the VM loop, used by `tools/check` for qmllint (`tools/qmllint/Dockerfile`: Omarchy stable's Qt 6.12 and Quickshell, ~55 s to build once) |
 | CPU / RAM / disk | 8 vCPUs, 31 GiB RAM, 107 GiB free on `/` |
 | Host OS | Ubuntu 22.04.5, QEMU from apt |
 | Image | `https://nightly.omarchy.org/stable/latest.json`, cached at `~/.cache/omarchy-2077/<sha256>/` with `stable-latest` pointing at it |
