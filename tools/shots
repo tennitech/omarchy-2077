@@ -46,8 +46,10 @@ run_scene() {
 }
 
 contact_sheet() {
-  local sheets=("$out"/sxs/*.png)
-  [[ -e ${sheets[0]} ]] || return 0
+  local sheets=() n
+  for n in "$@"; do sheets+=("$out/sxs/$n.png"); done
+  rm -f "$out/contact-sheet.png"
+  (( ${#sheets[@]} )) || return 0
   python3 - "$out/contact-sheet.png" "${sheets[@]}" <<'PY'
 import sys
 from PIL import Image
@@ -65,7 +67,7 @@ PY
 }
 
 scenes() {
-  local names=("$@") failed=() n
+  local names=("$@") failed=() passed=() n rc
   if (( ${#names[@]} == 0 )); then
     for f in "$scenes_dir"/*.sh; do
       n=$(basename "$f" .sh); [[ $n == lib ]] || names+=("$n")
@@ -74,9 +76,12 @@ scenes() {
   mkdir -p "$out/scenes" "$out/sxs"
   for n in "${names[@]}"; do
     local t0=$SECONDS
-    if run_scene "$n"; then log "$n: ok ($(( SECONDS - t0 )) s) -> out/sxs/$n.png"; else failed+=("$n"); log "$n: FAILED"; fi
+    rm -f "$out/sxs/$n.png"
+    # Not in an if: that would turn off errexit inside the scene's subshell.
+    set +e; run_scene "$n"; rc=$?; set -e
+    if (( rc == 0 )); then passed+=("$n"); log "$n: ok ($(( SECONDS - t0 )) s) -> out/sxs/$n.png"; else failed+=("$n"); log "$n: FAILED"; fi
   done
-  contact_sheet
+  contact_sheet "${passed[@]}"
   {
     echo "# Scenes"; echo
     "$root/tools/vm" status | sed 's/^/    /'; echo
@@ -99,7 +104,7 @@ motion() {
     # shellcheck source=/dev/null
     source "$file"
     declare -F action >/dev/null || action() { setup; }
-    trap teardown EXIT
+    trap '"$root/tools/vm" sh "systemctl --user stop nc77-rec >/dev/null 2>&1 || true"; teardown' EXIT
     reset_desktop
     sleep 0.5
     "$root/tools/vm" rec start
