@@ -1,0 +1,40 @@
+# Starship prompt in the Omarchy 2077 look: two chamfered segments, the path
+# with red caps on a faint red fill and git in faint cyan, then a cyan prompt
+# character that turns red after a failed command. Installed to
+# ~/.config/starship.toml by omarchy-2077 install, which keeps the user's own
+# file and puts it back at uninstall. Source: apps/src/starship.toml.in.
+
+add_newline = true
+command_timeout = 200
+format = "$directory$git_branch$git_status$status$character"
+
+[directory]
+truncation_length = 2
+truncation_symbol = "…/"
+read_only = " RO"
+style = "fg:{{ color.red }} bg:{{ color.redFaint }}"
+read_only_style = "fg:{{ color.redHot }} bg:{{ color.redFaint }}"
+repo_root_style = "bold fg:{{ color.red }} bg:{{ color.redFaint }}"
+format = "[▌](fg:{{ color.red }} bg:{{ color.redFaint }})[ $path ]($style)[$read_only]($read_only_style)[](fg:{{ color.redFaint }}) "
+repo_root_format = "[▌](fg:{{ color.red }} bg:{{ color.redFaint }})[ $before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path ]($style)[$read_only]($read_only_style)[](fg:{{ color.redFaint }}) "
+before_repo_root_style = "fg:{{ color.red }} bg:{{ color.redFaint }}"
+
+[git_branch]
+symbol = ""
+style = "fg:{{ color.cyan }} bg:{{ color.cyanFaint }}"
+format = "[▌](fg:{{ color.cyan }} bg:{{ color.cyanFaint }})[ $symbol$branch ]($style)[](fg:{{ color.cyanFaint }}) "
+
+[git_status]
+style = "fg:{{ color.cyan }}"
+format = "([$all_status$ahead_behind]($style) )"
+
+[status]
+disabled = false
+symbol = ""
+style = "bold fg:{{ color.red }}"
+format = "[$status]($style) "
+
+[character]
+success_symbol = "[▸](bold fg:{{ color.cyan }})"
+error_symbol = "[▸](bold fg:{{ color.red }})"
+vimcmd_symbol = "[◂](bold fg:{{ color.cyan }})"
