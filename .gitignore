@@ -1,0 +1,9 @@
+out/
+*.qcow2
+.cache/
+__pycache__/
+*.pyc
+sounds/local/
+sounds/imported/
+reference/video/
+.DS_Store
