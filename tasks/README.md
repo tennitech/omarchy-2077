@@ -40,7 +40,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
 | T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | todo |
 | T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | todo |
-| T17 | Icon set | P1 | 3 | Fusion | in review (app icons; UI glyphs wait for the kit) |
+| T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27); UI glyphs in `shell/kit/icons/` to come after the kit |
 | T18 | Cursor theme | P1 | 3 | Fusion | todo |
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | todo |
 | T20 | Motion pass | P1 | 3 | Normal | todo |
