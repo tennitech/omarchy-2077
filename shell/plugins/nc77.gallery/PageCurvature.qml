@@ -9,8 +9,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "kit"
 
-Sheet {
+// The windows are pictures: the page is not a Sheet, so Tab turns the page
+// and does not walk the controls of the pages inside, most of them out of view.
+Item {
   id: root
+
+  property var strings: null
+  property bool fx: true
 
   // Page layout, canvas px: where each heading and window sits on this page
   // (`at`) and the part of the screen the window shows (`part`: x, y, w, h).
