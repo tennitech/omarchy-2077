@@ -16,7 +16,7 @@ NcControl {
   readonly property bool dialog: variant === "dialog"
   readonly property bool solid: enabled && (pressed || (dialog ? false : hovered || variant === "primary"))
   readonly property bool marked: look === "focus" || look === "pressed" || (selected && enabled)
-  readonly property real pad: Nc.px(dialog ? Tokens.shape.chamfer.md : Tokens.shape.rowPitch)
+  readonly property real pad: Nc.px(dialog ? Tokens.shape.chamfer.md - Tokens.shape.stroke : Tokens.shape.rowPitch)
   readonly property color ink: !enabled ? Tokens.color.redDark
     : solid ? Tokens.color.bg
     : dialog ? (hovered || marked ? Tokens.color.cyan : Tokens.color.red)
@@ -55,7 +55,7 @@ NcControl {
 
     x: root.dialog ? root.pad : Nc.snap((parent.width - width) / 2)
     anchors.verticalCenter: parent.verticalCenter
-    spacing: Nc.px(Tokens.shape.chamfer.md)
+    spacing: Nc.px(Tokens.shape.chamfer.sm + Tokens.shape.stroke)
 
     NcKeyChip {
       anchors.verticalCenter: parent.verticalCenter
@@ -65,9 +65,11 @@ NcControl {
     }
 
     NcLabel {
+      // Caps sit a little under the centre line (confirm-save 1030,458).
       anchors.verticalCenter: parent.verticalCenter
+      anchors.verticalCenterOffset: Nc.px(Tokens.shape.strokeStrong)
       text: root.text
-      style: "tab"
+      style: root.dialog ? "label" : "tab"
       color: root.ink
     }
   }

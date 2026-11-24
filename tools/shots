@@ -1,11 +1,11 @@
 #!/bin/bash
 # Captures from the running test VM (tools/vm up first). Spec: docs/TESTING.md.
 #
-#   tools/shots gallery            out/gallery/*.png (needs the nc77.gallery plugin, T04)
+#   tools/shots gallery            out/gallery/page-N.png, out/sxs/gallery-<page>[-blend].png, out/sxs/kit-<n>-<component>.png (needs the nc77.gallery plugin, T04)
 #   tools/shots scenes [name...]   out/scenes/<name>.png, out/sxs/<name>.png, out/contact-sheet.png
 #   tools/shots motion <scene>     out/motion/<scene>.mp4 (60fps) and out/motion/<scene>-strip.png
 #
-# Env: NC77_OUT (out/), MOTION_SECS (2), STRIP_FPS (8)
+# Env: NC77_OUT (out/), MOTION_SECS (2), STRIP_FPS (8), GALLERY_PAGES (all), GALLERY_FX (on)
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -123,18 +123,47 @@ motion() {
   log "$name: $mp4 ($fps fps), strip $out/motion/$name-strip.png"
 }
 
+# Every page in the gallery's pages.tsv (name, then for a calibration page the
+# reference it reproduces and the crop to compare). Calibration pages also get
+# a side-by-side and a 50% blend with the reference in out/sxs/.
 gallery() {
-  local pages=${GALLERY_PAGES:-1} i
+  local list=$root/shell/plugins/nc77.gallery/pages.tsv pages i=0 k=0 name ref crop page
   "$root/tools/vm" sh 'omarchy-shell shell list 2>/dev/null | grep -q nc77.gallery || ls ~/.config/omarchy/plugins/nc77.gallery >/dev/null 2>&1' ||
     die "the nc77.gallery plugin is not installed in the VM (it arrives with T04; run tools/vm sync)"
-  mkdir -p "$out/gallery"
-  for (( i = 1; i <= pages; i++ )); do
-    "$root/tools/vm" sh "omarchy-shell shell summon nc77.gallery '{\"page\":$i}' >/dev/null"
+  pages=${GALLERY_PAGES:-$(grep -c . "$list")}
+  mkdir -p "$out/gallery" "$out/sxs"
+  # Park the pointer in a corner: left where it was, it hovers a control.
+  "$root/tools/vm" sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'
+  while IFS=$'\t' read -r -u 3 name ref crop; do
+    (( i < pages )) || break
+    i=$(( i + 1 ))
+    "$root/tools/vm" sh "omarchy-shell shell summon nc77.gallery '{\"page\":$i,\"fx\":\"${GALLERY_FX:-on}\"}' >/dev/null"
     sleep "${SETTLE:-1.5}"
     "$root/tools/vm" shot "$out/gallery/page-$i.png"
-  done
+    [[ -n $ref ]] || continue
+    "$root/tools/sxs" "$refs/$ref.png" "$out/gallery/page-$i.png" "$out/sxs/gallery-$name.png" --crop "$crop" \
+      --labels "REFERENCE  $ref" "OURS  gallery page $i ($name)"
+    python3 - "$refs/$ref.png" "$out/gallery/page-$i.png" "$out/sxs/gallery-$name-blend.png" "$crop" <<'PY'
+import sys
+from PIL import Image
+ref, ours, out, crop = sys.argv[1:]
+x, y, w, h = (int(v) for v in crop.split(","))
+a, b = (Image.open(p).convert("RGB") for p in (ref, ours))
+if b.size != a.size:
+    b = b.resize(a.size, Image.LANCZOS)
+Image.blend(a, b, 0.5).crop((x, y, x + w, y + h)).save(out)
+PY
+  done 3<"$list"
+  # crops.tsv: one component per line (name, page number, reference, crop),
+  # compared at 100% and 200% where the calibration page has it.
+  while IFS=$'\t' read -r name page ref crop; do
+    k=$(( k + 1 ))
+    (( page <= pages )) || continue
+    "$root/tools/sxs" "$refs/$ref.png" "$out/gallery/page-$page.png" "$out/sxs/kit-$k-$name.png" --crop "$crop" \
+      --zoom "0,0,${crop#*,*,}" --labels "REFERENCE  $ref" "OURS  $name (gallery page $page)"
+  done <"$root/shell/plugins/nc77.gallery/crops.tsv"
   "$root/tools/vm" sh 'omarchy-shell shell hide nc77.gallery >/dev/null 2>&1 || true'
-  log "gallery: $pages page(s) in $out/gallery"
+  log "gallery: $pages page(s) in $out/gallery, calibration side-by-sides and blends in $out/sxs"
 }
 
 cmd=${1:-}; shift || true

@@ -50,7 +50,7 @@ NcControl {
     id: content
 
     x: root.lip + root.pad * 2
-    y: Nc.snap((parent.height + plate.tabDepth - height) / 2)
+    y: Nc.snap((parent.height - height) / 2)
     spacing: root.pad
 
     NcIcon {
@@ -62,8 +62,9 @@ NcControl {
 
     NcLabel {
       anchors.verticalCenter: parent.verticalCenter
+      anchors.verticalCenterOffset: Nc.px(Tokens.shape.stroke)
       text: root.text
-      style: "tab"
+      style: "label"
       color: root.ink
     }
   }
@@ -72,12 +73,11 @@ NcControl {
     id: chip
 
     anchors.right: parent.right
-    anchors.rightMargin: root.pad
+    anchors.rightMargin: root.pad + Nc.px(Tokens.shape.stroke * 3)
     y: content.y + Nc.snap((content.height - height) / 2)
     visible: root.keyLabel !== ""
     label: root.keyLabel
     color: root.enabled ? Tokens.color.cyan : Tokens.color.cyanFaint
     pressed: root.pressed
-    size: Nc.px(Tokens.shape.keyChip.size + Tokens.shape.strokeStrong * 2)
   }
 }

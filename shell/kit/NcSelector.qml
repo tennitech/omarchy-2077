@@ -77,7 +77,7 @@ NcControl {
 
   NcLabel {
     anchors.centerIn: parent
-    anchors.verticalCenterOffset: -Nc.px(Tokens.shape.bracket.thickness)
+    anchors.verticalCenterOffset: -Nc.px(Tokens.shape.strokeStrong)
     text: root.currentText
     style: "control"
     color: root.enabled ? Tokens.color.cyan : Tokens.color.cyanFaint
@@ -85,7 +85,7 @@ NcControl {
 
   Row {
     anchors.horizontalCenter: parent.horizontalCenter
-    y: parent.height - Nc.px(Tokens.shape.chamfer.sm + Tokens.shape.stroke)
+    y: parent.height - Nc.px(Tokens.shape.chamfer.sm + Tokens.shape.strokeStrong)
     spacing: root.pipGap
     visible: root.count > 1 && width < root.width - root.arrowInset * 4
 

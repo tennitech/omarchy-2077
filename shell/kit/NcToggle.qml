@@ -82,7 +82,7 @@ NcControl {
     NcLabel {
       anchors.centerIn: parent
       text: half.on ? root.onText : root.offText
-      style: "control"
+      style: "label"
       color: !root.enabled ? (!half.chosen ? Tokens.color.panelRed1 : half.on ? Tokens.color.cyanDim : Tokens.color.redMid)
         : half.lit ? Tokens.color.bgDeep
         : half.chosen ? Tokens.color.redHot
