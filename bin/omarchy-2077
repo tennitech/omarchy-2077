@@ -35,7 +35,7 @@ die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
 # The manifest: { version, mode, source, previous_theme, entries: [ { path,
-# kind, backup } ] }. kind is theme, fonts, plugin or dir (a parent directory
+# kind, backup } ] }. kind is theme, backgrounds, fonts, plugin or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
 new_manifest() {
   jq -n --arg mode "$1" --arg source "$root" --arg prev "$2" \
@@ -90,6 +90,21 @@ install_theme() {
   fi
 }
 
+# Until the theme ships wallpapers of its own, keep the one on screen: Omarchy
+# overlays ~/.config/omarchy/backgrounds/<theme>/ on a theme's backgrounds, and
+# a theme with none leaves the desktop pointing at a file the switch deletes.
+keep_background() {
+  local target=$config/backgrounds/$theme shipped current
+  shipped=("$root"/theme/backgrounds/*.*)
+  (( ${#shipped[@]} == 0 )) || return 0
+  recorded "$target" && return 0
+  current=$(readlink -f "$omarchy_state/current/background" 2>/dev/null || true)
+  [[ -f $current ]] || return 0
+  claim "$target" backgrounds
+  mkdir "$target"
+  cp -- "$current" "$target/"
+}
+
 install_fonts() {
   local target=$data/fonts/$theme files=("$root"/fonts/*.ttf "$root"/fonts/*.otf "$root"/fonts/*/*.ttf "$root"/fonts/*/*.otf)
   (( ${#files[@]} )) || { log "no fonts in $root/fonts yet; skipping"; return; }
@@ -142,6 +157,7 @@ install() {
   fi
 
   install_theme "$mode"
+  keep_background
   install_fonts
   install_plugins
   mv "$manifest.new" "$manifest"
