@@ -53,7 +53,7 @@ Sheet {
     y: Nc.px(root.ref.version.rule)
     width: Nc.px(root.ref.version.w)
     thickness: Nc.line(Tokens.shape.strokeStrong)
-    color: Tokens.color.redMid
+    color: Tokens.color.redRow
   }
 
   NcLabel {
