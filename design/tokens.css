@@ -128,6 +128,7 @@
   --nc-shape-label-column-x: 505px;
   --nc-shape-control-column-x: 935px;
   --nc-shape-section-band-height: 40px;
+  --nc-shape-wash-end: 400px;
   --nc-shape-selected-edge-bar: 6px;
   --nc-shape-key-chip-size: 26px;
   --nc-shape-key-chip-radius: 3px;
@@ -137,7 +138,7 @@
   --nc-shape-bracket-arm: 8px;
   --nc-shape-bracket-thickness: 3px;
   --nc-shape-rule-notch: 16px;
-  --nc-shape-rule-fade-alpha: 0.1;
+  --nc-shape-rule-fade-length: 120px;
   --nc-shape-bar-rule-thickness: 2px;
   --nc-shape-bar-rule-y: 76px;
   --nc-shape-bar-rule-sagitta: 3px;

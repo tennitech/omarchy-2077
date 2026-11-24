@@ -225,7 +225,7 @@ QtObject {
 
   component ShapeRuleTokens: QtObject {
     readonly property int notch: 16
-    readonly property real fadeAlpha: 0.1
+    readonly property int fadeLength: 120
   }
 
   component ShapeBarRuleTokens: QtObject {
@@ -259,6 +259,7 @@ QtObject {
     readonly property int labelColumnX: 505
     readonly property int controlColumnX: 935
     readonly property int sectionBandHeight: 40
+    readonly property int washEnd: 400
     readonly property int selectedEdgeBar: 6
     readonly property ShapeKeyChipTokens keyChip: ShapeKeyChipTokens {}
     readonly property int iconSize: 26
