@@ -38,14 +38,28 @@ if [[ -z $browser ]] && ! command -v rsvg-convert >/dev/null; then
 fi
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+stage=
+job=
+cleanup() {
+  if [[ -n $job ]]; then           # the browser and its helpers, so none outlives us or rewrites $tmp
+    kill -KILL -- "-$job" 2>/dev/null || true
+    wait "$job" 2>/dev/null || true
+  fi
+  rm -rf "$tmp" ${stage:+"$stage"}
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # raster <svg> <png> <w> <h>
 raster() {
   if [[ -n $browser ]]; then
-    "$browser" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+    setsid "$browser" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
       --default-background-color=00000000 --user-data-dir="$tmp/profile" \
-      --window-size="$3,$4" --screenshot="$2" "file://$1" >/dev/null 2>&1
+      --window-size="$3,$4" --screenshot="$2" "file://$1" >/dev/null 2>&1 &
+    job=$!                       # as a job, so an interrupt reaches the traps even if the browser ignores it
+    wait "$job"
+    job=
   else
     rsvg-convert -w "$3" -h "$4" -o "$2" "$1"
   fi
@@ -78,12 +92,20 @@ case $mode in
       done
     done ;;
   frames)
+    # Render into a staging directory on the same filesystem and swap it in only
+    # when the sequence is complete: an interrupted run keeps the previous
+    # sequence, and a shorter run does not leave the tail of a longer one.
     mkdir -p "$out/frames"
+    stage="$out/frames/.stage.$$"
     for size in "${sizes[@]}"; do
-      rm -f "$out/frames/title-$size-"[0-9]*.png      # a shorter run must not leave the tail of a longer one
+      rm -rf "$stage"; mkdir -p "$stage"
       for ((i = 0; i < count; i++)); do
         t=$(awk -v i="$i" -v n="$count" 'BEGIN { printf "%.5f", (n > 1) ? i / (n - 1) : 1 }')
-        shot "$(printf '%s/frames/title-%s-%04d.png' "$out" "$size" "$i")" "$size" --t "$t" --layers "$plain"
+        shot "$(printf '%s/title-%s-%04d.png' "$stage" "$size" "$i")" "$size" --t "$t" --layers "$plain" >/dev/null
       done
+      rm -f "$out/frames/title-$size-"[0-9]*.png
+      (( count == 0 )) || mv "$stage"/title-"$size"-*.png "$out/frames/"
+      rmdir "$stage"
+      echo "$out/frames/title-$size-0000.png .. $(printf '%04d' $(( count > 0 ? count - 1 : 0 ))).png ($count frames)"
     done ;;
 esac
