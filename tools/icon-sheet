@@ -1,0 +1,81 @@
+#!/bin/bash
+
+# Contact sheet for the app icon set: every icon rendered from the theme's
+# colors and laid out on its background at 32, 48 and 96 px, so a reviewer
+# sees the whole set at launcher, dock and preview sizes in one image.
+#
+# usage: tools/icon-sheet [--theme <theme dir>] [--set <icon set dir>] [out.png]
+#
+# --theme defaults to this repo's theme/ and the background to the bg token;
+# any other theme (e.g. a light one) is shown on its own background.
+# Rendering uses upstream's omarchy-theme-set-templates, found on PATH or
+# under $OMARCHY_PATH/bin (an upstream checkout works). Needs rsvg-convert,
+# ImageMagick and jq.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+THEME="$ROOT/theme"
+SET="$ROOT/icons/omarchy-2077"
+OUT="$ROOT/out/icon-sheet.png"
+custom_theme=false
+
+while (( $# > 0 )); do
+  case $1 in
+    --theme) THEME="$(realpath "$2")"; custom_theme=true; shift 2 ;;
+    --set) SET="$(realpath "$2")"; shift 2 ;;
+    -h | --help) sed -n '3,13p' "$0"; exit 0 ;;
+    *) OUT="$1"; shift ;;
+  esac
+done
+
+if ! command -v omarchy-theme-set-templates >/dev/null && [[ -n ${OMARCHY_PATH:-} ]]; then
+  export PATH="$OMARCHY_PATH/bin:$PATH"
+fi
+for cmd in omarchy-theme-set-templates rsvg-convert montage jq; do
+  if ! command -v "$cmd" >/dev/null; then
+    echo "icon-sheet: $cmd not found (set OMARCHY_PATH to an upstream checkout for omarchy-*)" >&2
+    exit 1
+  fi
+done
+
+if [[ $custom_theme == "true" ]]; then
+  bg="$(sed -n 's/^background *= *"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$THEME/colors.toml" | head -1)"
+else
+  bg="$(jq -r '.color.bg.value' "$ROOT/design/tokens.json")"
+fi
+label="$(jq -r '.color.muted.value // "#808080"' "$ROOT/design/tokens.json")"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/set" "$work/svg" "$(dirname "$OUT")"
+cp "$SET"/*.svg.tpl "$work/set/"
+omarchy-theme-set-templates --icons "$THEME" "$work/svg" "$work/set"
+
+names=()
+for svg in "$work/svg"/*.svg; do
+  names+=("$(basename "$svg" .svg)")
+done
+(( ${#names[@]} > 0 )) || { echo "icon-sheet: nothing rendered from $SET" >&2; exit 1; }
+
+rows=()
+for size in 32 48 96; do
+  mkdir -p "$work/$size"
+  for name in "${names[@]}"; do
+    rsvg-convert -w "$size" -h "$size" "$work/svg/$name.svg" -o "$work/$size/$name.png"
+  done
+  columns=$(( 1800 / (size + 16) ))
+  args=()
+  if (( size == 96 )); then
+    for name in "${names[@]}"; do args+=(-label "$name" "$work/$size/$name.png"); done
+  else
+    for name in "${names[@]}"; do args+=("$work/$size/$name.png"); done
+  fi
+  montage "${args[@]}" -tile "${columns}x" -geometry "+8+8" -background "$bg" \
+    -fill "$label" -font DejaVu-Sans -pointsize 10 "$work/row-$size.png"
+  rows+=("$work/row-$size.png")
+done
+
+convert -background "$bg" "${rows[0]}" "${rows[1]}" "${rows[2]}" -gravity northwest -append \
+  -bordercolor "$bg" -border 16 "$OUT"
+echo "$OUT (${#names[@]} icons)"
