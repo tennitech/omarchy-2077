@@ -23,7 +23,6 @@ permissions:
 
 env:
   SITE: https://nightly.omarchy.org
-  NC77_IMAGE_DIR: /dev/shm/image
 
 jobs:
   scenes:
@@ -50,12 +49,18 @@ jobs:
       - name: Fetch the VM image
         run: |
           curl -fsS --retry 3 -o /tmp/latest.json "$SITE/stable/latest.json"
-          # Private-repo runners have a 4 GB /dev/shm (half of RAM): grow it to
-          # hold the image; tmpfs pages can go to swap if the guest needs RAM.
-          need=$(( $(jq -r .vm.size /tmp/latest.json) / 1048576 + 1536 ))
-          (( $(df -m --output=avail /dev/shm | tail -1) >= need )) || sudo mount -o remount,size=${need}M /dev/shm
-          echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem/ {print $2}') GiB RAM, /dev/shm $(df -h --output=size /dev/shm | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
-          mkdir -p /dev/shm/image && cd /dev/shm/image
+          # Upstream fetches into /dev/shm. A private-repo runner (2 CPUs, 7 GiB)
+          # cannot hold the 4 GB image in RAM next to the guest (growing the
+          # tmpfs fails with "Disk quota exceeded"), so it falls back to disk.
+          need=$(( $(jq -r .vm.size /tmp/latest.json) / 1048576 + 512 ))
+          if (( $(df -m --output=avail /dev/shm | tail -1) >= need )); then
+            dir=/dev/shm/image
+          else
+            dir=$RUNNER_TEMP/image
+          fi
+          echo "NC77_IMAGE_DIR=$dir" >>"$GITHUB_ENV"
+          echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem/ {print $2}') GiB RAM, /dev/shm $(df -h --output=size /dev/shm | tail -1 | tr -d ' '), image in $dir" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$dir" && cd "$dir"
           mv /tmp/latest.json .
           jq -r '"Image: Omarchy \(.omarchy_version), kernel \(.kernel)"' latest.json | tee -a "$GITHUB_STEP_SUMMARY"
           unpacked=$(jq -r .vm.unpacked latest.json)
