@@ -1,6 +1,6 @@
-// List row: a framed row with a raised tab, an edge bar on the left, a title,
-// an optional subtitle under it, an icon before them and a tag at the right.
-// Selected it fills red and the title turns cyan.
+// List row: a framed row with a raised tab, an edge bar on the left, a title
+// at the top, an optional subtitle at the bottom, an icon before them and a
+// tag at the right. Selected it fills red and the title turns cyan.
 import QtQuick
 import qs.Commons as Commons
 
@@ -16,8 +16,9 @@ NcControl {
   readonly property bool marked: look === "focus" || look === "pressed"
   readonly property bool lit: enabled && (selected || marked)
   readonly property bool hasIcon: icon.toString() !== ""
-  readonly property real bar: Nc.px(Tokens.shape.selectedEdgeBar)
+  readonly property real bar: Nc.px(Tokens.shape.selectedEdgeBar + Tokens.shape.strokeStrong * 2)
   readonly property real pad: Nc.px(Tokens.shape.chamfer.lg)
+  readonly property real edge: Nc.px(Tokens.shape.chamfer.sm)
 
   implicitWidth: Nc.px(Tokens.shape.controlWidth)
   implicitHeight: Nc.px(subtitle !== "" ? Tokens.shape.rowPitch + Tokens.shape.controlHeight - Tokens.shape.chamfer.md : Tokens.shape.rowPitch)
@@ -44,10 +45,9 @@ NcControl {
   }
 
   Rectangle {
-    x: plate.outlineWidth + Nc.line(Tokens.shape.strokeStrong)
-    y: plate.tabDepth + x
+    y: plate.tabDepth
     width: root.bar
-    height: parent.height - y - x
+    height: parent.height - y
     visible: root.enabled && (root.selected || root.marked)
     color: root.marked ? Tokens.color.cyan : Tokens.color.redHot
   }
@@ -55,33 +55,40 @@ NcControl {
   NcIcon {
     id: glyph
 
-    x: root.bar + root.pad
+    x: root.bar + root.edge
     y: Nc.snap((parent.height + plate.tabDepth - height) / 2)
     visible: root.hasIcon
     source: root.icon
+    size: Nc.px(root.subtitle !== "" ? Tokens.shape.rowPitch : Tokens.shape.iconSize)
     color: !root.enabled ? Tokens.color.redDark : root.lit ? Tokens.color.cyan : Tokens.color.red
   }
 
-  Column {
+  // Title and subtitle sit on baselines near the top and bottom edges
+  // (journal 354,306 and 353,351); a title alone is centred.
+  Item {
     id: lines
 
-    x: root.bar + root.pad + (root.hasIcon ? glyph.width + root.pad : 0)
-    y: Nc.snap((parent.height + plate.tabDepth - height) / 2)
-    width: parent.width - x - root.pad - (badge.visible ? badge.width + root.pad : 0)
+    x: root.hasIcon ? glyph.x + glyph.width + Nc.px(Tokens.shape.rowPitch / 2) : root.bar + root.pad
+    width: parent.width - x - root.pad
+    height: parent.height
 
     NcLabel {
-      width: parent.width
+      id: title
+
+      y: root.subtitle !== "" ? Nc.px(Tokens.shape.chamfer.lg + Tokens.shape.strokeStrong * 4) - baselineOffset : Nc.snap((parent.height + plate.tabDepth - height) / 2)
+      width: parent.width - (badge.visible && root.subtitle === "" ? badge.width + root.pad : 0)
       text: root.text
-      style: "tab"
+      style: "label"
       elide: Text.ElideRight
-      color: !root.enabled ? Tokens.color.redDark : root.lit ? Tokens.color.cyan : root.hovered ? Tokens.color.redHot : Tokens.color.red
+      color: !root.enabled ? Tokens.color.redDark : root.marked ? Tokens.color.cyan : root.selected ? Tokens.color.cyanSoft : root.hovered ? Tokens.color.redHot : Tokens.color.red
     }
 
     NcLabel {
-      width: parent.width
+      y: parent.height - Nc.px(Tokens.shape.chamfer.md - Tokens.shape.stroke) - baselineOffset
+      width: parent.width - (badge.visible ? badge.width + root.pad : 0)
       visible: root.subtitle !== ""
       text: root.subtitle
-      style: "bodySm"
+      style: "label"
       elide: Text.ElideRight
       color: !root.enabled ? Tokens.color.redDark : root.lit ? Tokens.color.gold : Tokens.color.redMid
     }
@@ -91,11 +98,11 @@ NcControl {
     id: badge
 
     anchors.right: parent.right
-    anchors.rightMargin: root.pad
+    anchors.rightMargin: root.edge
     anchors.bottom: parent.bottom
     anchors.bottomMargin: Nc.px(Tokens.shape.chamfer.md)
-    width: Nc.snap(badgeText.implicitWidth + Nc.px(Tokens.shape.chamfer.sm) * 2)
-    height: Nc.snap(badgeText.implicitHeight + Nc.px(Tokens.shape.strokeStrong))
+    width: Nc.snap(badgeText.implicitWidth + Nc.px(Tokens.shape.strokeStrong) * 2)
+    height: Nc.snap(badgeText.implicitHeight + Nc.px(Tokens.shape.strokeStrong) * 2)
     visible: root.tag !== ""
     color: "transparent"
     border.color: root.enabled ? Tokens.color.gold : Tokens.color.redDark

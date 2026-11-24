@@ -11,6 +11,11 @@ NcControl {
   // Keys shown in the end chips; empty hides a chip.
   property string prevKey: "1"
   property string nextKey: "3"
+  // Type style of the labels: "tab" for settings, "hubTab" for the hub bar.
+  property string labelStyle: "tab"
+  // Distance from one tab's left edge to the next; 0 packs the tabs with a
+  // fixed gap instead.
+  property real pitch: 0
 
   readonly property int count: model ? model.length : 0
 
@@ -65,20 +70,21 @@ NcControl {
       label: end.key
       color: !end.enabled ? Tokens.color.cyanFaint : end.hovered ? Tokens.color.cyanHot : Tokens.color.cyan
       pressed: end.pressed
-      size: Nc.px(Tokens.shape.keyChip.size + Tokens.shape.strokeStrong * 2)
     }
   }
 
   Row {
     id: strip
 
-    spacing: Nc.px(Tokens.shape.controlHeight + Tokens.shape.strokeStrong * 2)
+    spacing: Nc.px(Tokens.shape.controlHeight + (root.pitch > 0 ? Tokens.shape.chamfer.md : Tokens.shape.stroke))
 
     End { by: -1; key: root.prevKey }
 
     Row {
+      // Caps sit a little under the chips' centre line (graphics 509,38).
       anchors.verticalCenter: parent.verticalCenter
-      spacing: Nc.px(Tokens.shape.rowPitch / 2)
+      anchors.verticalCenterOffset: Nc.px(Tokens.shape.strokeStrong)
+      spacing: root.pitch > 0 ? 0 : Nc.px(Tokens.shape.rowPitch / 2)
 
       Repeater {
         model: root.model
@@ -94,7 +100,7 @@ NcControl {
           readonly property bool lit: current || hovered
           readonly property color ink: !enabled ? Tokens.color.redDark : current ? Tokens.color.cyanHot : hovered ? Tokens.color.cyan : Tokens.color.red
 
-          implicitWidth: cell.implicitWidth
+          implicitWidth: root.pitch > 0 && index < root.count - 1 ? root.pitch : cell.implicitWidth
           implicitHeight: cell.implicitHeight
           enabled: root.enabled && root.usable(index)
           activeFocusOnTab: false
@@ -118,7 +124,7 @@ NcControl {
             NcLabel {
               anchors.verticalCenter: parent.verticalCenter
               text: tab.label
-              style: "tab"
+              style: root.labelStyle
               color: tab.ink
               glow: root.fx && tab.enabled && tab.lit
               glowColor: Tokens.color.cyan
@@ -128,7 +134,7 @@ NcControl {
           // Keyboard focus: a cyan line under the current tab.
           Rectangle {
             anchors.top: cell.bottom
-            width: parent.width
+            width: cell.width
             height: Nc.line(Tokens.shape.strokeStrong)
             visible: root.focused && tab.current
             color: Tokens.color.cyan

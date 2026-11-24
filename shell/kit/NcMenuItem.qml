@@ -9,7 +9,7 @@ NcControl {
   property string text: ""
 
   readonly property bool framed: enabled && (selected || focused || pressed)
-  readonly property real inset: Nc.px(Tokens.shape.chamfer.field)
+  readonly property real inset: Nc.px(Tokens.shape.chamfer.field - Tokens.shape.strokeStrong)
   readonly property real line: Nc.line(Tokens.shape.strokeStrong)
 
   implicitWidth: Nc.snap(Math.max(label.implicitWidth + inset * 2, Nc.px(Tokens.shape.controlWidth - Tokens.shape.rowPitch * 2 - stroke)))

@@ -28,7 +28,9 @@ Rules that hold for every component:
 
 Each one is shown in every state by the gallery: primitives on page 3,
 controls on pages 4 and 5
-(`omarchy-shell shell summon nc77.gallery '{"page":4}'`).
+(`omarchy-shell shell summon nc77.gallery '{"page":4}'`). Pages 6 to 9
+(Settings, Menu, Hub, Dialog) lay the kit out where a reference screen has it;
+`tools/shots gallery` blends each with its reference.
 
 ## Nc (singleton)
 
@@ -247,7 +249,7 @@ Key hint: a small rounded square with the key's glyph. Not an `NcControl`.
 | Property | Default | Meaning |
 |---|---|---|
 | `label` | `""` | Key name, drawn in caps (`"F1"`, `"ESC"`). |
-| `icon` | none | URL of an icon drawn instead of the box (`icons/mouse.svg`). |
+| `icon` | none | URL of an icon drawn instead of the box (`icons/mouse.svg`); narrower than the box and a little taller. |
 | `color` | `Tokens.color.cyan` | Outline and glyph colour. |
 | `pressed` | `false` | Filled, with a dark glyph. |
 | `size` | `Nc.px(Tokens.shape.keyChip.size)` | Height; the chip widens for long labels. |
@@ -373,6 +375,8 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 | `model` | `[]` | Strings, or `{ label, icon }` for hub tabs; `enabled: false` dims one and the keys skip it. |
 | `currentIndex` | `0` | The active tab. |
 | `prevKey`, `nextKey` | `"1"`, `"3"` | Glyphs of the end chips. |
+| `labelStyle` | `"tab"` | Type style of the labels; `"hubTab"` for the hub bar. |
+| `pitch` | `0` | Distance from one tab's left edge to the next, as in the hub bar; `0` packs the tabs with a fixed gap. |
 | `moved(index)` | signal | The user picked another tab. |
 
 ```qml
@@ -400,9 +404,9 @@ fills red and the title turns cyan.
 | Property | Default | Meaning |
 |---|---|---|
 | `text` | `""` | Title, drawn in caps. |
-| `subtitle` | `""` | Gold line under the title. |
+| `subtitle` | `""` | Second line, in caps, at the bottom edge; gold while the row is selected. The row is taller with one. |
 | `tag` | `""` | Boxed gold tag at the right. |
-| `icon` | none | Icon before the text. |
+| `icon` | none | Icon before the text; larger in a row with a subtitle. |
 
 ```qml
 NcListRow { text: name; subtitle: status; selected: ListView.isCurrentItem; onActivated: root.pick(index) }

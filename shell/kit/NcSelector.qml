@@ -77,7 +77,7 @@ NcControl {
 
   NcLabel {
     anchors.centerIn: parent
-    anchors.verticalCenterOffset: -Nc.px(Tokens.shape.bracket.thickness)
+    anchors.verticalCenterOffset: -Nc.px(Tokens.shape.strokeStrong)
     text: root.currentText
     style: "control"
     color: root.enabled ? Tokens.color.cyan : Tokens.color.cyanFaint

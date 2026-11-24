@@ -11,7 +11,7 @@ Row {
 
   signal triggered(int index)
 
-  spacing: Nc.px(Tokens.shape.keyChip.size + Tokens.shape.strokeStrong)
+  spacing: Nc.px(Tokens.shape.keyChip.size - Tokens.shape.chamfer.sm)
 
   Repeater {
     model: root.model
@@ -32,7 +32,7 @@ Row {
       Row {
         id: pair
 
-        spacing: Nc.px(Tokens.shape.chamfer.md)
+        spacing: Nc.px(Tokens.shape.stroke * 3)
 
         NcKeyChip {
           anchors.verticalCenter: parent.verticalCenter
