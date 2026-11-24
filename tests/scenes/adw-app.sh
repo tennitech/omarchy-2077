@@ -6,7 +6,7 @@ SETTLE=2
 
 setup() {
   reset_desktop
-  vm_sh 'mkdir -p /tmp/nc77-files'
+  vm_sh 'mkdir -p /tmp/nc77-files && gsettings set org.gtk.gtk4.Settings.FileChooser sort-directories-first true'
   vm_sh 'setsid uwsm-app -- nautilus --new-window /tmp/nc77-files >/dev/null 2>&1 &'
   wait_for 20 'hyprctl activewindow -j | jq -e ".class == \"org.gnome.Nautilus\""'
   sleep 1

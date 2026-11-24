@@ -110,9 +110,9 @@ DecorationHover={{ palette.accent | rgb }}
 [Colors:Selection]
 BackgroundNormal={{ color.redRow | rgb }}
 BackgroundAlternate={{ color.redDim | rgb }}
-ForegroundNormal={{ color.paper | rgb }}
-ForegroundInactive={{ mix color.paper color.redRow 34% | rgb }}
-ForegroundActive={{ color.paper | rgb }}
+ForegroundNormal={{ color.cyan | rgb }}
+ForegroundInactive={{ mix color.cyan color.redRow 34% | rgb }}
+ForegroundActive={{ color.cyan | rgb }}
 ForegroundLink={{ color.paper | rgb }}
 ForegroundVisited={{ color.paper | rgb }}
 ForegroundNegative={{ color.paper | rgb }}
@@ -124,9 +124,9 @@ DecorationHover={{ palette.accent | rgb }}
 [Colors:Selection][Inactive]
 BackgroundNormal={{ color.redRow | rgb }}
 BackgroundAlternate={{ color.redDim | rgb }}
-ForegroundNormal={{ color.paper | rgb }}
-ForegroundInactive={{ mix color.paper color.redRow 34% | rgb }}
-ForegroundActive={{ color.paper | rgb }}
+ForegroundNormal={{ color.cyan | rgb }}
+ForegroundInactive={{ mix color.cyan color.redRow 34% | rgb }}
+ForegroundActive={{ color.cyan | rgb }}
 ForegroundLink={{ color.paper | rgb }}
 ForegroundVisited={{ color.paper | rgb }}
 ForegroundNegative={{ color.paper | rgb }}
