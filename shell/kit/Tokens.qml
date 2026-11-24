@@ -100,6 +100,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: 0.08
+    readonly property int line: 0
   }
 
   component TypeMicroLabelTokens: QtObject {
@@ -108,6 +109,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: 0.02
+    readonly property int line: 0
   }
 
   component TypeHintTokens: QtObject {
@@ -116,6 +118,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property real tracking: -0.039
+    readonly property int line: 0
   }
 
   component TypeBodyTokens: QtObject {
@@ -124,6 +127,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property real tracking: -0.0605
+    readonly property int line: 0
   }
 
   component TypeMessageTokens: QtObject {
@@ -132,6 +136,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property real tracking: -0.042
+    readonly property int line: 28
   }
 
   component TypeBodyMinTokens: QtObject {
@@ -140,6 +145,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeBodySmTokens: QtObject {
@@ -148,6 +154,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeControlTokens: QtObject {
@@ -156,6 +163,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property real tracking: -0.04
+    readonly property int line: 0
   }
 
   component TypeLabelTokens: QtObject {
@@ -164,6 +172,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: true
     readonly property real tracking: -0.045
+    readonly property int line: 0
   }
 
   component TypeRowSubTokens: QtObject {
@@ -172,6 +181,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: -0.043
+    readonly property int line: 0
   }
 
   component TypeHubTabTokens: QtObject {
@@ -180,6 +190,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: -0.085
+    readonly property int line: 0
   }
 
   component TypeHubTabOnTokens: QtObject {
@@ -188,6 +199,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: -0.07
+    readonly property int line: 0
   }
 
   component TypeTabTokens: QtObject {
@@ -196,6 +208,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: -0.0555
+    readonly property int line: 0
   }
 
   component TypeTabOnTokens: QtObject {
@@ -204,6 +217,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: -0.042
+    readonly property int line: 0
   }
 
   component TypeMenuTokens: QtObject {
@@ -212,6 +226,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: -0.037
+    readonly property int line: 0
   }
 
   component TypeHeadingTokens: QtObject {
@@ -220,6 +235,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: true
     readonly property real tracking: -0.035
+    readonly property int line: 0
   }
 
   component TypeSectionTokens: QtObject {
@@ -228,6 +244,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property real tracking: 0.005
+    readonly property int line: 0
   }
 
   component TypeStatTokens: QtObject {
@@ -236,6 +253,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeResourceTokens: QtObject {
@@ -244,6 +262,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property real tracking: -0.026
+    readonly property int line: 0
   }
 
   component TypeScreenTitleTokens: QtObject {
@@ -252,6 +271,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: true
     readonly property real tracking: -0.027
+    readonly property int line: 0
   }
 
   component TypeTitleTokens: QtObject {
@@ -260,6 +280,7 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeTokens: QtObject {
@@ -298,6 +319,8 @@ QtObject {
     readonly property int size: 30
     readonly property int radius: 3
     readonly property real stroke: 1.5
+    readonly property int low: 20
+    readonly property int mark: 15
   }
 
   component ShapeBracketTokens: QtObject {
