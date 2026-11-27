@@ -105,15 +105,20 @@ Measurements already taken from `graphics.png` (see `reference/measurements.md`)
 
 ## 6. Motion
 
-The reference video (`reference` release asset, see `reference/README.md`) is the authority; T20 extracts frame strips for each transition. Until then use these starting rules:
+The reference video (`reference` release asset, see `reference/README.md`) is the authority. T20 measured it frame by frame: frame numbers, durations and strips are in `reference/motion/index.md`; the values below are rounded from there.
 
-- Things appear by **glitching in**: 3 or 4 discrete steps over ~220ms where the element is drawn offset horizontally by up to 14px in slices, with a 3px red/cyan split, then snaps to place. Not a fade and not a slide.
-- Text can **type on** (12ms per character, capped at 400ms) for titles and toasts.
-- Hover is instant: colour change plus a 2-flash blink (60ms each) of the selection frame. No easing on hover.
-- Tab change: outgoing content cuts out, incoming glitches in; the active-tab glow moves immediately.
-- Exits are faster than entrances (~120ms), a single collapse to a horizontal line, then gone.
-- Idle life: scanlines drift slowly, microtext occasionally changes a digit, one random element gets a single-frame glitch every 8 to 20 seconds. Idle motion stops entirely when animations are off or on battery.
-- Upstream rules still apply: durations through `Style.duration()`, nothing over 300ms except the login intro, no bounce.
+- **Values swap instantly.** Toggle, selector, slider step and settings tab: one frame, no slide, no fade. Commit on the press frame.
+- **Selection is bracket travel.** The four corner brackets travel to the new row in ~80ms; outline and text colour swap on the next frame. First selection: brackets open out from the row's right end in ~65ms.
+- **Fill flash** follows a selection arrival by ~130ms: full-row cyan fill (1 or 2 frames to full), held ~65ms, drained to the selected tint and cleared. On a desktop it plays over the already-changed control and never delays it.
+- **Hub tabs** swap label colours at once, cut the page and fade it in; the underline slides to the new tab (longer moves take longer). Settings tabs do not slide.
+- **Dialogs unfold** in order: backdrop dims, left accent bar grows vertically, box widens from the left, content fades, buttons fade last. Scaled to 300ms total, focusable from the first frame.
+- **Preview flash:** a dialog or toast shows its finished state for one frame, vanishes, then builds.
+- **Block-cursor reveal:** toast labels are revealed by a solid block running ahead of the characters; not a plain type-on.
+- **Slice glitch with colour split is for the logo/wordmark only** (~130ms, horizontal bands offset with colour fringing). Nothing else glitches in or splits colour.
+- **Blink** only on toasts: the label goes off for 2 frames after its reveal; the title dims briefly after it appears.
+- **Exits are faster than entrances:** dialogs fade out in ~100 to 170ms, toasts in ~170ms; submenus show a 3-frame ghost offset left, then cut.
+- **Idle life:** a faint streak steps under bottom microtext (~12 steps/s) and edge microtext flickers for single frames. All idle motion stops when animations are off, on battery, or with a fullscreen window.
+- **Upstream rules still apply:** durations through `Style.duration()`, nothing over 300ms except the login intro and the toast build (it never blocks input), no bounce, no ease-in.
 
 ## 7. Sound
 
