@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Storage card</title>
+<!-- Isometric storage card: chamfered corner, recessed label window, contact strip.
+     Original drawing for Omarchy 2077 holographic icons; see README.md in this folder for the grid,
+     light direction, layer ids and the tokens each colour stands for. No filters, masks or clip paths. -->
+<defs>
+  <linearGradient id="top-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7167" stop-opacity="0.78"/><stop offset="1" stop-color="#FF6159" stop-opacity="0.5"/></linearGradient>
+</defs>
+<g id="faces-side">
+  <path fill="#AE3B36" fill-opacity="0.62" fill-rule="evenodd" d="M62.8 78.2 9.6 51.6 9.6 60 62.8 86.6Z"/>
+  <path fill="#932D2A" fill-opacity="0.62" fill-rule="evenodd" d="M85.2 78.2 62.8 78.2 62.8 86.6 85.2 86.6Z"/>
+  <path fill="#7E2626" fill-opacity="0.62" fill-rule="evenodd" d="M110.4 65.6 85.2 78.2 85.2 86.6 110.4 74Z"/>
+</g>
+<g id="faces-top">
+  <path fill="url(#top-sheen)" fill-rule="evenodd" d="M46 33.4 110.4 65.6 85.2 78.2 62.8 78.2 9.6 51.6Z"/>
+</g>
+<g id="scan" fill="none" stroke="#FF7167" stroke-opacity="0.22" stroke-width="0.6">
+  <path d="M40.4 36.5L51.6 36.5 M34.4 39.5L57.6 39.5 M28.4 42.5L63.6 42.5 M22.4 45.5L69.6 45.5 M16.4 48.5L75.6 48.5 M10.4 51.5L81.6 51.5 M16 54.5L87.6 54.5 M22 57.5L93.6 57.5 M28 60.5L99.6 60.5 M34 63.5L105.6 63.5 M40 66.5L108 66.5 M46 69.5L102 69.5 M52 72.5L96 72.5 M58 75.5L90 75.5 M103.2 69.5L109.8 69.5 M97.2 72.5L109.8 72.5 M91.2 75.5L106.8 75.5 M85.8 78.5L100.8 78.5 M85.8 81.5L94.8 81.5 M85.8 84.5L88.8 84.5 M63.4 78.5L84.6 78.5 M63.4 81.5L84.6 81.5 M63.4 84.5L84.6 84.5 M10.2 54.5L14.8 54.5 M10.2 57.5L20.8 57.5 M11.2 60.5L26.8 60.5 M17.2 63.5L32.8 63.5 M23.2 66.5L38.8 66.5 M29.2 69.5L44.8 69.5 M35.2 72.5L50.8 72.5 M41.2 75.5L56.8 75.5 M47.2 78.5L62.2 78.5 M53.2 81.5L62.2 81.5 M59.2 84.5L62.2 84.5"/>
+</g>
+<g id="edges" fill="none" stroke="#FF7167" stroke-linecap="square" stroke-linejoin="miter">
+  <path stroke-width="1.0" stroke-opacity="0.85" d="M85.2 78.2L110.4 65.6 M62.8 78.2L85.2 78.2 M9.6 51.6L62.8 78.2 M85.2 78.2L85.2 86.6 M62.8 78.2L62.8 86.6"/>
+  <path stroke-width="1.6" d="M46 33.4L110.4 65.6 M9.6 51.6L46 33.4 M85.2 86.6L110.4 74 M110.4 65.6L110.4 74 M62.8 86.6L85.2 86.6 M9.6 51.6L9.6 60 M9.6 60L62.8 86.6"/>
+</g>
+<g id="detail">
+  <path fill="#431618" fill-opacity="0.85" d="M47.4 41.1 72.6 53.7 51.6 64.2 26.4 51.6Z"/>
+  <path fill="#7E2626" fill-opacity="0.9" d="M47.4 41.1 72.6 53.7 72.6 55.7 47.4 43.1Z"/>
+  <path fill="#932D2A" fill-opacity="0.9" d="M47.4 41.1 26.4 51.6 26.4 53.6 47.4 43.1Z"/>
+  <path fill="none" stroke="#FF7167" stroke-width="1.0" stroke-linecap="square" d="M26.4 51.6L51.6 64.2 M51.6 64.2L72.6 53.7"/>
+  <path fill="none" stroke="#FF6159" stroke-width="1.2" stroke-linecap="square" d="M45.3 46.2L62.8 55"/>
+  <path fill="none" stroke="#FF6159" stroke-width="1.2" stroke-linecap="square" d="M40.3 48.7L52.2 54.7"/>
+  <path fill="none" stroke="#FF6159" stroke-width="1.2" stroke-linecap="square" d="M35.2 51.2L50.6 59"/>
+  <path fill="#FF7167" fill-opacity="0.95" d="M82.1 55.9 91.9 60.8 89.4 62.1 79.6 57.2Z"/>
+  <path fill="#FF7167" fill-opacity="0.95" d="M77.8 58.1 87.6 63 85.1 64.3 75.3 59.4Z"/>
+  <path fill="#FF7167" fill-opacity="0.95" d="M73.4 60.3 83.2 65.2 80.7 66.4 70.9 61.5Z"/>
+  <path fill="#FF7167" fill-opacity="0.95" d="M69.1 62.4 78.9 67.3 76.4 68.6 66.6 63.7Z"/>
+  <path fill="#FF7167" fill-opacity="0.95" d="M64.8 64.6 74.6 69.5 72 70.8 62.2 65.9Z"/>
+  <path fill="#FF7167" fill-opacity="0.95" d="M60.4 66.8 70.2 71.7 67.7 72.9 57.9 68Z"/>
+  <path fill="none" stroke="#FF7167" stroke-width="0.8" stroke-linecap="square" stroke-opacity="0.7" d="M13.8 57.9L58.6 80.3"/>
+  <path fill="none" stroke="#FF7167" stroke-width="0.8" stroke-linecap="square" stroke-opacity="0.7" d="M104.8 72.6L89.4 80.3"/>
+  <path fill="#D6EEEA" fill-opacity="0.9" d="M103.4 64.9 105.5 65.9 100.6 68.4 98.5 67.3Z"/>
+</g>
+</svg>
