@@ -268,6 +268,8 @@ For a future `tokens:` change. Not applied: `design/tokens.json` is unchanged.
 
 ### Decisions for the builder
 
-(a) The reference commits a pressed value only after the roughly 250 ms flash; on a desktop the value must commit on the press frame and the flash plays over the already-changed control.
+(a) In the toggle (5a) and slider (7a) examples the value changes on the frame after the row's fill flash ends, about 250 ms after the selection arrives. The flash itself belongs to hover (see above), and the video cannot show when the button was pressed, so this may be coincidence. Either way, on a desktop the value commits on the press frame; the flash plays over the control and never delays it.
 
 (b) Upstream caps transitions at 300 ms: dialogs keep the reference's order and proportions scaled to 300 ms total and are focusable from the first frame; the toast build may run its full length because it never blocks input.
+
+(c) The hub underline slide eases in and out in the reference (9a, 9b). Upstream forbids ease-in: use the kit's ease-out curve from `motion.ease` over the measured duration, scaled by distance, and keep it under 300 ms.

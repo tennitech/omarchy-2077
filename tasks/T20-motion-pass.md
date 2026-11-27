@@ -17,5 +17,5 @@ DESIGN.md §6, upstream `agents/skills/motion.md` and the frame-by-frame method 
 
 ## Done when
 - [ ] For each of the 11 transitions: reference strip over our strip, same number of frames ±1 at 60fps, same order of events. Two rows have no usable reference: "title to menu" is a hard cut in the video, and slider drag is stepped (the knob jumps one step per input, no drag); judge those two against the DESIGN.md §6 rules instead.
-- [ ] No transition over 300ms except the title/intro; no ease-in, no bounce; animations-off path is instant everywhere.
+- [ ] No transition over 300ms except the title/intro and the toast build (decorative, never blocks input; index decision b); no ease-in, no bounce; animations-off path is instant everywhere.
 - [ ] Upstream's open-time budgets still hold (menu 150ms warm, panels 150ms reopen, in VM-scaled terms).
