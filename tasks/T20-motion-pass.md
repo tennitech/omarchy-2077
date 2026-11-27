@@ -9,13 +9,13 @@ Transitions match the game's, measured from the reference video rather than gues
 DESIGN.md §6, upstream `agents/skills/motion.md` and the frame-by-frame method in `agents/skills/visual-verification.md`. Download the reference video (see `reference/README.md`).
 
 ## Build
-1. Index the video: `reference/motion/index.md` listing timestamp ranges for menu open, menu item hover, submenu change, settings tab change, toggle flip, selector change, slider drag, dialog open/close, hub tab change, toast in/out, title to menu. Use a coarse contact sheet first (`ffmpeg … fps=2,scale=320:-1,tile=8x8`).
-2. For each transition, cut a full-rate frame strip (cropped to the element) into `reference/motion/strips/<name>.jpg` (small JPEGs; do not commit video clips) and write what happens frame by frame: frame count at the source frame rate, offsets in px, colour splits, what appears first.
-3. Implement shared motion components in the kit: `NcGlitchIn`, `NcCollapseOut`, `NcTypeOn`, `NcBlink`, `NcTabSwap`, each parameterised from tokens and going through `Style.duration()`.
+1. **Done 2026-11-26 (owner's side):** `reference/motion/index.md`. Index the video: `reference/motion/index.md` listing timestamp ranges for menu open, menu item hover, submenu change, settings tab change, toggle flip, selector change, slider drag, dialog open/close, hub tab change, toast in/out, title to menu. Use a coarse contact sheet first (`ffmpeg … fps=2,scale=320:-1,tile=8x8`).
+2. **Done 2026-11-26 (owner's side):** 17 strips in `reference/motion/strips/`, measured vocabulary and proposed token values at the end of the index. For each transition, cut a full-rate frame strip (cropped to the element) into `reference/motion/strips/<name>.jpg` (small JPEGs; do not commit video clips) and write what happens frame by frame: frame count at the source frame rate, offsets in px, colour splits, what appears first.
+3. Implement shared motion components in the kit, matching what the reference actually does (see the index): `NcBracketMove` (selection), `NcFillFlash`, `NcUnfold` (dialog), `NcPreviewFlash`, `NcBlockReveal` (text), `NcUnderlineSlide` (hub tabs), `NcSliceGlitch` (logo/wordmark only), `NcBlink` (toast label and title, index section 10a). Each parameterised from tokens and going through `Style.duration()`. Value changes need no component: they are instant.
 4. Apply them across bar, menu, hub, toasts, OSD, dialogs, title; record ours with `tools/shots motion`, tile the same way, and put reference strip above ours.
 5. Idle life: scanline drift, occasional microtext digit change, one random single-frame glitch every 8 to 20s on one element; all off with animations off, on battery, or when a fullscreen window is focused.
 
 ## Done when
-- [ ] For each of the 11 transitions: reference strip over our strip, same number of frames ±1 at 60fps, same order of events.
+- [ ] For each of the 11 transitions: reference strip over our strip, same number of frames ±1 at 60fps, same order of events. Two rows have no usable reference: "title to menu" is a hard cut in the video, and slider drag is stepped (the knob jumps one step per input, no drag); judge those two against the DESIGN.md §6 rules instead.
 - [ ] No transition over 300ms except the title/intro; no ease-in, no bounce; animations-off path is instant everywhere.
 - [ ] Upstream's open-time budgets still hold (menu 150ms warm, panels 150ms reopen, in VM-scaled terms).
