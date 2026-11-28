@@ -26,6 +26,7 @@ NcMenuItem NcMenuItem.qml
 NcListRow NcListRow.qml
 NcCard NcCard.qml
 NcProgress NcProgress.qml
+NcPips NcPips.qml
 NcScrollbar NcScrollbar.qml
 NcTextField NcTextField.qml
 NcTile NcTile.qml

@@ -166,5 +166,11 @@
   "motion.unfold": "NcUnfold: dialog open and close",
   "motion.preview": "NcPreviewFlash: one frame, then the build",
   "motion.toast": "Backup complete",
-  "motion.logo": "Wordmark"
+  "motion.logo": "Wordmark",
+  "page.glyphs": "Glyphs",
+  "glyphs.tabs": "Hub tab glyphs: resting, and live with the diamond",
+  "glyphs.status": "Bar glyphs",
+  "pips.cyan": "Filled, current, empty",
+  "pips.stream": "Second stat",
+  "pips.red": "Red, spread out"
 }
