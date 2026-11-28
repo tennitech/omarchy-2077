@@ -13,6 +13,8 @@ setup() {
   menu_open root
   menu_close
   menu_timing
+  menu_timing stock
+  menu_plugins
   vm key meta_l-spc
   mcheck "Super+Space opens the menu" layer_present omarchy-menu 10
   mcheck "it is nc77.menu, on the root list" menu_is '.opened and .menu == "root" and (.rows | length) > 0' 10

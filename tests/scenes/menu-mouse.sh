@@ -27,7 +27,7 @@ setup() {
   at=$(menu_get '.rows[1].id')
   at=$(row_xy "$at")
   # shellcheck disable=SC2086
-  [[ -n $at ]] && point_at $at && point_at $((${at% *} + 6)) $((${at#* } + 3))
+  [[ -n $at ]] && hover_at $at
   mcheck "hover moves the cursor to the second row" menu_is '.selected == 1'
   menu_report
 }

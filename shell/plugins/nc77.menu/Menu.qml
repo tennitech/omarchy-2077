@@ -5,7 +5,7 @@
 //
 // The model, guards, providers, select/input modes and IPC are upstream's
 // shell/plugins/menu/Menu.qml at compat/pin, kept line for line down to the
-// "nc77: the view" marker; MenuModel.js and BarWidget.qml are byte-identical.
+// "nc77: the view" marker; MenuModel.js is byte-identical, BarWidget.qml all but one line.
 // Only the view under the marker is ours.
 pragma ComponentBehavior: Bound
 import Quickshell
@@ -1594,10 +1594,22 @@ Item {
   // ---- the open: the column cuts in, the wordmark glitches in, the items
   // fade in after it (DESIGN.md section 6; Tokens.motion.menu) ----
 
+  // When the menu opened and closed, and why, for scenes: the CI log is the
+  // only view into the VM.
+  property var history: []
+
+  Component.onCompleted: root.note("loaded")
+
+  function note(what) {
+    var line = new Date().toISOString() + " " + what
+    root.history = root.history.slice(-23).concat([line])
+  }
+
   Connections {
     target: root
 
     function onOpenedChanged() {
+      root.note((root.opened ? "opened " : "closed ") + root.mode + " " + root.activeMenu)
       if (!root.opened) return
       itemsIn.restart()
       glitch.play()
@@ -1645,7 +1657,7 @@ Item {
         selected: root.cursorActive ? root.selectedIndex : -1, crumb: root.crumb, fx: root.fxLevel,
         card: root.cardShown ? { title: descCard.title, text: root.currentDescription, chord: root.currentChord } : null,
         version: versionLine.text, code: codeLine.text, hints: hints, hintRects: hintRects,
-        chords: Object.keys(root.chords).length, rows: rows
+        chords: Object.keys(root.chords).length, history: root.history, rows: rows
       })
     }
   }
@@ -1667,6 +1679,7 @@ Item {
       }
     }
     onShownChanged: if (!shown) { cardTop = -1; maxRowsHeight = -1 }
+    onVisibleChanged: root.note("layer " + (visible ? "mapped" : "unmapped"))
 
     // The kit reads the effects switch from the nearest `fx` (Nc.fxOf).
     property bool fx: root.fx
@@ -1978,8 +1991,9 @@ Item {
       }
     }
 
+    // Down the column's right edge, as the settings column has its own.
     NcScrollbar {
-      x: listBox.x + listBox.width + Nc.px(Tokens.shape.chamfer.md)
+      x: card.x + card.width - width - Nc.px(Tokens.shape.chamfer.lg)
       y: listBox.y
       height: resultList.height
       flickable: resultList

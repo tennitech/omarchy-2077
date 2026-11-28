@@ -49,7 +49,9 @@ menu_shell_log() {
 }
 
 menu_report() {
-  menu_log "state: $(menu_state | jq -c . 2>/dev/null || echo unavailable)"
+  menu_log "state: $(menu_state | jq -c 'del(.history)' 2>/dev/null || echo unavailable)"
+  menu_log "open/close history: $(menu_state | jq -c .history 2>/dev/null || echo unavailable)"
+  menu_log "layers: $(vm_sh 'hyprctl layers -j | jq -c "[.. | objects | select(.namespace?) | .namespace]"' 2>/dev/null || echo unavailable)"
   menu_shell_log
 }
 
@@ -61,6 +63,16 @@ row_xy() { menu_get "(.rows[] | select(.id == \"$1\") | .rect) // empty | \"\\(.
 
 # Centre of the footer hint with this label, "x y", or empty.
 hint_xy() { menu_get "(.hintRects[] | select(.label == \"$1\") | .rect) // empty | \"\\(.[0] + .[2] / 2 | floor) \\(.[1] + .[3] / 2 | floor)\""; }
+
+# Points at x y and then moves the VM's mouse a few pixels and back: real
+# motion events, which a hyprctl warp alone does not always deliver.
+hover_at() {
+  point_at "$1" "$2"
+  qmp_send '{"execute":"input-send-event","arguments":{"events":[{"type":"rel","data":{"axis":"x","value":4}},{"type":"rel","data":{"axis":"y","value":2}}]}}'
+  sleep 0.2
+  qmp_send '{"execute":"input-send-event","arguments":{"events":[{"type":"rel","data":{"axis":"x","value":-4}},{"type":"rel","data":{"axis":"y","value":-2}}]}}'
+  sleep 0.3
+}
 
 # Moves the keyboard cursor to the row with this id (Down from the top).
 cursor_to() {
@@ -78,8 +90,14 @@ type_keys() {
   for (( i = 0; i < ${#word}; i++ )); do vm key "${word:i:1}"; done
 }
 
-# Times warm opens through the stock IPC id until the layer is mapped, best of three.
+# Times warm opens through the stock IPC id until the layer is mapped, best of
+# three; with "stock" it times upstream's menu instead, with our clone
+# disabled for the moment (enabling it again restores ours).
 menu_timing() {
+  if [[ ${1:-} == stock ]]; then
+    vm_sh 'omarchy-plugin-disable nc77.menu >/dev/null 2>&1; sleep 2' || true
+    menu_log "timing upstream's omarchy.menu (nc77.menu disabled):"
+  fi
   # shellcheck disable=SC2016
   vm_sh 'layer() { hyprctl layers -j | jq -e "[.. | objects | select(.namespace? == \"omarchy-menu\")] | length $1 0" >/dev/null; }
     best=""
@@ -96,4 +114,8 @@ menu_timing() {
       sleep 0.3
     done
     echo "menu scene: best warm open ${best}ms (summon to layer mapped, polled through hyprctl)"' >&2 || true
+  if [[ ${1:-} == stock ]]; then
+    vm_sh 'omarchy-plugin-enable nc77.menu >/dev/null 2>&1; sleep 2' || true
+    menu_is '.opened == false' 10 || true
+  fi
 }
