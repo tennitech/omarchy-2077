@@ -138,11 +138,16 @@ NcControl {
       width: root.span > 0 ? root.span - (prev.width + next.width) - strip.spacing * 2 : implicitWidth
       id: tabs
 
+      // Tabs made so far. A Repeater can count its new items before it has
+      // made them (a model set while the window is hidden), so `line` reads
+      // this too and is worked out again as each one arrives.
+      property int made: 0
+
       // The baseline the tabs share: a current tab set larger stands on the
       // same line as the others (journal: capitals end at y 51 and 52).
       readonly property real line: {
         let most = 0
-        for (let i = 0; i < cells.count; i++) {
+        for (let i = 0; i < Math.max(cells.count, tabs.made); i++) {
           const item = cells.itemAt(i) as Tab
           if (item) most = Math.max(most, item.line)
         }
@@ -156,7 +161,11 @@ NcControl {
 
         model: root.model
 
-        onItemAdded: if (root.slide) Qt.callLater(root.placeUnderline)
+        onItemAdded: {
+          tabs.made++
+          if (root.slide) Qt.callLater(root.placeUnderline)
+        }
+        onItemRemoved: tabs.made--
 
         Tab {
           id: bent

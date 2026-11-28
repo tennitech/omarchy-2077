@@ -41,6 +41,7 @@ plugins=(
   "nc77.gallery enable"
   "nc77.sfx enable"
   "nc77.bar bar"
+  "nc77.hub enable"
   "nc77.osd enable"
 )
 
@@ -261,6 +262,53 @@ ghostty_fx() {
   fi
 }
 
+# The settings hub's keybinding and menu entry (T07): a marked block in the
+# user's Hyprland bindings and one at the top of the Omarchy menu extension.
+# A file that was not there is created and recorded as ours; in one that was,
+# only the block is ours, recorded as kind "block" and cut out at uninstall.
+block_begin="omarchy-2077 begin"
+block_end="omarchy-2077 end"
+
+drop_block() {
+  [[ -f $1 ]] || return 0
+  grep -q "$block_begin" "$1" || return 0
+  sed -i "/$block_begin/,/$block_end/d" "$1"
+  [[ $1 == *.lua ]] && { hyprctl reload >/dev/null 2>&1 || true; }
+  return 0
+}
+
+# put_block <file> <comment> <end|open> <text>: "open" goes right after the
+# line holding only "{" (a JSONC object), "end" at the end of the file.
+put_block() {
+  local file=$1 comment=$2 where=$3 block
+  block=$(printf '%s %s\n%s\n%s %s' "$comment" "$block_begin" "$4" "$comment" "$block_end")
+  if [[ ! -e $file ]] || { recorded "$file" && [[ $(jq -r --arg p "$file" 'first(.entries[] | select(.path == $p) | .kind)' "$manifest") != block ]]; }; then
+    claim "$file" app
+    if [[ $where == open ]]; then printf '{\n%s\n}\n' "$block" >"$file"; else printf '%s\n' "$block" >"$file"; fi
+    return
+  fi
+  if [[ $where == open ]] && ! grep -qE '^[[:space:]]*\{[[:space:]]*$' "$file"; then
+    log "warning: $file has no line holding only '{'; not adding the settings hub entry"
+    return
+  fi
+  record "$file" block
+  drop_block "$file"
+  if [[ $where == open ]]; then
+    BLOCK=$block awk '!done && /^[[:space:]]*\{[[:space:]]*$/ { print; print ENVIRON["BLOCK"]; done = 1; next } { print }' "$file" >"$file.tmp"
+    mv "$file.tmp" "$file"
+  else
+    printf '%s\n' "$block" >>"$file"
+  fi
+}
+
+install_hub() {
+  local summon="omarchy-shell shell toggle nc77.hub '{\\\"tab\\\":\\\"sound\\\"}'"
+  put_block "$HOME/.config/hypr/bindings.lua" "--" end \
+    "o.bind(\"SUPER + CTRL + ALT + S\", \"Settings hub\", \"$summon\")"
+  put_block "$config/extensions/omarchy-menu.jsonc" "//" open \
+    "  \"setup.settings-hub\": {\"icon\":\"\\uf013\",\"label\":\"Settings Hub\",\"description\":\"Sound, graphics and the other settings\",\"action\":\"$summon\"},"
+}
+
 current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
 
 install() {
@@ -288,6 +336,7 @@ install() {
   install_sounds
   install_plugins
   install_apps
+  install_hub
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
   reload_fonts
@@ -321,6 +370,7 @@ uninstall() {
 
   # Newest first, so directories we created are empty by the time we reach them.
   while IFS=$'\t' read -r path kind backup; do
+    [[ $kind == block ]] && { drop_block "$path"; continue; }
     if [[ $kind == dir ]]; then
       rmdir "$path" 2>/dev/null || true
       continue

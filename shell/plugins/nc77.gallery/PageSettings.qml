@@ -205,16 +205,12 @@ Sheet {
     fx: root.fx
   }
 
-  NcTilt {
-    x: Nc.px(root.ref.micro[1].x)
-    y: Nc.px(root.ref.micro[1].y)
+  // The frame ornaments: edge columns, the boxed mark and microtext at the
+  // bottom left, the code and arrow at the bottom.
+  NcEdges {
+    anchors.fill: parent
+    seed: "settings"
     lens: Tokens.shape.lens.menu
-
-    NcMicro {
-      seed: "settings footer"
-      lines: 3
-      chars: 96
-    }
   }
 
   NcHintBar {
