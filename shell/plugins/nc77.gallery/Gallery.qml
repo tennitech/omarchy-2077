@@ -20,9 +20,9 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml"]
-  readonly property int specimenPages: 5
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "holo", "settings", "menu", "hub", "dialog"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageHolo.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml"]
+  readonly property int specimenPages: 6
   readonly property bool calibration: page >= specimenPages
 
   function open(payloadJson) {
