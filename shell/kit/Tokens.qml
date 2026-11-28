@@ -265,6 +265,15 @@ QtObject {
     readonly property int line: 0
   }
 
+  component TypeBarDateTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 14
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+    readonly property int line: 0
+  }
+
   component TypeScreenTitleTokens: QtObject {
     readonly property string family: "Rajdhani"
     readonly property int px: 32
@@ -303,6 +312,7 @@ QtObject {
     readonly property TypeSectionTokens section: TypeSectionTokens {}
     readonly property TypeStatTokens stat: TypeStatTokens {}
     readonly property TypeResourceTokens resource: TypeResourceTokens {}
+    readonly property TypeBarDateTokens barDate: TypeBarDateTokens {}
     readonly property TypeScreenTitleTokens screenTitle: TypeScreenTitleTokens {}
     readonly property TypeTitleTokens title: TypeTitleTokens {}
   }
@@ -342,6 +352,35 @@ QtObject {
     readonly property int thickness: 2
     readonly property int y: 76
     readonly property int sagitta: 3
+  }
+
+  component ShapeHubBarPipTokens: QtObject {
+    readonly property int pitch: 16
+    readonly property int h: 4
+    readonly property int tick: 2
+  }
+
+  component ShapeHubBarTokens: QtObject {
+    readonly property int h: 40
+    readonly property int edge: 52
+    readonly property int pad: 31
+    readonly property int line: 16
+    readonly property int statBaseline: 27
+    readonly property int resourceBaseline: 32
+    readonly property int pipTop: 33
+    readonly property int statGap: 11
+    readonly property int blockGap: 22
+    readonly property int slotGap: 13
+    readonly property int slotPitch: 36
+    readonly property int tabPitch: 161
+    readonly property int tabSpan: 887
+    readonly property ShapeHubBarPipTokens pip: ShapeHubBarPipTokens {}
+    readonly property int wash: 12
+    readonly property int microGap: 3
+    readonly property int marquee: 180
+    readonly property int dateGap: 8
+    readonly property int nameCount: 14
+    readonly property int tabNameCount: 10
   }
 
   component ShapeLensHubTokens: QtObject {
@@ -487,6 +526,7 @@ QtObject {
     readonly property ShapeBracketTokens bracket: ShapeBracketTokens {}
     readonly property ShapeRuleTokens rule: ShapeRuleTokens {}
     readonly property ShapeBarRuleTokens barRule: ShapeBarRuleTokens {}
+    readonly property ShapeHubBarTokens hubBar: ShapeHubBarTokens {}
     readonly property ShapeLensTokens lens: ShapeLensTokens {}
     readonly property ShapeScanlineTokens scanline: ShapeScanlineTokens {}
     readonly property ShapeGlassTokens glass: ShapeGlassTokens {}
@@ -600,6 +640,12 @@ QtObject {
     readonly property int streakStepFrames: 5
   }
 
+  component MotionBarTokens: QtObject {
+    readonly property int memoryPollMs: 5000
+    readonly property int marqueePxPerSecond: 40
+    readonly property int marqueePauseMs: 1200
+  }
+
   component MotionTokens: QtObject {
     readonly property int fast: 90
     readonly property int base: 160
@@ -621,6 +667,7 @@ QtObject {
     readonly property MotionToastTokens toast: MotionToastTokens {}
     readonly property MotionSubmenuTokens submenu: MotionSubmenuTokens {}
     readonly property MotionIdleTokens idle: MotionIdleTokens {}
+    readonly property MotionBarTokens bar: MotionBarTokens {}
   }
 
   component FxChromaticAberrationTokens: QtObject {

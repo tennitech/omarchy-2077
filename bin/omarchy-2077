@@ -32,20 +32,24 @@ sfx_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/sfx.json
 # Set when install puts new or different font files in place.
 fonts_changed=0
 
-# Plugins to install, one "<id> [enable]" per line. A plugin's own task adds
+# Plugins to install, one "<id> [enable|bar]" per line. A plugin's own task adds
 # its line; <id> is a directory under shell/plugins/. "enable" turns it on at
-# install (and off again at uninstall); without it the plugin is only copied.
+# install (and off again at uninstall); "bar" makes it the bar in use, and
+# uninstall puts back the bar that was in use before; without either the
+# plugin is only copied.
 plugins=(
   "nc77.gallery enable"
   "nc77.sfx enable"
+  "nc77.bar bar"
   "nc77.hub enable"
 )
 
 die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
-# The manifest: { version, mode, source, previous_theme, entries: [ { path,
-# kind, backup } ] }. kind is theme, background, fonts, sounds, plugin or dir (a parent directory
+# The manifest: { version, mode, source, previous_theme, previous_bar, entries:
+# [ { path, kind, backup } ] }. previous_bar is shell.json's bar.id before the
+# first install ("" for the built-in bar). kind is theme, background, fonts, sounds, plugin or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
 # Each change is written to the manifest before it is made, so an interrupted
 # install or uninstall can be run again without losing a backup.
@@ -168,7 +172,8 @@ install_plugins() {
       mkdir "$target/kit"
       (cd "$root/shell/kit" && tar cf - .) | tar xf - -C "$target/kit"
     fi
-    if [[ $enable == enable ]]; then
+    if [[ $enable == enable || $enable == bar ]]; then
+      [[ $enable == bar ]] && remember_bar
       # The shell knows a new plugin directory only after a scan, which
       # rescanPlugins starts without waiting for it to finish.
       omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
@@ -176,9 +181,39 @@ install_plugins() {
         omarchy-shell shell listPlugins 2>/dev/null | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
         sleep 0.25
       done
+      # For a bar, enabling it makes it the bar in use (bar.id in shell.json).
       omarchy-plugin-enable "$id" >/dev/null || log "warning: could not enable $id"
     fi
   done
+}
+
+# The bar in use, as shell.json's bar.id: "" for the built-in omarchy.bar.
+current_bar() {
+  local id
+  id=$(omarchy-shell shell listShellConfig 2>/dev/null | jq -r '.bar.id // ""' 2>/dev/null) ||
+    id=$(jq -r '.bar.id // ""' "$config/shell.json" 2>/dev/null) || id=""
+  [[ $id == omarchy.bar ]] && id=""
+  echo "$id"
+}
+
+# Records the bar in use before the first install; a reinstall keeps it.
+remember_bar() {
+  jq -e 'has("previous_bar")' "$manifest" >/dev/null && return 0
+  edit_manifest --arg bar "$(current_bar)" '.previous_bar = $bar'
+}
+
+# Puts back the bar that was in use before install. Runs before our bar's
+# files go: a shell.json naming a bar that is gone would fall back to the
+# stock bar by itself, but keep naming ours.
+restore_bar() {
+  local prev
+  prev=$(jq -r '.previous_bar // ""' "$manifest")
+  [[ -z $prev || -d $config/plugins/$prev || $prev == omarchy.* ]] || prev=""
+  [[ -n $prev ]] || prev=omarchy.bar
+  if command -v omarchy-bar >/dev/null; then
+    omarchy-bar use "$prev" >/dev/null 2>&1 && return 0
+  fi
+  omarchy-plugin-enable "$prev" >/dev/null 2>&1 || log "warning: could not switch the bar back to $prev; run: omarchy bar use $prev"
 }
 
 # The generated pack from sounds/default; packs the user imports sit beside it
@@ -326,7 +361,10 @@ uninstall() {
 
   for line in "${plugins[@]}"; do
     read -r id enable <<<"$line"
-    [[ $enable == enable ]] && { omarchy-plugin-disable "$id" >/dev/null 2>&1 || true; }
+    case $enable in
+      enable) omarchy-plugin-disable "$id" >/dev/null 2>&1 || true ;;
+      bar) restore_bar ;;
+    esac
   done
 
   # Newest first, so directories we created are empty by the time we reach them.
@@ -372,6 +410,9 @@ status() {
   fi
   echo "installed: $(jq -r .mode "$manifest") from $(jq -r .source "$manifest")"
   echo "theme: $(current_theme) (before install: $(jq -r '.previous_theme | if . == "" then "unknown" else . end' "$manifest"))"
+  local bar
+  bar=$(current_bar)
+  echo "bar: ${bar:-omarchy.bar} (before install: $(jq -r '.previous_bar // "" | if . == "" then "omarchy.bar" else . end' "$manifest"))"
   while IFS=$'\t' read -r path kind; do
     [[ $kind == dir ]] && continue
     if [[ -e $path ]]; then echo "ok       $kind  $path"; else echo "missing  $kind  $path"; bad=1; fi

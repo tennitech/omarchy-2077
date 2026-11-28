@@ -3,7 +3,7 @@
 // with one reference screen's layout (Curvature with the curved parts of all
 // four) and the gallery's own header steps aside. The pages after those (Holo,
 // then Motion, the last) are specimen pages again, added at the end so the
-// others keep their numbers.
+// others keep their numbers; Glyphs, after Motion, came later still.
 // omarchy-shell shell summon nc77.gallery '{"page":3,"fx":"off"}'
 pragma ComponentBehavior: Bound
 import Quickshell
@@ -23,11 +23,11 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature", "holo", "motion"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml", "PageHolo.qml", "PageMotion.qml"]
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature", "holo", "motion", "glyphs"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml", "PageHolo.qml", "PageMotion.qml", "PageGlyphs.qml"]
   readonly property int specimenPages: 5
   // Specimen pages added after the calibration pages, so their numbers stay put.
-  readonly property var laterSpecimens: ["holo", "motion"]
+  readonly property var laterSpecimens: ["holo", "motion", "glyphs"]
   readonly property bool calibration: page >= specimenPages && laterSpecimens.indexOf(pages[page]) < 0
 
   function open(payloadJson) {
