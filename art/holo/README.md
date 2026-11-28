@@ -11,6 +11,10 @@ Small isometric objects for the large icon slot in dialogs and `info` toasts (is
 | `warning-beacon.svg` | low plinth, lit chamfered lamp prism with exclamation mark on its front face, cap, light rays | critical |
 | `display-panel.svg` | screen slab on neck and base plate | display, monitor |
 
+## Generated layers
+
+`tools/gen-holo` splits each file into the images `NcHoloIcon` draws (`shell/kit/icons/holo/`: the whole drawing, the body without `scan`, `edges` alone, and the faces as a solid mask). Run it after changing a file here; `tools/check` fails while they differ.
+
 ## Layers
 
 Every file has the same groups, in paint order, so a component can colour, fade or animate each one on its own:
