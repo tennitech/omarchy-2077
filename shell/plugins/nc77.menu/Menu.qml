@@ -1713,12 +1713,13 @@ Item {
   // When the menu opened and closed, and why, for scenes: the CI log is the
   // only view into the VM.
   property var history: []
+  property int noted: 0
 
   Component.onCompleted: root.note("loaded")
 
   function note(what) {
-    var line = new Date().toISOString() + " " + what
-    root.history = root.history.slice(-23).concat([line])
+    root.noted += 1
+    root.history = root.history.slice(-23).concat([root.noted + " " + what])
   }
 
   Connections {
@@ -1868,9 +1869,10 @@ Item {
         // The launcher grid moves in two directions and steps through its tabs.
         if (root.appsGrid && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0) {
           var across = Tokens.shape.launcher.columns
-          var grid = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -across, [Qt.Key_Down]: across }
-          if (grid[event.key] !== undefined) {
-            root.gridStep(grid[event.key])
+          var by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1
+            : event.key === Qt.Key_Up ? -across : event.key === Qt.Key_Down ? across : 0
+          if (by !== 0) {
+            root.gridStep(by)
             event.accepted = true
             return
           }
