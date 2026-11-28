@@ -4,7 +4,7 @@ Small isometric objects for the large icon slot in dialogs and `info` toasts (is
 
 | File | Object | Use |
 |---|---|---|
-| `storage-card.svg` | two-tier storage card with a rail along the long side, deep chamfered corner, recessed label window with microbars, contact pads on the short end | save, overwrite, disk |
+| `storage-card.svg` | one thin flat card (thickness about 1/8 of the long side) with a chamfered near corner, a dark recessed label stripe with microbars along the far long edge, contact pads on the near short end, an index mark in the far corner | save, overwrite, disk |
 | `power-cell.svg` | chamfered cell with terminal cap, charge bars, bolt | shut down, battery |
 | `network-node.svg` | hub block linked to four satellite blocks | Wi-Fi, VPN, network |
 | `package.svg` | lidded box with tape band and up arrow | updates |
@@ -21,7 +21,7 @@ Every file has the same groups, in paint order, so a component can colour, fade 
 
 | id | Contents |
 |---|---|
-| `edges-back` | every edge of each main volume, hidden rear edges included, at 0.25 opacity and 0.8 wide; painted first and seen through the faces, so the object reads as a projected wireframe solid |
+| `edges-back` | every edge of each main volume, hidden rear edges included, at 0.12 opacity and 0.8 wide; painted first, so behind the near-solid faces it only hints at the far side. Empty on the storage card, where the slab is too thin for a rear edge to show without crossing the top face |
 | `faces-side` | visible side faces, one path per shade (left, chamfer, right; `lit-*` shades on the beacon lamp) |
 | `faces-top` | upward faces, filled with the `top-sheen` gradient |
 | `scan` | dark gaps across the top faces only, 3 units apart, already cut to the visible faces (no clip path) |
@@ -35,7 +35,8 @@ Hidden surfaces are removed geometrically: a face partly behind a nearer block c
 - viewBox `0 0 120 120`, object centred, at least 9 units clear on every side for the consumer's glow.
 - 2:1 isometric: one world unit along u is (+1.4, +0.7), along v is (-1.4, +0.7), up is (0, -1.4). All six share this scale, so the objects are drawn at one size.
 - Light from the upper left: top faces brightest, left-facing sides middle, right-facing sides darkest, 45-degree chamfers between them.
-- Faces are translucent so the ground shows through and the planes separate by value: top 0.38 to 0.30 (`top-sheen`), left 0.18, chamfer 0.14, right 0.10, all of `color.red`. The emitting beacon lamp is brighter (0.50, 0.42, 0.30). The edges carry the drawing.
+- Faces are lit solids that let a little of the ground through, separated by value: top 0.92 to 0.78 (`top-sheen`), left 0.55, chamfer 0.45, right 0.32, all of `color.red`. The emitting beacon lamp is brighter still (0.95, 0.86, 0.70). Thin bright edges outline the planes.
+- Marks on a top face are dark (`color.redDark` or `color.bg`), so they read on the bright top: the card's label stripe, the package tape. Lit marks (`redHot`) sit on the darker side faces.
 - Hard corners only: straight paths, `stroke-linejoin="miter"`, `stroke-linecap="square"`, no arcs.
 - Stroke widths: outline 1.2, inner edges 0.8, rear edges 0.8, top-front highlight 1.2, detail lines 0.7 to 1.6, scan gaps 0.6.
 - The pale marks (index mark, bolt, hub light, arrow, exclamation, cursor bar) are the only near-white fill in each icon. No cyan.
@@ -52,8 +53,8 @@ The app icon templates (`icons/omarchy-2077/*.svg.tpl`) have only the four singl
 |---|---|---|
 | `#FF6159` | `color.red` | all face fills (by opacity), `top-sheen`, `edges-back` |
 | `#FF7167` | `color.redHot` | edges, contacts, bars, ribs, rays and other lit marks |
-| `#431618` | `color.redDark` | card label window, display screen |
+| `#431618` | `color.redDark` | card label stripe walls and grip ribs, package tape, display screen |
 | `#D6EEEA` | `color.paper` | the pale marks, and the top-front highlight at 0.5 opacity |
-| `#0E0E17` | `color.bg` | `scan` gaps on the top faces, at 0.3 opacity |
+| `#0E0E17` | `color.bg` | `scan` gaps on the top faces, at 0.18 opacity; the floor of the card's label stripe |
 
 A cyan variant, if one is ever wanted, is the same files with `red`, `redHot`, `redDark` swapped for `cyan`, `cyanHot`, `cyanFaint`.

@@ -5,7 +5,7 @@
      Original drawing for Omarchy 2077 holographic icons; see README.md in this folder for the grid,
      light direction, layer ids and the tokens each colour stands for. No filters, masks or clip paths. -->
 <defs>
-  <linearGradient id="top-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6159" stop-opacity="0.38"/><stop offset="1" stop-color="#FF6159" stop-opacity="0.3"/></linearGradient>
+  <linearGradient id="top-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6159" stop-opacity="0.92"/><stop offset="1" stop-color="#FF6159" stop-opacity="0.78"/></linearGradient>
 </defs>
 <g id="faces-side">
   <path fill="#FF6159" fill-rule="evenodd" d="M53 45.6 29.2 33.7 29.2 89.7 53 101.6ZM56.5 32 46 26.7 46 33.7 56.5 38.9Z"/>
