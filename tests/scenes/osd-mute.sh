@@ -20,16 +20,23 @@ setup() {
   local before
   if osd_make_sink 0.62; then
     before=$(osd_count)
-    vm key audiomute; sleep 0.5
-    osd_say "after mute: muted $(osd_muted), report: $(osd_report | jq -c . 2>/dev/null)"
-    osd_expect "the sink is muted" "$(osd_muted)" true
-    osd_expect "muted shows" "$(osd_get .topic)/$(osd_get .mode)/$(osd_get .shown)" volume/toggle/OFF
-    # Bounced mute keys are ignored for 250 ms upstream.
-    sleep 0.4
-    vm key audiomute; sleep 0.5
-    osd_expect "the sink is unmuted" "$(osd_muted)" false
-    osd_expect "unmuted shows" "$(osd_get .topic)/$(osd_get .mode)" volume/slider
-    osd_expect "both presses, one appearance" "$(( $(osd_count) - before ))" 1
+    # Both presses inside one hold (upstream's 1200 ms), the second after the
+    # 250 ms bounce window upstream ignores: read the report once per press.
+    vm key audiomute; sleep 0.4
+    local r1 m1 r2 m2
+    r1=$(osd_report); m1=$(osd_muted)
+    vm key audiomute; sleep 0.4
+    r2=$(osd_report); m2=$(osd_muted)
+    osd_say "after mute: $r1"
+    osd_say "after unmute: $r2"
+    osd_expect "the sink is muted" "$m1" true
+    osd_expect "muted shows" "$(jq -r '"\(.topic)/\(.mode)/\(.shown)"' <<<"$r1" 2>/dev/null)" volume/toggle/OFF
+    osd_expect "the sink is unmuted" "$m2" false
+    osd_expect "unmuted shows" "$(jq -r '"\(.topic)/\(.mode)"' <<<"$r2" 2>/dev/null)" volume/slider
+    local n
+    n=$(jq -r '.appearances' <<<"$r2" 2>/dev/null || true)
+    [[ $n =~ ^[0-9]+$ ]] || n=-1000
+    osd_expect "both presses, one appearance" "$(( n - before ))" 1
   else
     osd_say "skipped the key checks: no audio sink"
   fi
