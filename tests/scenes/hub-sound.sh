@@ -38,6 +38,14 @@ click() {
     sleep 0.3; } | socat - "UNIX-CONNECT:$sock" >/dev/null
   sleep 0.3
 }
+# Cursor to the n-th row that takes input (0 first), from the tab strip.
+to_stop() {
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do key up; done
+  for i in $(seq 0 "$1"); do key down; done
+}
+stop_of() { hub_state | jq --arg l "$1" '[.rows[] | select(.band == null and .control != "note" and .enabled != false)] | map(.label) | index($l)'; }
+node_id() { vm_sh "pw-dump | jq -r 'first(.[] | select(.info.props[\"$1\"]? == \"$2\") | .id) // empty'"; }
 park_pointer() { vm_sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'; }
 # The shell's log lines about the hub (omarchy-launch-shell keeps them in the
 # journal under omarchy-shell): QML errors and warnings.
@@ -89,34 +97,10 @@ drop_audio() {
     true'
 }
 
-# TEMPORARY (T07): tools/check's qmllint fails on this plugin with no output
-# at all, and each file alone lints clean with the VM's qmllint. Lint here the
-# way tools/check does (every file in one run, -W 0) and print what happens.
-lint_diag() {
-  vm_sh 'q=/usr/lib/qt6/bin/qmllint; [[ -x $q ]] || { echo "hub-sound: lint: no qmllint in the VM" >&2; exit 0; }
-    r=$(mktemp -d); ln -s "${OMARCHY_PATH:-/usr/share/omarchy}/shell" "$r/qs"
-    cd ~/.config/omarchy/plugins/nc77.hub || exit 0
-    files=("$PWD"/*.qml "$PWD"/kit/*.qml)
-    out=$(timeout 120 "$q" -I "$r" -W 0 "${files[@]}" 2>&1); rc=$?
-    echo "hub-sound: lint: all ${#files[@]} files, -W 0: rc=$rc" >&2
-    printf "%s\n" "$out" | head -40 | sed "s/^/hub-sound: lint:   /" >&2
-    if (( rc != 0 )); then
-      for f in "$PWD"/*.qml; do
-        out=$(timeout 60 "$q" -I "$r" -W 0 "$PWD"/kit/*.qml "$f" 2>&1); rc=$?
-        echo "hub-sound: lint: kit + ${f##*/}: rc=$rc $(printf "%s" "$out" | head -5 | tr "\n" "|")" >&2
-        if (( rc != 0 )) && [[ -z ${shown:-} ]]; then
-          shown=1
-          timeout 60 "$q" -I "$r" -W 0 --json - "$PWD"/kit/*.qml "$f" 2>&1 | jq -c ".files[] | select(.warnings | length > 0) | {filename, warnings}" 2>&1 | head -20 | sed "s/^/hub-sound: lint: json: /" >&2
-        fi
-      done
-    fi
-    true'
-}
-
 setup() {
-  lint_diag
   reset_desktop
   park_pointer
+  vm_sh 'f=~/.config/omarchy-2077/sfx.json; if [[ -f $f ]]; then cp "$f" /tmp/nc77-sfx.json; else rm -f /tmp/nc77-sfx.json; fi'
   local audio=1
   make_audio || { audio=0; say "skipped audio checks: no PipeWire sink could be made"; }
 
@@ -177,19 +161,40 @@ setup() {
     expect "the selector shows it" "$(row_value Device text)" Headphones
     key left; sleep 0.5
     expect "Left goes back to Speakers" "$(default_sink)" nc77-speakers
+    vm_sh "wpctl set-default $(node_id node.name nc77-headphones)"; sleep 0.1
+    expect "a default set with wpctl shows on Device" "$(row_value Device text)" Headphones
+    vm_sh "wpctl set-default $(node_id node.name nc77-speakers)"; sleep 0.1
+    expect "and back" "$(row_value Device text)" Speakers
+
+    # Input mute and an application's volume, by keys.
+    if [[ $(row_value "Mute Input" enabled) != false ]]; then
+      to_stop "$(stop_of "Mute Input")"; key right
+      expect "Right on Mute Input mutes the microphone" "$(vm_sh 'wpctl get-volume @DEFAULT_AUDIO_SOURCE@')" "Volume: 0.55 [MUTED]"
+      key left
+      expect "Left unmutes it" "$(vm_sh 'wpctl get-volume @DEFAULT_AUDIO_SOURCE@')" "Volume: 0.55"
+    fi
+    local player
+    player=$(node_id application.name "Media Player")
+    to_stop "$(stop_of "Media Player")"; key left; key left
+    expect "Left on Media Player lowers its stream" "$(vm_sh "wpctl get-volume $player")" "Volume: 0.98"
+    vm_sh "wpctl set-volume $player 0.5"; sleep 0.1
+    expect "its volume set with wpctl shows" "$(row_value "Media Player")" 50
   fi
 
   # The interface sound switch writes nc77.sfx's settings.
   local n
   n=$(hub_state | jq '[.rows[] | select(.band == null and .control != "note" and .enabled != false)] | map(.label) | index("Interface Sounds")')
   if [[ $n =~ ^[0-9]+$ ]]; then
-    key up; key up; key up; key up; key up; key up
-    for _ in $(seq 0 "$n"); do key down; done
+    to_stop "$n"
     key left; sleep 0.3
     expect "Left on Interface Sounds writes enabled false" "$(vm_sh 'jq -r .enabled ~/.config/omarchy-2077/sfx.json 2>/dev/null')" false
     key right; sleep 0.5
     say "sfx.json: $(vm_sh 'tr -d "\n " <~/.config/omarchy-2077/sfx.json 2>/dev/null')"
     expect "Right turns it back on" "$(vm_sh 'jq -r .enabled ~/.config/omarchy-2077/sfx.json 2>/dev/null')" true
+    key down; key right; sleep 0.5
+    expect "Right on Interface Volume writes it" "$(vm_sh 'jq -r .volume ~/.config/omarchy-2077/sfx.json 2>/dev/null')" 36
+    key f1; sleep 0.5
+    expect "F1 restores the tab's defaults" "$(vm_sh 'jq -r .volume ~/.config/omarchy-2077/sfx.json 2>/dev/null')" 35
   else
     expect "Interface Sounds row" "$n" "a number"
   fi
@@ -213,6 +218,7 @@ teardown() {
   vm_sh 'omarchy-shell shell hide nc77.hub >/dev/null 2>&1 || true'
   layer_absent nc77-hub || true
   drop_audio
+  vm_sh 'f=~/.config/omarchy-2077/sfx.json; if [[ -f /tmp/nc77-sfx.json ]]; then cp /tmp/nc77-sfx.json "$f"; else rm -f "$f"; fi'
   reset_desktop
   (( failures == 0 )) || exit 1
 }

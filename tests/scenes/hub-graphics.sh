@@ -78,6 +78,11 @@ setup() {
   key right; sleep 1
   expect "Right on Login Intro enables them" "$(vm_sh '[[ -f ~/.local/state/omarchy/toggles/background-intros-off ]] && echo off || echo on')" on
 
+  vm_sh 'omarchy-theme-bg-intro disable >/dev/null 2>&1'; sleep 0.5
+  expect "intros disabled elsewhere show on Login Intro" "$(row "Login Intro")" false
+  vm_sh 'omarchy-theme-bg-intro enable >/dev/null 2>&1'; sleep 0.5
+  expect "and enabled again" "$(row "Login Intro")" true
+
   # Animations: Omarchy's switch, both ways.
   local was
   was=$(vm_sh 'cat /tmp/nc77-anim')

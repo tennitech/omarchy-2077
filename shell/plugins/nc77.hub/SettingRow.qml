@@ -19,7 +19,7 @@ Item {
   readonly property bool band: kind === "band"
   readonly property bool usable: kind !== "band" && kind !== "note" && (typeof entry.enabled === "function" ? entry.enabled() : true)
   // The control the frame's keys act on.
-  readonly property NcControl control: kind === "selector" ? selector : kind === "slider" ? slider : kind === "toggle" ? toggle : null
+  readonly property NcControl control: kind === "selector" ? selector : kind === "slider" ? slider : kind === "toggle" ? toggle : kind === "picture" ? picture : null
   readonly property var options: kind === "selector" ? (typeof entry.options === "function" ? entry.options() : (entry.options || [])) : []
 
   readonly property real columnX: Nc.px(Tokens.shape.settings.bandX)
@@ -44,7 +44,7 @@ Item {
   }
 
   width: Nc.px(Tokens.shape.settings.bandW)
-  height: Nc.px(band ? Tokens.shape.sectionBandHeight : Tokens.shape.controlHeight)
+  height: Nc.px(band ? Tokens.shape.sectionBandHeight : Tokens.shape.rowPitch * (entry.span || 1) - Tokens.shape.rowPitch + Tokens.shape.controlHeight)
 
   // Section band: dark fill, cyan hairline on top, the name in paper.
   NcCutRect {
@@ -122,6 +122,18 @@ Item {
       row.entry.set(checked)
       row.rebind()
     }
+    onActiveFocusChanged: if (activeFocus) row.picked()
+  }
+
+  NcThumb {
+    id: picture
+
+    x: Nc.px(Tokens.shape.controlColumnX) - row.columnX
+    visible: row.kind === "picture"
+    enabled: row.usable
+    hasCursor: row.current
+    source: row.kind === "picture" && typeof row.entry.source === "function" ? row.entry.source() : ""
+    onActivated: if (typeof row.entry.activate === "function") row.entry.activate()
     onActiveFocusChanged: if (activeFocus) row.picked()
   }
 }

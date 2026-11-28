@@ -2,7 +2,8 @@
 // FileView only watches a file that exists, so the directory is made if it
 // is missing and watched as well (FolderListModel): the file is read again
 // when it appears or goes. Writes go in place, keeping the file the watches
-// are on; a write while one is running waits for it.
+// are on; a write while one is running waits for it, and a read that catches
+// a write half done is let go.
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell.Io
@@ -63,14 +64,18 @@ Item {
     path: root.path
     watchChanges: true
     printErrors: false
+    // A write in place empties the file before it fills it: a read that
+    // finds it empty or cut short keeps what it had, and the write's own end
+    // reads it again.
     onLoaded: {
-      let read = {}
+      const text = file.text()
+      if (!text || !text.trim()) return
       try {
-        read = JSON.parse(file.text() || "{}") || {}
+        const read = JSON.parse(text)
+        if (read && typeof read === "object") root.content = read
       } catch (e) {
-        read = {}
+        return
       }
-      root.content = read
     }
     onLoadFailed: root.content = ({})
     onFileChanged: file.reload()
@@ -79,7 +84,10 @@ Item {
   Process {
     id: writer
 
-    onExited: root.written()
+    onExited: {
+      root.written()
+      Qt.callLater(file.reload)
+    }
     // A write asked for while this one ran goes now. Not from onExited: the
     // process still reports running while it signals its exit.
     onRunningChanged: if (!running) root.flush()

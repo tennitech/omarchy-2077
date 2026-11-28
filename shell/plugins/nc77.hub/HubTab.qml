@@ -8,6 +8,9 @@
 //   { label, control: "selector", options, get, set }    get() is the index
 //   { label, control: "slider", get, set, from, to, step, text }
 //   { label, control: "toggle", get, set }
+//   { control: "picture", source, activate, span }       a framed picture
+//                                                        `span` rows tall; Enter
+//                                                        or a click activate()s it
 // get() and set(value) read and write the real state; get() is read in a
 // binding, so the control follows changes made elsewhere. options and text
 // (and label) may be functions. Optional on any control: enabled() (false dims the row

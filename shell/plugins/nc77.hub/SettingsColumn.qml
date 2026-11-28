@@ -25,7 +25,7 @@ Item {
         y += settings.bandLead + Tokens.shape.sectionBandHeight + settings.bandTail
       } else {
         ys.push(y)
-        y += Tokens.shape.rowPitch
+        y += Tokens.shape.rowPitch * (rows[i].span || 1)
       }
     }
     return { ys: ys, height: y }
@@ -83,7 +83,8 @@ Item {
   function activate() {
     let row = currentRow
     if (!row || !row.control) return false
-    if (row.kind === "selector") (row.control as NcSelector).step(1)
+    if (row.kind === "picture") row.entry.activate()
+    else if (row.kind === "selector") (row.control as NcSelector).step(1)
     else if (row.kind === "toggle") (row.control as NcToggle).set(!(row.control as NcToggle).checked)
     return true
   }

@@ -177,6 +177,11 @@ HubTab {
       get: function() { return Math.max(0, tab.backgrounds.indexOf(tab.background)) },
       set: tab.setBackground,
       enabled: function() { return tab.backgrounds.length > 1 }
+    },
+    {
+      control: "picture", span: 2,
+      source: function() { return tab.background !== "" ? "file://" + tab.background : "" },
+      activate: function() { tab.side[0].run() }
     }
   ]
 
