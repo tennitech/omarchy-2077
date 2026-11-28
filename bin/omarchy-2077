@@ -41,6 +41,7 @@ plugins=(
   "nc77.gallery enable"
   "nc77.sfx enable"
   "nc77.bar bar"
+  "nc77.osd enable"
 )
 
 die() { echo "omarchy-2077: $*" >&2; exit 1; }
