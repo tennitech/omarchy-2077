@@ -1,11 +1,12 @@
 // A small isometric object drawn as a hologram, for the large icon slot of a
 // dialog or an info toast. The art is art/holo/<name>.svg, split by
 // tools/gen-holo into icons/holo/: the whole drawing, the drawing without its
-// scanlines (body), the edges alone (glow and colour split) and the faces as a
-// solid silhouette (mask for the moving scanlines).
+// scanlines (body), the edges alone (edge light and colour split) and the
+// faces as a solid silhouette (halo, and mask for the moving scanlines).
 //
-// Effects on: red light around the edges, scanlines drifting over the faces,
-// and a colour split that closes when the icon appears. Effects off, or
+// Effects on: a wide red halo around the object and light along its edges,
+// scanlines drifting over the faces, and a colour split that closes when the
+// icon appears. Effects off, or
 // animations off: the drawing exactly as drawn, static scanlines included;
 // with animations off the glow stays, nothing moves.
 pragma ComponentBehavior: Bound
@@ -79,7 +80,18 @@ Item {
     fillMode: Image.PreserveAspectFit
   }
 
-  // The wide red light of the object, then the soft halo every bright stroke
+  // The halo: wide red light of the whole silhouette, the ground lit well
+  // outside the object (Tokens.shape.holo.haloReach).
+  NcGlow {
+    anchors.fill: mask
+    target: mask
+    color: root.glowColor
+    reach: Nc.px(Tokens.shape.holo.haloReach)
+    strength: Tokens.shape.holo.haloAlpha
+    active: root.fx && root.known && Nc.lit(root.glowColor)
+  }
+
+  // Over it, the light of the edges and the soft halo every bright stroke
   // carries (README: Bloom).
   NcGlow {
     anchors.fill: edges
@@ -125,13 +137,14 @@ Item {
     fillMode: Image.PreserveAspectFit
   }
 
-  // Moving scanlines, clipped to the silhouette of the faces.
+  // The faces as a solid silhouette: source of the halo, and the clip of the
+  // moving scanlines.
   Image {
     id: mask
 
     anchors.fill: parent
     visible: false
-    source: root.live ? root.art("-mask") : ""
+    source: root.fx ? root.art("-mask") : ""
     sourceSize: Qt.size(Math.ceil(width * Nc.dpr), Math.ceil(height * Nc.dpr))
     fillMode: Image.PreserveAspectFit
   }

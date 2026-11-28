@@ -317,8 +317,10 @@ dialog or an info toast. Not tinted: the drawing carries its own token colours
 | `fx` | `Nc.fxOf()` | Edge light, moving scanlines and the colour split. |
 | `appear()` | function | Plays the colour split again; it runs by itself when the icon is created, shown or given another `name`. |
 
-With effects on the edges carry the wide light of a lit control and the bloom
-(`NcGlow` on the edge layer), scanlines drift over the faces (`NcScan`, one
+With effects on the whole silhouette casts a wide red halo (`NcGlow` on the
+mask layer, `Tokens.shape.holo.haloReach` and `haloAlpha`), the edges carry
+the light of a lit control and the bloom over it (`NcGlow` on the edge
+layer), scanlines drift over the faces (`NcScan`, one
 period every `Tokens.motion.holo.driftMs`), and on appear a red and a cyan copy
 of the edges sit `Tokens.shape.holo.split` px to either side and close on the
 drawing over `Tokens.motion.holo.settleMs`. With animations off the light
