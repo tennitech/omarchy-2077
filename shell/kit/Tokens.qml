@@ -401,6 +401,13 @@ QtObject {
     readonly property real floor: 0.8
   }
 
+  component ShapeHoloTokens: QtObject {
+    readonly property int size: 128
+    readonly property int split: 2
+    readonly property int haloReach: 32
+    readonly property real haloAlpha: 0.8
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -433,6 +440,7 @@ QtObject {
     readonly property ShapeGlassTokens glass: ShapeGlassTokens {}
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
+    readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {
@@ -450,6 +458,11 @@ QtObject {
   component MotionHoverBlinkTokens: QtObject {
     readonly property int ms: 60
     readonly property int count: 2
+  }
+
+  component MotionHoloTokens: QtObject {
+    readonly property int settleMs: 133
+    readonly property int driftMs: 1000
   }
 
   component MotionValueTokens: QtObject {
@@ -543,6 +556,7 @@ QtObject {
     readonly property MotionGlitchInTokens glitchIn: MotionGlitchInTokens {}
     readonly property MotionTypeOnTokens typeOn: MotionTypeOnTokens {}
     readonly property MotionHoverBlinkTokens hoverBlink: MotionHoverBlinkTokens {}
+    readonly property MotionHoloTokens holo: MotionHoloTokens {}
     readonly property MotionValueTokens value: MotionValueTokens {}
     readonly property MotionSelectTokens select: MotionSelectTokens {}
     readonly property MotionFillTokens fill: MotionFillTokens {}

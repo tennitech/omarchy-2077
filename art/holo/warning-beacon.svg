@@ -4,23 +4,23 @@
      Original drawing for Omarchy 2077 holographic icons; see README.md in this folder for the grid,
      light direction, layer ids and the tokens each colour stands for. No filters, masks or clip paths. -->
 <defs>
-  <linearGradient id="top-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6159" stop-opacity="0.38"/><stop offset="1" stop-color="#FF6159" stop-opacity="0.3"/></linearGradient>
+  <linearGradient id="top-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6159" stop-opacity="0.92"/><stop offset="1" stop-color="#FF6159" stop-opacity="0.78"/></linearGradient>
 </defs>
-<g id="edges-back" fill="none" stroke="#FF6159" stroke-opacity="0.25" stroke-width="0.8" stroke-linecap="square">
+<g id="edges-back" fill="none" stroke="#FF6159" stroke-opacity="0.12" stroke-width="0.8" stroke-linecap="square">
   <path d="M74 73L88 80 M74 68.8L88 75.8 M74 73L74 68.8 M88 80L88 85.6 M88 75.8L88 81.4 M88 80L88 75.8 M88 85.6L74 92.6 M88 81.4L74 88.4 M88 85.6L88 81.4 M74 92.6L46 92.6 M74 88.4L46 88.4 M74 92.6L74 88.4 M46 92.6L32 85.6 M46 88.4L32 81.4 M46 92.6L46 88.4 M32 85.6L32 80 M32 81.4L32 75.8 M32 85.6L32 81.4 M32 80L46 73 M32 75.8L46 68.8 M32 80L32 75.8 M46 73L74 73 M46 68.8L74 68.8 M46 73L46 68.8 M71.2 71.6L81 76.5 M71.2 29.6L81 34.5 M71.2 71.6L71.2 29.6 M81 76.5L81 80.7 M81 34.5L81 38.7 M81 76.5L81 34.5 M81 80.7L71.2 85.6 M81 38.7L71.2 43.6 M81 80.7L81 38.7 M71.2 85.6L48.8 85.6 M71.2 43.6L48.8 43.6 M71.2 85.6L71.2 43.6 M48.8 85.6L39 80.7 M48.8 43.6L39 38.7 M48.8 85.6L48.8 43.6 M39 80.7L39 76.5 M39 38.7L39 34.5 M39 80.7L39 38.7 M39 76.5L48.8 71.6 M39 34.5L48.8 29.6 M39 76.5L39 34.5 M48.8 71.6L71.2 71.6 M48.8 29.6L71.2 29.6 M48.8 71.6L48.8 29.6 M69.8 31.7L75.4 34.5 M69.8 27.5L75.4 30.3 M69.8 31.7L69.8 27.5 M75.4 34.5L75.4 38.7 M75.4 30.3L75.4 34.5 M75.4 34.5L75.4 30.3 M75.4 38.7L69.8 41.5 M75.4 34.5L69.8 37.3 M75.4 38.7L75.4 34.5 M69.8 41.5L50.2 41.5 M69.8 37.3L50.2 37.3 M69.8 41.5L69.8 37.3 M50.2 41.5L44.6 38.7 M50.2 37.3L44.6 34.5 M50.2 41.5L50.2 37.3 M44.6 38.7L44.6 34.5 M44.6 34.5L44.6 30.3 M44.6 38.7L44.6 34.5 M44.6 34.5L50.2 31.7 M44.6 30.3L50.2 27.5 M44.6 34.5L44.6 30.3 M50.2 31.7L69.8 31.7 M50.2 27.5L69.8 27.5 M50.2 31.7L50.2 27.5"/>
 </g>
 <g id="faces-side">
-  <path fill="#FF6159" fill-opacity="0.18" fill-rule="evenodd" d="M46 88.4 32 81.4 32 85.6 46 92.6ZM50.2 37.3 44.6 34.5 44.6 38.7 50.2 41.5Z"/>
-  <path fill="#FF6159" fill-opacity="0.14" fill-rule="evenodd" d="M74 88.4 46 88.4 46 92.6 74 92.6ZM69.8 37.3 50.2 37.3 50.2 41.5 69.8 41.5Z"/>
-  <path fill="#FF6159" fill-opacity="0.1" fill-rule="evenodd" d="M88 81.4 74 88.4 74 92.6 88 85.6ZM75.4 34.5 69.8 37.3 69.8 41.5 75.4 38.7Z"/>
-  <path fill="#FF6159" fill-opacity="0.5" fill-rule="evenodd" d="M48.8 43.6 39 38.7 39 80.7 48.8 85.6Z"/>
-  <path fill="#FF6159" fill-opacity="0.42" fill-rule="evenodd" d="M71.2 43.6 48.8 43.6 48.8 85.6 71.2 85.6Z"/>
-  <path fill="#FF6159" fill-opacity="0.3" fill-rule="evenodd" d="M81 38.7 71.2 43.6 71.2 85.6 81 80.7Z"/>
+  <path fill="#FF6159" fill-opacity="0.55" fill-rule="evenodd" d="M46 88.4 32 81.4 32 85.6 46 92.6ZM50.2 37.3 44.6 34.5 44.6 38.7 50.2 41.5Z"/>
+  <path fill="#FF6159" fill-opacity="0.45" fill-rule="evenodd" d="M74 88.4 46 88.4 46 92.6 74 92.6ZM69.8 37.3 50.2 37.3 50.2 41.5 69.8 41.5Z"/>
+  <path fill="#FF6159" fill-opacity="0.32" fill-rule="evenodd" d="M88 81.4 74 88.4 74 92.6 88 85.6ZM75.4 34.5 69.8 37.3 69.8 41.5 75.4 38.7Z"/>
+  <path fill="#FF6159" fill-opacity="0.95" fill-rule="evenodd" d="M48.8 43.6 39 38.7 39 80.7 48.8 85.6Z"/>
+  <path fill="#FF6159" fill-opacity="0.86" fill-rule="evenodd" d="M71.2 43.6 48.8 43.6 48.8 85.6 71.2 85.6Z"/>
+  <path fill="#FF6159" fill-opacity="0.7" fill-rule="evenodd" d="M81 38.7 71.2 43.6 71.2 85.6 81 80.7Z"/>
 </g>
 <g id="faces-top">
   <path fill="url(#top-sheen)" fill-rule="evenodd" d="M74 68.8 88 75.8 88 81.4 74 88.4 46 88.4 32 81.4 32 75.8 46 68.8ZM74 68.8 81 72.3 81 80.7 71.2 85.6 48.8 85.6 39 80.7 39 72.3 46 68.8ZM71.2 29.6 81 34.5 81 38.7 71.2 43.6 48.8 43.6 39 38.7 39 34.5 48.8 29.6ZM71.2 29.6 75.4 31.7 75.4 38.7 69.8 41.5 50.2 41.5 44.6 38.7 44.6 31.7 48.8 29.6ZM69.8 27.5 75.4 30.3 75.4 34.5 69.8 37.3 50.2 37.3 44.6 34.5 44.6 30.3 50.2 27.5Z"/>
 </g>
-<g id="scan" fill="none" stroke="#0E0E17" stroke-opacity="0.3" stroke-width="0.6">
+<g id="scan" fill="none" stroke="#0E0E17" stroke-opacity="0.18" stroke-width="0.6">
   <path d="M33.2 75.5L39 75.5 M81 75.5L86.8 75.5 M32.6 78.5L39 78.5 M80.9 78.5L87.4 78.5 M32.8 81.5L40.7 81.5 M79.3 81.5L87.2 81.5 M38.8 84.5L46.7 84.5 M73.3 84.5L81.2 84.5 M44.8 87.5L75.2 87.5 M41.6 33.5L44.6 33.5 M75.3 33.5L78.4 33.5 M39.6 36.5L44.6 36.5 M75.3 36.5L80.4 36.5 M41.2 39.5L46.3 39.5 M73.7 39.5L78.8 39.5 M47.2 42.5L72.8 42.5 M45.2 30.5L74.8 30.5 M45.2 33.5L74.8 33.5 M49.2 36.5L70.8 36.5"/>
 </g>
 <g id="edges" fill="none" stroke="#FF7167" stroke-linecap="square" stroke-linejoin="miter">

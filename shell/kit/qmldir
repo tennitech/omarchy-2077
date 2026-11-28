@@ -11,6 +11,7 @@ NcGlow NcGlow.qml
 NcLabel NcLabel.qml
 NcMicro NcMicro.qml
 NcIcon NcIcon.qml
+NcHoloIcon NcHoloIcon.qml
 NcControl NcControl.qml
 NcField NcField.qml
 NcKeyChip NcKeyChip.qml

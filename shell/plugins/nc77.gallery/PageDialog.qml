@@ -1,6 +1,6 @@
 // Calibration: the `confirm-save` reference: the dimmed screen with its title
-// and bowed rule, the dialog card with icon and two lines of text, the two
-// dialog buttons under it and the footer hints. `ref` holds the reference
+// and bowed rule, the dialog card with its holo icon and two lines of text,
+// the two dialog buttons under it and the footer hints. `ref` holds the reference
 // positions in canvas px (reference/measurements.md).
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -70,12 +70,12 @@ Sheet {
     fx: root.fx
   }
 
-  NcIcon {
-    x: Nc.px(root.ref.icon.x)
-    y: Nc.px(root.ref.icon.y)
-    width: Nc.px(root.ref.icon.w)
-    height: Nc.px(root.ref.icon.h)
-    source: Qt.resolvedUrl("kit/icons/grid.svg")
+  // The storage card, centred on the reference icon (108x65 of ink in a
+  // Tokens.shape.holo.size box).
+  NcHoloIcon {
+    x: Nc.snap(Nc.px(root.ref.icon.x + root.ref.icon.w / 2) - width / 2)
+    y: Nc.snap(Nc.px(root.ref.icon.y + root.ref.icon.h / 2) - height / 2)
+    name: "storage-card"
   }
 
   NcLabel {

@@ -58,25 +58,15 @@ Sheet {
     PauseAnimation { duration: root.period / 2 }
   }
 
+  // A specimen page: the gallery's header names it, and the sheet starts
+  // under the header rule.
   Column {
-    x: root.margin
-    y: root.margin
     spacing: root.margin
 
-    Column {
-      spacing: root.small
-
-      NcLabel {
-        text: root.t("motion.title")
-        style: "heading"
-        color: Tokens.color.red
-      }
-
-      NcLabel {
-        text: root.t("motion.note")
-        style: "bodyMin"
-        color: Tokens.color.redMid
-      }
+    NcLabel {
+      text: root.t("motion.note")
+      style: "bodyMin"
+      color: Tokens.color.redMid
     }
 
     Row {

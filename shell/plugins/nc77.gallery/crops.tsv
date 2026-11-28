@@ -15,3 +15,4 @@ tilt-dialog-hints	10	confirm-save	1440,960,440,90	1080,520,440,90
 tilt-side-buttons	10	graphics	1490,460,280,140	1560,520,280,140
 lean-top-left	10	graphics	20,20,400,70	40,780,400,70
 lean-bottom-left	10	graphics	20,985,480,60	500,780,480,60
+holo-icon	9	confirm-save	667,294,188,124

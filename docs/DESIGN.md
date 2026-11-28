@@ -114,7 +114,7 @@ The reference video (`reference` release asset, see `reference/README.md`) is th
 - **Dialogs unfold** in order: backdrop dims, left accent bar grows vertically, box widens from the left, content fades, buttons fade last. Scaled to 300ms total, focusable from the first frame.
 - **Preview flash:** a dialog or toast shows its finished state for one frame, vanishes, then builds.
 - **Block-cursor reveal:** toast labels are revealed by a solid block running ahead of the characters; not a plain type-on.
-- **Slice glitch with colour split is for the logo/wordmark only** (~130ms, horizontal bands offset with colour fringing). Nothing else glitches in or splits colour.
+- **Slice glitch with colour split is for the logo/wordmark only** (~130ms, horizontal bands offset with colour fringing). Nothing else glitches in or splits colour. One exception: the holographic object icon (`NcHoloIcon`) shows a plain 2px colour split on appear, no slice bands, that settles in ~130ms.
 - **Blink** only on toasts: the label goes off for 2 frames after its reveal; the title dims briefly after it appears.
 - **Exits are faster than entrances:** dialogs fade out in ~100 to 170ms, toasts in ~170ms; submenus show a 3-frame ghost offset left, then cut.
 - **Idle life:** a faint streak steps under bottom microtext (~12 steps/s) and edge microtext flickers for single frames. All idle motion stops when animations are off, on battery, or with a fullscreen window.

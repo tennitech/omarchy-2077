@@ -29,8 +29,9 @@ Rules that hold for every component:
   `property bool fx` once and everything below follows. Set `bloom: false`
   on a label, rule or cut rectangle to opt one out.
 - **No motion here.** The primitives do not animate. Controls animate their
-  own properties through `Style.duration()`; the shared transitions measured
-  from the reference video are the motion components (section Motion below).
+  own properties through `Style.duration()`; so does `NcHoloIcon`, the one
+  drawing with motion of its own. The shared transitions measured from the
+  reference video are the motion components (section Motion below).
 - **Text is plain.** `NcLabel` renders `Text.PlainText`.
 
 Each one is shown in every state by the gallery: primitives on page 3,
@@ -40,8 +41,9 @@ controls on pages 4 and 5
 `tools/shots gallery` blends each with its reference. Page 10 (Curvature)
 shows the curved parts of those four at full size: the bowed rules, the
 tilted columns and corner widgets, and the text that leans near the edges.
-The last page (Motion) replays every motion component on a loop, for a 60 fps
-recording (`MOTION_SECS=6 tools/shots motion gallery-motion`).
+Page 11 (Holo) shows the holo icons. Page 12 (Motion), the last, replays
+every motion component on a loop, for a 60 fps recording
+(`MOTION_SECS=6 tools/shots motion gallery-motion`).
 
 ## Nc (singleton)
 
@@ -302,6 +304,40 @@ An SVG drawn in one token colour, whatever colours the file uses. Icons live in
 
 ```qml
 NcIcon { source: Qt.resolvedUrl("kit/icons/arrow.svg"); color: Tokens.color.cyan }
+```
+
+## NcHoloIcon
+
+A small isometric object drawn as a hologram, for the large icon slot of a
+dialog or an info toast. Not tinted: the drawing carries its own token colours
+(`art/holo/README.md`).
+
+| Property | Default | Meaning |
+|---|---|---|
+| `name` | `"storage-card"` | `"storage-card"`, `"power-cell"`, `"network-node"`, `"package"`, `"warning-beacon"` or `"display-panel"`; anything else draws nothing. |
+| `size` | `Nc.px(Tokens.shape.holo.size)` | Width and height of the square box; the drawing keeps 9 of its 120 units clear on every side. |
+| `glowColor` | `Tokens.color.red` | Colour of the light around the edges. |
+| `fx` | `Nc.fxOf()` | Edge light, moving scanlines and the colour split. |
+| `appear()` | function | Plays the colour split again; it runs by itself when the icon is created, shown or given another `name`. |
+
+With effects on the whole silhouette casts a wide red halo (`NcGlow` on the
+mask layer, `Tokens.shape.holo.haloReach` and `haloAlpha`), the edges carry
+the light of a lit control and the bloom over it (`NcGlow` on the edge
+layer), scanlines drift over the faces (`NcScan`, one
+period every `Tokens.motion.holo.driftMs`), and on appear a red and a cyan copy
+of the edges sit `Tokens.shape.holo.split` px to either side and close on the
+drawing over `Tokens.motion.holo.settleMs`. With animations off the light
+stays and nothing moves; with effects off it is the drawing as drawn, with its
+static scanlines, and no shader runs.
+
+The drawings are `art/holo/*.svg`. Qt draws an SVG as one image, so
+`tools/gen-holo` splits each into `icons/holo/<name>.svg` (whole),
+`-body.svg` (without its scanlines), `-edges.svg` and `-mask.svg` (the faces
+as a solid silhouette). Those files are generated: change the art and run
+`tools/gen-holo`; `tools/check` fails when they are out of date.
+
+```qml
+NcHoloIcon { name: "storage-card" }
 ```
 
 ## Controls
