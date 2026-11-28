@@ -21,6 +21,10 @@ NcControl {
   implicitHeight: Nc.px(Tokens.shape.rowPitch + Tokens.shape.chamfer.sm + Tokens.shape.stroke)
 
   readonly property int stroke: Tokens.shape.stroke
+  // Where the hatched chip sits for a short label, and the furthest right it
+  // may reach: short of the glyph block, or of the tag.
+  readonly property real chipHome: Nc.snap(width * Tokens.shape.rowPitch / (Tokens.shape.rowPitch * 2 + Tokens.shape.chamfer.field))
+  readonly property real chipEnd: width - inset * 2 - (tag !== "" ? tagBox.width : glyphs.width)
   // The list's selection is on this row (not keyboard focus alone): its
   // arrival plays the fill flash.
   readonly property bool chosen: enabled && (selected || hasCursor)
@@ -76,14 +80,12 @@ NcControl {
     readonly property real edge: Nc.px(Tokens.shape.strokeStrong * 2)
     readonly property real dash: Nc.px(Tokens.shape.strokeStrong * 2)
     readonly property real pitch: Nc.px(Tokens.shape.chamfer.sm)
-    readonly property real home: Nc.snap(parent.width * Tokens.shape.rowPitch / (Tokens.shape.rowPitch * 2 + Tokens.shape.chamfer.field))
-    readonly property real end: root.width - root.inset * 2 - (tagBox.visible ? tagBox.width : glyphs.width)
 
-    x: Math.max(home, Nc.snap(label.x + label.width + root.inset))
+    x: Math.max(root.chipHome, Nc.snap(label.x + label.width + root.inset))
     y: root.line
     width: Nc.px(Tokens.shape.rowPitch + Tokens.shape.chamfer.sm + Tokens.shape.stroke)
     height: parent.height - root.line * 2
-    visible: root.framed && x + width <= end
+    visible: root.framed && chip.x + chip.width <= root.chipEnd
     color: Tokens.color.cyan
 
     Rectangle {
