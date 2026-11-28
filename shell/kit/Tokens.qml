@@ -436,7 +436,7 @@ QtObject {
   }
 
   component MotionGlitchInTokens: QtObject {
-    readonly property int ms: 220
+    readonly property int ms: 133
     readonly property int steps: 4
     readonly property int maxOffsetPx: 14
     readonly property int rgbSplitPx: 3
@@ -452,14 +452,107 @@ QtObject {
     readonly property int count: 2
   }
 
+  component MotionValueTokens: QtObject {
+    readonly property int swapMs: 0
+  }
+
+  component MotionSelectTokens: QtObject {
+    readonly property int bracketMs: 83
+    readonly property int assembleMs: 67
+    readonly property int swapDelayFrames: 1
+  }
+
+  component MotionFillTokens: QtObject {
+    readonly property int delayMs: 133
+    readonly property int riseMs: 33
+    readonly property int riseSettingsMs: 17
+    readonly property int holdMs: 67
+    readonly property int tintMs: 33
+    readonly property int clearMs: 33
+    readonly property int drainMs: 200
+    readonly property int drainSettingsMs: 100
+    readonly property int firstWipeMs: 517
+    readonly property real brightAlpha: 0.8
+    readonly property real tintAlpha: 0.35
+  }
+
+  component MotionPressTokens: QtObject {
+    readonly property int flashMs: 250
+    readonly property int flashSliderMs: 300
+  }
+
+  component MotionHubTabTokens: QtObject {
+    readonly property int underlineDelayFrames: 4
+    readonly property int underlineMs: 267
+    readonly property int underlineLongMs: 367
+    readonly property int shortMovePx: 60
+    readonly property int longMovePx: 125
+    readonly property int pageFadeMs: 217
+    readonly property int pageFadeLongMs: 433
+  }
+
+  component MotionDialogTokens: QtObject {
+    readonly property int previewFlashFrames: 1
+    readonly property int backdropDimMs: 217
+    readonly property int barDelayMs: 117
+    readonly property int barMs: 150
+    readonly property int widenDelayMs: 267
+    readonly property int widenMs: 150
+    readonly property int contentDelayMs: 333
+    readonly property int contentFadeMs: 117
+    readonly property int buttonDelayMs: 483
+    readonly property int buttonFadeMs: 50
+    readonly property int openMs: 533
+    readonly property int closeFadeMs: 100
+    readonly property int closeMs: 167
+  }
+
+  component MotionMenuTokens: QtObject {
+    readonly property int itemDelayMs: 267
+    readonly property int itemFadeMs: 67
+  }
+
+  component MotionToastTokens: QtObject {
+    readonly property int previewFlashFrames: 1
+    readonly property int headerTypeMs: 233
+    readonly property int cardBuildMs: 333
+    readonly property int blockRevealMs: 300
+    readonly property int blinkOffFrames: 2
+    readonly property int flickerMs: 133
+    readonly property int totalMs: 1300
+    readonly property int outMs: 167
+  }
+
+  component MotionSubmenuTokens: QtObject {
+    readonly property int ghostFrames: 3
+    readonly property int exitMs: 67
+    readonly property int buildMs: 267
+  }
+
+  component MotionIdleTokens: QtObject {
+    readonly property int streakStepFrames: 5
+  }
+
   component MotionTokens: QtObject {
     readonly property int fast: 90
     readonly property int base: 160
     readonly property int slow: 280
     readonly property var ease: [0.23, 1, 0.32, 1]
+    readonly property real frameMs: 16.7
+    readonly property int maxMs: 300
     readonly property MotionGlitchInTokens glitchIn: MotionGlitchInTokens {}
     readonly property MotionTypeOnTokens typeOn: MotionTypeOnTokens {}
     readonly property MotionHoverBlinkTokens hoverBlink: MotionHoverBlinkTokens {}
+    readonly property MotionValueTokens value: MotionValueTokens {}
+    readonly property MotionSelectTokens select: MotionSelectTokens {}
+    readonly property MotionFillTokens fill: MotionFillTokens {}
+    readonly property MotionPressTokens press: MotionPressTokens {}
+    readonly property MotionHubTabTokens hubTab: MotionHubTabTokens {}
+    readonly property MotionDialogTokens dialog: MotionDialogTokens {}
+    readonly property MotionMenuTokens menu: MotionMenuTokens {}
+    readonly property MotionToastTokens toast: MotionToastTokens {}
+    readonly property MotionSubmenuTokens submenu: MotionSubmenuTokens {}
+    readonly property MotionIdleTokens idle: MotionIdleTokens {}
   }
 
   component FxChromaticAberrationTokens: QtObject {
