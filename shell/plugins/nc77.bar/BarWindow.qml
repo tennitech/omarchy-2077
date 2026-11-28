@@ -256,10 +256,14 @@ WlrLayershell {
 
     // ---- middle: the workspaces as hub tabs ----
 
-    // Room the strip may take, either side of the screen's centre.
-    readonly property real tabRoom: 2 * Math.min(width / 2 - (appStat.x + appStat.width), slots.x - width / 2) - Nc.px(Tokens.shape.hubBar.blockGap) * 2
+    // Where the strip may go: between the left stats and the right slots.
+    readonly property real tabLeft: appStat.x + appStat.width + Nc.px(Tokens.shape.hubBar.blockGap)
+    readonly property real tabRight: slots.x - Nc.px(Tokens.shape.hubBar.blockGap)
+    // Centred on the screen when it fits either side of the centre, as the
+    // hub's strip is; else in the middle of what there is.
+    readonly property real tabRoom: 2 * Math.min(width / 2 - tabLeft, tabRight - width / 2)
 
-    // Each tab's label as the strip will draw it, measured, so the tabs can
+    // Each tab's label as the strip would draw it, measured, so the tabs can
     // stand apart by what is left (journal: uneven stops, 78px between one
     // tab's label and the next one's glyph at most).
     Repeater {
@@ -277,37 +281,59 @@ WlrLayershell {
       }
     }
 
-    readonly property var tabStops: {
+    // The tabs' layout: which labels are drawn and each tab's left edge. A
+    // crowded bar (a track playing, many workspaces) first drops the labels
+    // of empty workspaces, then those of all but the current one, keeping
+    // their glyphs.
+    readonly property var tabLayout: {
       const n = measure.count
-      if (n === 0) return []
+      if (n === 0) return { stops: [], shown: [], width: 0, centred: true }
       const glyph = Nc.px(Tokens.shape.tabIconSize + Tokens.shape.strokeStrong * 2)
-      const widths = []
-      let total = 0
+      const gapMin = Nc.px(Tokens.shape.tabGap)
+      const labels = []
       for (let i = 0; i < n; i++) {
         const label = measure.itemAt(i) as NcLabel
-        const w = glyph + (label ? label.implicitWidth : 0)
-        widths.push(w)
-        total += w
+        labels.push(label ? label.implicitWidth : 0)
       }
-      const room = frame.tabRoom - strip.chips
-      const gap = n > 1 ? Math.max(Nc.px(Tokens.shape.tabGap), Math.min(Nc.px(Tokens.shape.hubBar.tabPitch / 2), (room - total) / (n - 1))) : 0
+      const empty = i => win.windowsOf(win.ids[i]).length === 0
+      const levels = [
+        i => true,
+        i => i === win.activeIndex || !empty(i),
+        i => i === win.activeIndex
+      ]
+      const wide = Math.max(0, frame.tabRight - frame.tabLeft) - strip.chips
+      const centred = frame.tabRoom - strip.chips
+      let pick = null
+      for (let l = 0; l < levels.length && !pick; l++) {
+        const shown = []
+        let total = 0
+        for (let i = 0; i < n; i++) {
+          shown.push(levels[l](i))
+          total += glyph + (shown[i] ? labels[i] : 0)
+        }
+        const fits = room => total + gapMin * (n - 1) <= room
+        if (fits(centred) || fits(wide) || l === levels.length - 1)
+          pick = { shown: shown, total: total, room: fits(centred) ? centred : wide, centred: fits(centred) }
+      }
+      const gap = n > 1 ? Math.max(gapMin, Math.min(Nc.px(Tokens.shape.hubBar.tabPitch / 2), (pick.room - pick.total) / (n - 1))) : 0
       const stops = []
       let at = 0
       for (let i = 0; i < n; i++) {
         stops.push(Nc.snap(at))
-        at += widths[i] + gap
+        at += glyph + (pick.shown[i] ? labels[i] : 0) + gap
       }
-      return stops
+      return { stops: stops, shown: pick.shown, centred: pick.centred }
     }
+    readonly property var tabStops: tabLayout.stops
 
     NcTabStrip {
       id: strip
 
       readonly property real chips: Nc.px(Tokens.shape.keyChip.size + Tokens.shape.controlHeight + Tokens.shape.chamfer.md) * 2
 
-      x: Math.round((frame.width - width) / 2)
+      x: Math.round(frame.tabLayout.centred ? (frame.width - width) / 2 : (frame.tabLeft + frame.tabRight - width) / 2)
       y: frame.bandTop + Nc.px(Tokens.shape.hubBar.line) - height / 2
-      model: win.tabs
+      model: win.tabs.map((tab, i) => frame.tabLayout.shown[i] === false ? { label: "", icon: tab.icon } : tab)
       currentIndex: win.activeIndex
       prevKey: win.ids.length > 1 ? Model.keyOf(win.ids[(Math.max(0, win.activeIndex) - 1 + win.ids.length) % win.ids.length]) : ""
       nextKey: win.ids.length > 1 ? Model.keyOf(win.ids[(Math.max(0, win.activeIndex) + 1) % win.ids.length]) : ""
