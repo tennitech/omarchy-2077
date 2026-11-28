@@ -404,6 +404,8 @@ QtObject {
   component ShapeHoloTokens: QtObject {
     readonly property int size: 128
     readonly property int split: 2
+    readonly property int haloReach: 32
+    readonly property real haloAlpha: 0.8
   }
 
   component ShapeTokens: QtObject {
