@@ -172,5 +172,9 @@
   "glyphs.status": "Bar glyphs",
   "pips.cyan": "Filled, current, empty",
   "pips.stream": "Second stat",
-  "pips.red": "Red, spread out"
+  "pips.red": "Red, spread out",
+  "menu.tag": "Glassy bar",
+  "tag.on": "On",
+  "state.tag.rest": "Tag",
+  "state.tag.selected": "Tag, selected"
 }

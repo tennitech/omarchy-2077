@@ -554,7 +554,8 @@ the hatched chip and a glyph block. When the list's selection lands on it
 
 | Property | Default | Meaning |
 |---|---|---|
-| `text` | `""` | Label, drawn in caps. |
+| `text` | `""` | Label, drawn in caps; cut with an ellipsis when the row is narrower. |
+| `tag` | `""` | Short status at the right end (`"ON"` for a checked choice): a solid cyan block with dark caps, in place of the glyph block. |
 
 ```qml
 NcMenuItem { text: strings.capture; hasCursor: ListView.isCurrentItem; onActivated: root.run(index) }

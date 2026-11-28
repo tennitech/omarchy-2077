@@ -67,6 +67,28 @@ Sheet {
               }
             }
           }
+
+          // A checked choice: the ON tag at rest and selected.
+          Repeater {
+            model: ["rest", "selected"]
+
+            NcMenuItem {
+              id: tagged
+
+              required property string modelData
+
+              text: root.t("menu.tag")
+              tag: root.t("tag.on")
+              fx: root.fx
+              selected: modelData === "selected"
+
+              StateName {
+                x: -root.gutter
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.t("state.tag." + tagged.modelData)
+              }
+            }
+          }
         }
       }
 

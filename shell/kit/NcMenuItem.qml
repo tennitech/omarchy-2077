@@ -1,5 +1,7 @@
 // Menu row: text only. Selected, hovered or focused it gets a cyan frame with
-// a hatched chip in it and a small glyph block at the right end.
+// a hatched chip in it and a small glyph block at the right end. A tag ("ON",
+// a checked choice) is a small solid cyan block at the right end instead of
+// the glyph block. A label longer than the row is cut with an ellipsis.
 pragma ComponentBehavior: Bound
 import QtQuick
 
@@ -7,6 +9,8 @@ NcControl {
   id: root
 
   property string text: ""
+  // Short status at the right end, drawn in caps: "ON" for a checked choice.
+  property string tag: ""
 
   readonly property bool framed: enabled && (selected || focused || pressed)
   readonly property real inset: Nc.px(Tokens.shape.chamfer.field - Tokens.shape.strokeStrong)
@@ -52,6 +56,8 @@ NcControl {
 
     x: root.inset
     anchors.verticalCenter: parent.verticalCenter
+    width: Math.min(implicitWidth, root.width - root.inset * 2 - (tagBox.visible ? tagBox.width + root.inset : 0))
+    elide: Text.ElideRight
     text: root.text
     style: "menu"
     // No halo: between the letters the reference is as dark as the glass
@@ -116,11 +122,37 @@ NcControl {
     anchors.right: parent.right
     anchors.rightMargin: root.inset
     anchors.verticalCenter: parent.verticalCenter
-    visible: root.framed && chip.visible
+    visible: root.framed && chip.visible && !tagBox.visible
     seed: root.text
     lines: 2
     chars: 8
     bars: 6
     color: Tokens.color.cyanDim
+  }
+
+  // The tag: a solid cyan block with dark caps, as the ON half of a toggle.
+  NcCutRect {
+    id: tagBox
+
+    anchors.right: parent.right
+    anchors.rightMargin: root.inset
+    anchors.verticalCenter: parent.verticalCenter
+    width: Nc.snap(tagText.implicitWidth + Nc.px(Tokens.shape.chamfer.md) * 2)
+    height: Nc.snap(tagText.implicitHeight)
+    visible: root.tag !== ""
+    chamfer: Nc.px(Tokens.shape.chamfer.sm)
+    fill: root.enabled ? Tokens.color.cyan : "transparent"
+    outline: root.enabled ? Tokens.color.cyan : Tokens.color.redDark
+    outlineWidth: Nc.line(Tokens.shape.stroke)
+
+    NcLabel {
+      id: tagText
+
+      anchors.centerIn: parent
+      text: root.tag.toUpperCase()
+      style: "rowSub"
+      bloom: false
+      color: root.enabled ? Tokens.color.bg : Tokens.color.redDark
+    }
   }
 }
