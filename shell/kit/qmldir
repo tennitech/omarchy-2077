@@ -10,6 +10,7 @@ NcGlass NcGlass.qml
 NcGlow NcGlow.qml
 NcLabel NcLabel.qml
 NcMicro NcMicro.qml
+NcEdges NcEdges.qml
 NcIcon NcIcon.qml
 NcHoloIcon NcHoloIcon.qml
 NcControl NcControl.qml
