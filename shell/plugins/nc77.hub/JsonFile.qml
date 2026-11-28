@@ -22,19 +22,16 @@ Item {
   function write(object) {
     content = object
     pending = JSON.stringify(object, null, 2) + "\n"
-    if (!writer.running) flush()
+    flush()
   }
 
   // Changes some keys and keeps the rest.
   function update(change) {
-    var next = {}
-    for (var k in content) next[k] = content[k]
-    for (var c in change) next[c] = change[c]
-    write(next)
+    write(Object.assign({}, content, change))
   }
 
   function flush() {
-    if (pending === null) return
+    if (pending === null || writer.running) return
     writer.command = ["sh", "-c", "mkdir -p \"$(dirname \"$2\")\" && printf %s \"$1\" > \"$2\"", "sh", pending, path]
     pending = null
     writer.running = true
@@ -67,7 +64,7 @@ Item {
     watchChanges: true
     printErrors: false
     onLoaded: {
-      var read = {}
+      let read = {}
       try {
         read = JSON.parse(file.text() || "{}") || {}
       } catch (e) {
@@ -82,9 +79,9 @@ Item {
   Process {
     id: writer
 
-    onExited: {
-      root.written()
-      root.flush()
-    }
+    onExited: root.written()
+    // A write asked for while this one ran goes now. Not from onExited: the
+    // process still reports running while it signals its exit.
+    onRunningChanged: if (!running) root.flush()
   }
 }

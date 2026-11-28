@@ -18,8 +18,8 @@ Item {
   readonly property var settings: Tokens.shape.settings
   // Canvas y of each row from the top of the column, and the total.
   readonly property var layout: {
-    var ys = [], y = 0
-    for (var i = 0; i < rows.length; i++) {
+    let ys = [], y = 0
+    for (let i = 0; i < rows.length; i++) {
       if (rows[i].band !== undefined) {
         ys.push(y + settings.bandLead)
         y += settings.bandLead + Tokens.shape.sectionBandHeight + settings.bandTail
@@ -30,11 +30,14 @@ Item {
     }
     return { ys: ys, height: y }
   }
+  // Rows made so far: a Repeater can count new rows before it has made them,
+  // so `stops` reads this too and is worked out again as each one arrives.
+  property int made: 0
   // Rows that take input, in order: the keyboard's stops.
   readonly property var stops: {
-    var out = []
-    for (var i = 0; i < cells.count; i++) {
-      var cell = cells.itemAt(i) as SettingRow
+    let out = []
+    for (let i = 0; i < Math.max(cells.count, column.made); i++) {
+      let cell = cells.itemAt(i) as SettingRow
       if (cell && cell.usable) out.push(i)
     }
     return out
@@ -48,20 +51,20 @@ Item {
   // fade at its foot.
   function reveal() {
     if (!currentRow) return
-    var top = currentRow.y
-    var bottom = top + currentRow.height
-    var room = list.height - Nc.px(settings.columnFade)
+    let top = currentRow.y
+    let bottom = top + currentRow.height
+    let room = list.height - Nc.px(settings.columnFade)
     if (top < list.contentY) list.contentY = top
     else if (bottom > list.contentY + room) list.contentY = Math.min(bottom - room, Math.max(0, list.contentHeight - list.height))
   }
 
   // Left/Right on the row under the cursor.
   function adjust(by) {
-    var row = currentRow
+    let row = currentRow
     if (!row || !row.control) return false
     if (row.kind === "selector") (row.control as NcSelector).step(by)
     else if (row.kind === "slider") {
-      var s = row.control as NcSlider
+      let s = row.control as NcSlider
       s.set(s.value + by * s.stepSize)
     } else if (row.kind === "toggle") (row.control as NcToggle).set(by > 0)
     return true
@@ -69,16 +72,16 @@ Item {
 
   // Home/End on a slider.
   function extreme(last) {
-    var row = currentRow
+    let row = currentRow
     if (!row || row.kind !== "slider") return false
-    var s = row.control as NcSlider
+    let s = row.control as NcSlider
     s.set(last ? s.to : s.from)
     return true
   }
 
   // Enter/Space on the row under the cursor.
   function activate() {
-    var row = currentRow
+    let row = currentRow
     if (!row || !row.control) return false
     if (row.kind === "selector") (row.control as NcSelector).step(1)
     else if (row.kind === "toggle") (row.control as NcToggle).set(!(row.control as NcToggle).checked)
@@ -103,6 +106,8 @@ Item {
       id: cells
 
       model: column.rows
+      onItemAdded: column.made++
+      onItemRemoved: column.made--
 
       SettingRow {
         id: cell

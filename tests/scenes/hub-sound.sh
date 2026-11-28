@@ -25,6 +25,7 @@ expect() { # expect <what> <got> <wanted>
 hub_state() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null'; }
 row_value() { hub_state | jq -r --arg l "$1" --arg k "${2:-value}" '[.rows[] | select(.label == $l)] | if length == 0 then "missing" else (.[0][$k] | tostring) end'; }
 volume() { vm_sh 'wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null'; }
+default_sink() { vm_sh 'wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed -n "s/.*node.name = \"\(.*\)\"/\1/p" | head -1'; }
 key() { vm key "$1"; sleep 0.2; }
 # A left click where the pointer is put, through QEMU's PS/2 mouse.
 click() {
@@ -60,11 +61,14 @@ make_audio() {
     pw-cli info 0 >/dev/null 2>&1 || { log "PipeWire is not running"; exit 1; }
     node() { pw-dump 2>/dev/null | jq -r --arg n "$1" "first(.[] | select(.info.props[\"node.name\"]? == \$n) | .id) // empty"; }
     [[ -n $(node nc77-speakers) ]] || pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=nc77-speakers node.description=\"Speakers\" media.class=Audio/Sink object.linger=true audio.position=[FL FR] }" >/dev/null
-    [[ -n $(node nc77-mic) ]] || pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=nc77-mic node.description=\"Microphone\" media.class=Audio/Source object.linger=true audio.position=[MONO] }" >/dev/null
+    [[ -n $(node nc77-headphones) ]] || pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=nc77-headphones node.description=\"Headphones\" media.class=Audio/Sink object.linger=true audio.position=[FL FR] }" >/dev/null
+    sleep 0.5
+    [[ -n $(node nc77-mic) ]] || pactl load-module module-remap-source master=nc77-speakers.monitor source_name=nc77-mic source_properties=device.description=Microphone >/dev/null
     sleep 0.5
     sink=$(node nc77-speakers) mic=$(node nc77-mic)
     [[ -n $sink ]] && wpctl set-default "$sink" && wpctl set-volume "$sink" 0.62 && wpctl set-mute "$sink" 0
-    [[ -n $mic ]] && { wpctl set-default "$mic" || pactl set-default-source nc77-mic; wpctl set-volume "$mic" 0.80; wpctl set-mute "$mic" 0; }
+    [[ -n $mic ]] && { pactl set-default-source nc77-mic || wpctl set-default "$mic"; wpctl set-volume "$mic" 0.80; wpctl set-mute "$mic" 0; }
+    log "default source: $(wpctl inspect @DEFAULT_AUDIO_SOURCE@ 2>&1 | grep -m1 node.name)"
     [[ -s /tmp/nc77-silence.wav ]] || ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 600 -c:a pcm_s16le /tmp/nc77-silence.wav
     systemctl --user stop nc77-play >/dev/null 2>&1 || true
     systemd-run --user --quiet --collect --unit=nc77-play pw-play --target nc77-speakers \
@@ -77,7 +81,8 @@ make_audio() {
 drop_audio() {
   vm_sh '
     systemctl --user stop nc77-play >/dev/null 2>&1 || true
-    for n in nc77-speakers nc77-mic; do
+    pactl unload-module module-remap-source >/dev/null 2>&1 || true
+    for n in nc77-speakers nc77-headphones nc77-mic; do
       id=$(pw-dump 2>/dev/null | jq -r --arg n "$n" "first(.[] | select(.info.props[\"node.name\"]? == \$n) | .id) // empty")
       [[ -n $id ]] && pw-cli destroy "$id" >/dev/null 2>&1
     done
@@ -99,6 +104,10 @@ lint_diag() {
       for f in "$PWD"/*.qml; do
         out=$(timeout 60 "$q" -I "$r" -W 0 "$PWD"/kit/*.qml "$f" 2>&1); rc=$?
         echo "hub-sound: lint: kit + ${f##*/}: rc=$rc $(printf "%s" "$out" | head -5 | tr "\n" "|")" >&2
+        if (( rc != 0 )) && [[ -z ${shown:-} ]]; then
+          shown=1
+          timeout 60 "$q" -I "$r" -W 0 --json - "$PWD"/kit/*.qml "$f" 2>&1 | jq -c ".files[] | select(.warnings | length > 0) | {filename, warnings}" 2>&1 | head -20 | sed "s/^/hub-sound: lint: json: /" >&2
+        fi
       done
     fi
     true'
@@ -141,6 +150,7 @@ setup() {
       say "skipped input volume: no default source ($(vm_sh 'wpctl inspect @DEFAULT_AUDIO_SOURCE@ 2>&1 | head -3 | tr "\n" " "'))"
     fi
     expect "the output device is listed" "$(row_value Device text)" Speakers
+    say "stream: $(vm_sh 'id=$(pw-dump | jq -r "first(.[] | select(.info.props[\"application.name\"]? == \"Media Player\") | .id) // empty"); [[ -n $id ]] && wpctl get-volume "$id"')"
     expect "the playing application has a slider" "$(row_value "Media Player")" 100
 
     # Hub -> system, by keys: Down to Master Volume, Right twice, Down, Right (mute).
@@ -158,6 +168,15 @@ setup() {
     expect "a click on ON mutes" "$(volume)" "Volume: 0.39 [MUTED]"
     click 1046 332
     expect "a click on OFF unmutes" "$(volume)" "Volume: 0.39"
+
+    # The output selector: Right picks the next device, Left goes back.
+    key up; key up
+    expect "cursor on the output Device" "$(hub_state | jq -r .cursor)" 0
+    key right; sleep 0.5
+    expect "Right on Device makes Headphones the default" "$(default_sink)" nc77-headphones
+    expect "the selector shows it" "$(row_value Device text)" Headphones
+    key left; sleep 0.5
+    expect "Left goes back to Speakers" "$(default_sink)" nc77-speakers
   fi
 
   # The interface sound switch writes nc77.sfx's settings.
@@ -168,7 +187,8 @@ setup() {
     for _ in $(seq 0 "$n"); do key down; done
     key left; sleep 0.3
     expect "Left on Interface Sounds writes enabled false" "$(vm_sh 'jq -r .enabled ~/.config/omarchy-2077/sfx.json 2>/dev/null')" false
-    key right; sleep 0.3
+    key right; sleep 0.5
+    say "sfx.json: $(vm_sh 'tr -d "\n " <~/.config/omarchy-2077/sfx.json 2>/dev/null')"
     expect "Right turns it back on" "$(vm_sh 'jq -r .enabled ~/.config/omarchy-2077/sfx.json 2>/dev/null')" true
   else
     expect "Interface Sounds row" "$n" "a number"

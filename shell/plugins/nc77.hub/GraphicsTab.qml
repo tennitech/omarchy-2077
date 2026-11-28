@@ -37,7 +37,7 @@ HubTab {
   readonly property string level: Tokens.fx.levels.indexOf(String(fx.level)) >= 0 ? String(fx.level) : Tokens.fx.initial
 
   function levelHas(lvl, name) {
-    var spec = Tokens.fx[name]
+    let spec = Tokens.fx[name]
     return lvl !== "off" && !!spec && Number(spec[lvl]) > 0
   }
 
@@ -54,13 +54,13 @@ HubTab {
   }
 
   function setLevel(index) {
-    var lvl = Tokens.fx.levels[index], change = { level: lvl }
-    for (var i = 0; i < effects.length; i++) change[effects[i]] = levelHas(lvl, effects[i])
+    let lvl = Tokens.fx.levels[index], change = { level: lvl }
+    for (let i = 0; i < effects.length; i++) change[effects[i]] = levelHas(lvl, effects[i])
     setFx(change)
   }
 
   function pretty(path) {
-    var name = String(path).replace(/^.*\//, "").replace(/\.[^.]+$/, "").replace(/^\d+-/, "").replace(/[-_]+/g, " ")
+    let name = String(path).replace(/^.*\//, "").replace(/\.[^.]+$/, "").replace(/^\d+-/, "").replace(/[-_]+/g, " ")
     return name.replace(/\b\w/g, function(c) { return c.toUpperCase() })
   }
 
@@ -119,7 +119,7 @@ HubTab {
       id: listed
 
       onStreamFinished: {
-        var lines = String(listed.text).split("\n").filter(function(l) { return l.length > 0 })
+        let lines = String(listed.text).split("\n").filter(function(l) { return l.length > 0 })
         tab.background = lines.length ? lines[0] : ""
         tab.backgrounds = lines.slice(1).filter(function(l) { return /\.(png|jpe?g|webp|gif|mp4|webm|mkv|mov)$/i.test(l) })
       }

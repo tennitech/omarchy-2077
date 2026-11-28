@@ -41,17 +41,17 @@ HubTab {
   readonly property int sfxDefault: Math.round(Tokens.sound.defaultVolume * 100)
 
   function pick(test) {
-    var out = []
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i]
+    let out = []
+    for (let i = 0; i < nodes.length; i++) {
+      let n = nodes[i]
       if (n && n.audio && test(n)) out.push(n)
     }
     return out
   }
 
   function rowsOf(list) {
-    var out = []
-    for (var i = 0; i < list.length; i++)
+    let out = []
+    for (let i = 0; i < list.length; i++)
       if (list[i] && list[i].id !== undefined) out.push({ id: list[i].id, name: String(list[i].name || "") })
     return out
   }
@@ -64,8 +64,8 @@ HubTab {
 
   function nodeFor(row) {
     if (!row) return null
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i]
+    for (let i = 0; i < nodes.length; i++) {
+      let n = nodes[i]
       if (n && n.id === row.id && String(n.name || "") === row.name) return n
     }
     return null
@@ -76,25 +76,25 @@ HubTab {
   }
 
   function isShell(node) {
-    var p = props(node)
+    let p = props(node)
     return /quickshell/i.test(String(p["application.process.binary"] || p["application.name"] || ""))
   }
 
   function deviceLabel(row) {
-    var n = nodeFor(row), p = props(n)
+    let n = nodeFor(row), p = props(n)
     if (!n) return row.name
     return String(n.nickname || p["node.nick"] || n.description || p["node.description"] || n.name || "")
   }
 
   function streamLabel(row) {
-    var n = nodeFor(row), p = props(n)
+    let n = nodeFor(row), p = props(n)
     if (!n) return row.name
     return String(p["application.name"] || n.description || p["media.name"] || n.name || "")
   }
 
   function indexOfNode(rows, node) {
     if (!node) return 0
-    for (var i = 0; i < rows.length; i++)
+    for (let i = 0; i < rows.length; i++)
       if (rows[i].id === node.id) return i
     return 0
   }
@@ -112,14 +112,14 @@ HubTab {
   }
 
   function setSink(index) {
-    var row = sinkRows[index], node = nodeFor(row)
+    let row = sinkRows[index], node = nodeFor(row)
     if (!node) return
     Pipewire.preferredDefaultAudioSink = node
     if (hub) hub.run(["omarchy-audio-output-set-default", String(row.id), row.name])
   }
 
   function setSource(index) {
-    var row = sourceRows[index], node = nodeFor(row)
+    let row = sourceRows[index], node = nodeFor(row)
     if (!node) return
     Pipewire.preferredDefaultAudioSource = node
     if (hub) hub.run(["omarchy-audio-input-set-default", String(row.id), row.name])
@@ -147,12 +147,16 @@ HubTab {
   info: ({
     sink: sink ? String(sink.name) : null, sinkBound: !!(sink && sink.ready),
     source: source ? String(source.name) : null, nodes: nodes.length,
-    sinks: sinkRows.length, sources: sourceRows.length, streams: streamRows.length
+    sinks: sinkRows.length, sources: sourceRows.length,
+    streams: streamRows.map(function(row) {
+      const n = tab.nodeFor(row)
+      return { name: row.name, ready: !!(n && n.ready), volume: n && n.audio ? n.audio.volume : null, muted: n && n.audio ? n.audio.muted : null }
+    })
   })
 
   rows: {
-    var none = [t("sound.none", "None")]
-    var out = [
+    let none = [t("sound.none", "None")]
+    let out = [
       { band: t("sound.output", "Output") },
       {
         label: t("sound.output.device", "Device"), control: "selector",

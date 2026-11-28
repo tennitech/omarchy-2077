@@ -49,19 +49,19 @@ Item {
   }
 
   function indexOf(id) {
-    for (var i = 0; i < tabs.length; i++)
+    for (let i = 0; i < tabs.length; i++)
       if (tabs[i].id === id) return i
     return -1
   }
 
   function open(payloadJson) {
-    var payload = {}
+    let payload = {}
     try {
       payload = JSON.parse(payloadJson || "{}") || {}
     } catch (e) {
       payload = {}
     }
-    var at = indexOf(String(payload.tab || ""))
+    let at = indexOf(String(payload.tab || ""))
     root.cursor = -1
     root.cursorShown = false
     root.select(at >= 0 ? at : (root.opened ? root.current : 0))
@@ -101,8 +101,8 @@ Item {
 
   // Up/Down: through the strip (-1) and the rows that take input.
   function move(by) {
-    var last = column.stops.length - 1
-    var next = Math.max(-1, Math.min(last, cursor + by))
+    let last = column.stops.length - 1
+    let next = Math.max(-1, Math.min(last, cursor + by))
     if (next !== cursor) {
       cursor = next
       sfx("hover")
@@ -111,9 +111,9 @@ Item {
 
   // Every row of the tab that has a `reset` value gets it (DEFAULTS, F1).
   function restoreDefaults() {
-    var rows = pageRows
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i]
+    let rows = pageRows
+    for (let i = 0; i < rows.length; i++) {
+      let r = rows[i]
       if (r.reset === undefined || typeof r.set !== "function") continue
       if (typeof r.enabled === "function" && !r.enabled()) continue
       r.set(r.reset)
@@ -122,7 +122,7 @@ Item {
   }
 
   function runSide(index) {
-    var side = pageSide
+    let side = pageSide
     if (index < 0 || index >= side.length || typeof side[index].run !== "function") return
     sfx("select")
     side[index].run()
@@ -140,17 +140,17 @@ Item {
 
   // What the current tab shows, for scripts and scene checks.
   function describe() {
-    var rows = pageRows, out = []
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i]
+    let rows = pageRows, out = []
+    for (let i = 0; i < rows.length; i++) {
+      let r = rows[i]
       if (r.band !== undefined) {
         out.push({ band: String(r.band) })
         continue
       }
-      var item = { label: typeof r.label === "function" ? String(r.label()) : String(r.label || ""), control: String(r.control || "note") }
+      let item = { label: typeof r.label === "function" ? String(r.label()) : String(r.label || ""), control: String(r.control || "note") }
       if (typeof r.get === "function") item.value = r.get()
       if (r.control === "selector") {
-        var options = typeof r.options === "function" ? r.options() : (r.options || [])
+        let options = typeof r.options === "function" ? r.options() : (r.options || [])
         item.text = String(options[item.value] || "")
       }
       if (typeof r.enabled === "function") item.enabled = r.enabled()
@@ -208,8 +208,8 @@ Item {
 
       // Keys a focused control leaves alone arrive here.
       Keys.onPressed: function(event) {
-        var k = event.key
-        var shown = root.cursorShown
+        let k = event.key
+        let shown = root.cursorShown
         root.cursorShown = true
         if (k === Qt.Key_Escape) root.dismiss()
         else if (k === Qt.Key_1) root.step(-1)
@@ -220,7 +220,7 @@ Item {
         else if (k === Qt.Key_Up || k === Qt.Key_Backtab) { if (shown) root.move(-1) }
         else if (k === Qt.Key_Down || k === Qt.Key_Tab) root.move(1)
         else if (k === Qt.Key_Left || k === Qt.Key_Right) {
-          var by = k === Qt.Key_Left ? -1 : 1
+          let by = k === Qt.Key_Left ? -1 : 1
           if (root.cursor < 0) root.step(by)
           else if (column.adjust(by)) root.sfx("slider-tick")
         } else if (k === Qt.Key_Home || k === Qt.Key_End) column.extreme(k === Qt.Key_End)
