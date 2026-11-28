@@ -472,7 +472,7 @@ QtObject {
     readonly property int cardRight: 1839
     readonly property int cardWidth: 515
     readonly property int cardY: 438
-    readonly property real scrimAlpha: 0.82
+    readonly property real scrimAlpha: 0.9
   }
 
   component ShapeLauncherTokens: QtObject {
