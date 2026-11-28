@@ -315,7 +315,7 @@ QtObject {
     readonly property int toggle: 13
   }
 
-  component ShapeTabDropTokens: QtObject {
+  component ShapeTabDropLensTokens: QtObject {
     readonly property int tab: 0
     readonly property int hubTab: 5
   }
@@ -411,7 +411,8 @@ QtObject {
     readonly property int rowPitch: 47
     readonly property int tabGap: 19
     readonly property int tabIconSize: 22
-    readonly property ShapeTabDropTokens tabDrop: ShapeTabDropTokens {}
+    readonly property int tabDrop: 5
+    readonly property ShapeTabDropLensTokens tabDropLens: ShapeTabDropLensTokens {}
     readonly property int tabIconRise: 7
     readonly property int tabIconOut: 4
     readonly property int controlWidth: 450

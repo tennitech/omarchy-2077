@@ -448,7 +448,7 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 | `currentStyle` | `"tabOn"` with `"tab"`, else `""` | Type style of the current tab's label; `"hubTabOn"` for the hub bar. Empty uses `labelStyle`. |
 | `pitch` | `0` | Distance from one tab's left edge to the next, as in the hub bar; `0` packs the tabs with a fixed gap. |
 | `span` | `0` | Width from the outside of one end chip to the outside of the other, as in the hub bar; `0` lets the tabs decide it. |
-| `drop` | `Tokens.shape.tabDrop` of `labelStyle` | How far the labels' centre line is under the chips'. |
+| `drop` | `Tokens.shape.tabDrop`; with a `lens`, `Tokens.shape.tabDropLens` of `labelStyle` | How far the labels' centre line is under the chips'. |
 | `lens` | none | One of `Tokens.shape.lens`: tabs and end chips slope and follow the curve (an `NcTilt` each). |
 | `moved(index)` | signal | The user picked another tab. |
 

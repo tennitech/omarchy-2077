@@ -26,8 +26,10 @@ NcControl {
   // Width from the outside of one end chip to the outside of the other; 0
   // lets the tabs decide it.
   property real span: 0
-  // How far the labels' centre line is under the chips'.
-  property real drop: Nc.px(Tokens.shape.tabDrop[labelStyle] ?? 0)
+  // How far the labels' centre line is under the chips'. A flat strip keeps
+  // the one drop; on a lens it depends on the label style, since the lens
+  // itself lifts the end chips of a wide strip.
+  property real drop: Nc.px(lens ? (Tokens.shape.tabDropLens[labelStyle] ?? 0) : Tokens.shape.tabDrop)
   // One of Tokens.shape.lens: tabs and end chips are sloped and moved the
   // way the curved screen has them there. None keeps the strip flat.
   property var lens: null
