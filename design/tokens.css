@@ -210,11 +210,11 @@
   --nc-shape-bar-rule-y: 76px;
   --nc-shape-bar-rule-sagitta: 3px;
   --nc-shape-lens-hub-sagitta: 4.3px;
-  --nc-shape-lens-hub-fringe: 0px;
+  --nc-shape-lens-hub-fringe: 0;
   --nc-shape-lens-menu-sagitta: 22px;
-  --nc-shape-lens-menu-fringe: 0.0012px;
+  --nc-shape-lens-menu-fringe: 0.0012;
   --nc-shape-lens-dialog-sagitta: 49px;
-  --nc-shape-lens-dialog-fringe: 0.003px;
+  --nc-shape-lens-dialog-fringe: 0.003;
   --nc-shape-scanline-period: 3px;
   --nc-shape-scanline-alpha: 0.1;
   --nc-shape-scanline-grain-alpha: 0.02;
