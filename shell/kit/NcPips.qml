@@ -16,7 +16,7 @@ Item {
   // Filled cells and ticks.
   property color dimColor: Tokens.color.cyanDim
   property real pitch: Nc.px(Tokens.shape.hubBar.pip.pitch)
-  property real cellHeight: Nc.px(Tokens.shape.hubBar.pip.height)
+  property real cellHeight: Nc.px(Tokens.shape.hubBar.pip.h)
   property real tickHeight: Nc.px(Tokens.shape.hubBar.pip.tick)
   // Effects switch, taken from the nearest ancestor that has one.
   property bool fx: Nc.fxOf(root)

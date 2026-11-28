@@ -331,7 +331,7 @@ one bar, the current one is bright and lit, empty ones are ticks.
 | `color` | `Tokens.color.cyan` | The current cell and its light. |
 | `dimColor` | `Tokens.color.cyanDim` | Filled cells and ticks. |
 | `pitch` | `Nc.px(Tokens.shape.hubBar.pip.pitch)` | Width of a cell. |
-| `cellHeight`, `tickHeight` | `Tokens.shape.hubBar.pip` | Height of a block and of a tick. |
+| `cellHeight`, `tickHeight` | `Tokens.shape.hubBar.pip.h`, `.tick` | Height of a block and of a tick. |
 | `fx` | `Nc.fxOf()` | The light on the current cell. |
 
 ```qml
