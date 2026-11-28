@@ -447,6 +447,58 @@ QtObject {
     readonly property real haloAlpha: 0.8
   }
 
+  component ShapeThumbTokens: QtObject {
+    readonly property int w: 155
+    readonly property int h: 87
+  }
+
+  component ShapeSettingsTokens: QtObject {
+    readonly property int tabsY: 51
+    readonly property int ruleX: 40
+    readonly property int ruleY: 70
+    readonly property int ruleW: 1840
+    readonly property int microTopX: 40
+    readonly property int microTopY: 70
+    readonly property int columnTop: 162
+    readonly property int columnBottom: 858
+    readonly property int columnFade: 24
+    readonly property int bandX: 484
+    readonly property int bandW: 926
+    readonly property int bandText: 495
+    readonly property int bandBaseline: 28
+    readonly property int bandLead: 4
+    readonly property int bandTail: 13
+    readonly property int labelBaseline: 21
+    readonly property int scrollbarX: 1442
+    readonly property int scrollbarY: 169
+    readonly property int scrollbarH: 661
+    readonly property int sideX: 1489
+    readonly property int sideY: 466
+    readonly property int sidePitch: 73
+    readonly property int sideW: 256
+    readonly property int defaultsY: 918
+    readonly property int defaultsW: 200
+    readonly property int hintsRight: 1828
+    readonly property int hintsY: 998
+    readonly property int edgeLeft: 18
+    readonly property int edgeRight: 1893
+    readonly property int edgeLabelX: 31
+    readonly property int edgeLabelY: 480
+    readonly property int edgeLabelChars: 22
+    readonly property int edgeMarkX: 11
+    readonly property int edgeMarkY: 516
+    readonly property int edgeMark: 4
+    readonly property int footMarkX: 50
+    readonly property int footMarkY: 992
+    readonly property int footMark: 25
+    readonly property int footTextX: 82
+    readonly property int footTextY: 995
+    readonly property int codeX: 815
+    readonly property int codeY: 1048
+    readonly property int codeChars: 24
+    readonly property int codeArrow: 27
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -481,6 +533,8 @@ QtObject {
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
     readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
+    readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
+    readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {

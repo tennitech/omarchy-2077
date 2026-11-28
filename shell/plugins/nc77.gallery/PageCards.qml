@@ -2,6 +2,7 @@
 // and pressed are forced with showAs; Tab walks the real focus through them.
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import "kit"
 
 Sheet {
@@ -104,6 +105,43 @@ Sheet {
                 showAs: root.forced(tileCell.modelData)
                 selected: tileCell.modelData === "selected"
                 enabled: tileCell.modelData !== "disabled"
+              }
+            }
+          }
+        }
+      }
+
+      // The current wallpaper, as the hub's Graphics tab shows it.
+      Section {
+        name: "NcThumb"
+        width: thumbs.width
+
+        Row {
+          id: thumbs
+
+          spacing: root.gap
+
+          Repeater {
+            model: ["rest", "hover", "focus", "disabled"]
+
+            Column {
+              id: thumbCell
+
+              required property string modelData
+
+              spacing: root.small
+
+              NcLabel {
+                text: root.t("state." + thumbCell.modelData)
+                style: "bodyMin"
+                color: Tokens.color.redMid
+              }
+
+              NcThumb {
+                source: "file://" + Quickshell.env("HOME") + "/.local/state/omarchy/current/background"
+                fx: root.fx
+                showAs: root.forced(thumbCell.modelData)
+                enabled: thumbCell.modelData !== "disabled"
               }
             }
           }
