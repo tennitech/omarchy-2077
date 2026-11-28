@@ -97,7 +97,7 @@ jobs:
       # The kit's Motion gallery page at 60 fps (out/motion/gallery-motion.mp4), for T20.
       - name: Kit motion
         if: always()
-        run: MOTION_SECS=6 tools/shots motion gallery-motion
+        run: MOTION_SECS=8 tools/shots motion gallery-motion
 
       - name: Shut down
         if: always()
