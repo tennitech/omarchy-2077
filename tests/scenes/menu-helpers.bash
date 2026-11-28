@@ -65,12 +65,20 @@ row_xy() { menu_get "(.rows[] | select(.id == \"$1\") | .rect) // empty | \"\\(.
 hint_xy() { menu_get "(.hintRects[] | select(.label == \"$1\") | .rect) // empty | \"\\(.[0] + .[2] / 2 | floor) \\(.[1] + .[3] / 2 | floor)\""; }
 
 # Points at x y and then moves the VM's mouse a few pixels and back: real
-# motion events, which a hyprctl warp alone does not always deliver.
+# motion events, which a hyprctl warp alone does not deliver. Both relative
+# (PS/2 mouse) and absolute (tablet, 0..32767 over a 1920x1080 output) events
+# are sent; the device the VM has takes its own.
 hover_at() {
-  point_at "$1" "$2"
-  qmp_send '{"execute":"input-send-event","arguments":{"events":[{"type":"rel","data":{"axis":"x","value":4}},{"type":"rel","data":{"axis":"y","value":2}}]}}'
-  sleep 0.2
-  qmp_send '{"execute":"input-send-event","arguments":{"events":[{"type":"rel","data":{"axis":"x","value":-4}},{"type":"rel","data":{"axis":"y","value":-2}}]}}'
+  local x=$1 y=$2 step
+  point_at "$x" "$y"
+  for step in 4 -4; do
+    qmp_send "{\"execute\":\"input-send-event\",\"arguments\":{\"events\":[{\"type\":\"rel\",\"data\":{\"axis\":\"x\",\"value\":$step}},{\"type\":\"rel\",\"data\":{\"axis\":\"y\",\"value\":$step}}]}}"
+    sleep 0.2
+  done
+  for step in 6 0; do
+    qmp_send "{\"execute\":\"input-send-event\",\"arguments\":{\"events\":[{\"type\":\"abs\",\"data\":{\"axis\":\"x\",\"value\":$(( (x + step) * 32767 / 1920 ))}},{\"type\":\"abs\",\"data\":{\"axis\":\"y\",\"value\":$(( (y + step) * 32767 / 1080 ))}}]}}"
+    sleep 0.2
+  done
   sleep 0.3
 }
 

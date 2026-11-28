@@ -5,7 +5,8 @@
 //
 // The model, guards, providers, select/input modes and IPC are upstream's
 // shell/plugins/menu/Menu.qml at compat/pin, kept line for line down to the
-// "nc77: the view" marker; MenuModel.js is byte-identical, BarWidget.qml all but one line.
+// "nc77: the view" marker, but for the keybindings records command (marked
+// "nc77:"); MenuModel.js is byte-identical, BarWidget.qml all but one line.
 // Only the view under the marker is ours.
 pragma ComponentBehavior: Bound
 import Quickshell
@@ -1081,7 +1082,11 @@ Item {
     }
     root.keybindingsRefreshPending = false
     keybindingsProc.collected = ""
-    keybindingsProc.command = ["omarchy-menu-keybindings", "--records"]
+    // nc77: the one changed line above the view. An Omarchy older than
+    // compat/pin (the 4.5.0 image) has no --records and answers any other
+    // argument by opening its own keybindings picker through this menu, every
+    // time the records refresh; ask only a script that knows the flag.
+    keybindingsProc.command = ["bash", "-c", "kb=$(command -v omarchy-menu-keybindings) && grep -q -e '== \"--records\"' \"$kb\" && exec \"$kb\" --records"]
     keybindingsProc.running = true
   }
 

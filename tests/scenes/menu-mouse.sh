@@ -28,6 +28,7 @@ setup() {
   at=$(row_xy "$at")
   # shellcheck disable=SC2086
   [[ -n $at ]] && hover_at $at
+  menu_log "hover target $at, pointer at $(vm_sh 'hyprctl cursorpos' 2>/dev/null || echo unknown)"
   mcheck "hover moves the cursor to the second row" menu_is '.selected == 1'
   menu_report
 }
