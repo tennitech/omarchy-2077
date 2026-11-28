@@ -127,3 +127,19 @@ menu_timing() {
     menu_is '.opened == false' 10 || true
   fi
 }
+
+# qmllint inside the VM on the installed plugin, one file at a time, with
+# its exit status: tools/check's qmllint has failed on this branch with no
+# output at all, and the VM has the same Qt.
+menu_lint() {
+  # shellcheck disable=SC2016
+  vm_sh 'ql=$(command -v qmllint || ls /usr/lib/qt6/bin/qmllint 2>/dev/null)
+    [[ -n $ql ]] || { echo "menu scene: no qmllint in the VM"; exit 0; }
+    mkdir -p /tmp/nc77-qml && ln -sfn "$OMARCHY_PATH/shell" /tmp/nc77-qml/qs
+    cd ~/.config/omarchy/plugins/nc77.menu || exit 0
+    for f in Menu.qml BarWidget.qml kit/NcMenuItem.qml kit/NcMicro.qml kit/NcTile.qml kit/NcTabStrip.qml; do
+      out=$("$ql" -I /tmp/nc77-qml -W 0 "$PWD/$f" 2>&1); rc=$?
+      echo "menu scene: qmllint $f exit $rc"
+      [[ -n $out ]] && printf "%s\n" "$out" | grep -v "hoisted to function scope" | head -n 12 | sed "s/^/menu scene:   /"
+    done' >&2 || true
+}
