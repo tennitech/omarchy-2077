@@ -122,6 +122,16 @@ NcBrackets { anchors.fill: tile; color: Tokens.color.cyan }
 
 Horizontal rule. Its height is the thickness plus the sag.
 
+With a `lens`, two limits:
+
+- **Centred rules only.** The bow is right for any rule, but a rule whose
+  middle is off the screen's vertical centre line should also slope (by
+  `Nc.lensSlope` at its middle), and it does not. Every lens rule in use is
+  centred; wrap an off-centre one in an `NcTilt` if one is ever needed.
+- **Place it by `y` or `anchors.top`.** The sag depends on where the rule
+  sits and its height includes the sag, so a lens rule anchored by its
+  bottom or vertical centre binds its height to itself (a binding loop).
+
 | Property | Default | Meaning |
 |---|---|---|
 | `color` | `Tokens.color.red` | Line colour. |
