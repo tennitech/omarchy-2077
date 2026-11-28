@@ -1,8 +1,8 @@
 # The bar's pointer behaviour (T05), through real pointer events (QMP): a click
 # on a tab switches workspace, the wheel over the tabs steps through them, a
-# key chip goes to the next tab, the right-hand slots route to the hub or, with
-# no nc77.hub installed, to the stock menu, and a right click on the volume
-# mutes. Each check prints PASS or FAIL; the scene fails after its capture if
+# key chip goes to the next tab, network and volume open the settings hub on
+# their tab (nc77.hub state says which), the clock, which has no hub tab, opens
+# the stock menu, and a right click on the volume mutes. Each check prints PASS or FAIL; the scene fails after its capture if
 # any did. The capture is the bar after the clicks.
 # shellcheck shell=bash disable=SC2034
 REF=inventory
@@ -16,6 +16,8 @@ active_is() { wait_for 5 "omarchy-shell nc77.bar state | jq -e '(.bars | to_entr
 route_is() { wait_for 5 "omarchy-shell nc77.bar state | jq -e '.lastRoute == \"$1\"'"; }
 muted_is() { wait_for 5 "omarchy-shell nc77.bar state | jq -e '.muted == $1'"; }
 xy() { bar_get "$1 | if . == null then \"\" else \"\\(.[0]) \\(.[1])\" end"; }
+hub_tab_is() { wait_for 5 "omarchy-shell nc77.hub state | jq -e '.opened == true and .tab == \"$1\"'"; }
+hide_hub() { vm_sh 'omarchy-shell shell hide nc77.hub >/dev/null 2>&1 || true'; layer_absent nc77-hub 5 || true; }
 hide_menu() { vm_sh 'omarchy-shell shell hide omarchy.menu >/dev/null 2>&1 || true'; layer_absent omarchy-menu 5 || true; }
 
 setup() {
@@ -44,20 +46,26 @@ setup() {
   # shellcheck disable=SC2086
   [[ -n $at ]] && click_at $at wheel-up
   check "wheel up over the workspace stat steps to workspace 2" active_is 2
-  # Click targets: network, volume, clock route to the hub's tab or the stock menu.
+  # Network and volume open the hub on their tab; the clock opens the stock menu.
   local slot tab
-  for slot in network:network volume:sound clock:time; do
+  for slot in network:network volume:sound; do
     tab=${slot#*:}
     at=$(xy ".at.${slot%%:*}")
     bar_log "${slot%%:*} at: $at"
     # shellcheck disable=SC2086
     [[ -n $at ]] && click_at $at
-    check "click on ${slot%%:*} routes to $tab" route_is "stock:$tab"
-    if [[ $(bar_state | jq -r .lastRoute) == stock:* ]]; then
-      check "the stock menu opened for ${slot%%:*}" layer_present omarchy-menu 5
-      hide_menu
-    fi
+    check "click on ${slot%%:*} routes to the hub's $tab tab" route_is "hub:$tab"
+    check "the hub opened for ${slot%%:*}" layer_present nc77-hub 5
+    check "the hub shows the $tab tab" hub_tab_is "$tab"
+    hide_hub
   done
+  at=$(xy '.at.clock')
+  bar_log "clock at: $at"
+  # shellcheck disable=SC2086
+  [[ -n $at ]] && click_at $at
+  check "click on clock routes to the stock menu" route_is "stock:time"
+  check "the stock menu opened for clock" layer_present omarchy-menu 5
+  hide_menu
   # Right click on the volume mutes, and again unmutes.
   local before
   before=$(bar_state | jq -r .muted)

@@ -277,8 +277,12 @@ Item {
   // routes (default/omarchy/omarchy-menu.jsonc).
   readonly property var stockRoutes: ({ network: "network", sound: "setup", power: "power-menu", time: "root", display: "setup" })
 
+  // The settings hub's tabs (nc77.hub Tabs.js ids). The clock has no tab
+  // there: it keeps its stock route.
+  readonly property var hubTabs: ["sound", "network", "display", "graphics", "power", "interface", "keybindings", "journal"]
+
   function openHub(tab) {
-    const opened = !!(root.shell && typeof root.shell.toggle === "function" && root.shell.toggle("nc77.hub", JSON.stringify({ tab: tab })))
+    const opened = root.hubTabs.indexOf(tab) >= 0 && !!(root.shell && typeof root.shell.toggle === "function" && root.shell.toggle("nc77.hub", JSON.stringify({ tab: tab })))
     if (opened) {
       root.lastRoute = "hub:" + tab
       return
@@ -291,7 +295,7 @@ Item {
   // the active bar; this bar has none of its own, so they open the hub.
   readonly property var hubTabFor: ({
     "omarchy.audio": "sound", "omarchy.network": "network", "omarchy.bluetooth": "network",
-    "omarchy.power": "power", "omarchy.monitor": "display", "omarchy.clock": "time"
+    "omarchy.power": "power", "omarchy.monitor": "display"
   })
 
   function summonBarWidget(pluginId) {

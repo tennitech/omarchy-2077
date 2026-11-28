@@ -292,6 +292,28 @@ the same on every run. Never use it for real information.
 NcMicro { seed: "settings-footer"; lines: 2; bars: 24 }
 ```
 
+## NcEdges
+
+The frame ornaments of a full-screen surface: microtext running down both
+screen edges, a code turned to run beside the left one with a small mark, a
+boxed mark with microtext at the bottom left, and a code with an arrow at the
+bottom (`graphics`, `sound`). Fill the screen with it, under the content. All
+of it is generated from `seed`; places are `Tokens.shape.settings` `edge*`,
+`foot*` and `code*`.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `seed` | `"nc77"` | Seed of every block. |
+| `sides` | `true` | The edge columns, the turned code and its mark. |
+| `foot` | `true` | The boxed mark and its microtext, bottom left. |
+| `code` | `true` | The code and arrow at the bottom. |
+| `color`, `accent` | `redDark`, between `redDark` and `redMid` | The text; the marks, box and arrow. |
+| `lens` | none | One of `Tokens.shape.lens`: the bottom blocks slope as the screen has them. |
+
+```qml
+NcEdges { anchors.fill: parent; seed: "settings"; lens: Tokens.shape.lens.menu }
+```
+
 ## NcIcon
 
 An SVG drawn in one token colour, whatever colours the file uses. Icons live in
@@ -645,6 +667,20 @@ and a caption. Selected it turns cyan.
 
 ```qml
 NcTile { icon: Qt.resolvedUrl("kit/icons/grid.svg"); text: strings.apps; onActivated: root.open("apps") }
+```
+
+## NcThumb
+
+A picture in a frame (the wallpaper on the hub's Graphics tab): it fills the
+frame, cut to it, and the bracket corners turn cyan with the focus look.
+`Tokens.shape.thumb` big: two settings rows tall, at 16:9.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `source` | none | URL of the picture; empty, or the thumb disabled, shows the frame alone. |
+
+```qml
+NcThumb { source: "file://" + wallpaper; onActivated: root.openPicker() }
 ```
 
 ## NcControl and NcField
