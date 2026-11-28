@@ -1,9 +1,10 @@
 // Motion: one specimen per kit motion component (DESIGN.md section 6,
 // reference/motion/index.md), replaying on a slow loop so a 60 fps recording
 // of the page shows each one (tests/scenes/gallery-motion.sh:
-// MOTION_SECS=6 tools/shots motion gallery-motion). The first replay starts
-// shortly after the page opens. With animations off nothing loops and every
-// specimen shows its end state. Value changes (toggle, selector, slider step,
+// MOTION_SECS=8 tools/shots motion gallery-motion; the scene turns
+// animations on for it, as the VM renders on the CPU and Omarchy turns them
+// off there). The first replay starts shortly after the page is shown. With
+// animations off nothing loops and every specimen shows its end state. Value changes (toggle, selector, slider step,
 // settings tab) are instant and have no specimen.
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -47,8 +48,9 @@ Sheet {
   }
 
   SequentialAnimation {
-    // Only while the gallery is on screen; showing it again starts over.
-    running: root.period > 0 && root.visible && root.Window.visibility !== Window.Hidden
+    // Only while the gallery's window is shown; showing it again starts
+    // over. With animations off (Style.duration gives 0) it never runs.
+    running: root.period > 0 && root.visible && (root.Window.window === null || root.Window.window.visible)
     loops: Animation.Infinite
 
     PauseAnimation { duration: Commons.Style.duration(Tokens.motion.maxMs) }
@@ -227,15 +229,6 @@ Sheet {
         Item {
           width: root.wide
           height: dialog.height + buttons.height + root.gap + root.small * 2
-
-          // Something behind the dialog, so the dimming shows.
-          NcLabel {
-            width: parent.width
-            text: root.t("card.ask")
-            style: "body"
-            wrapMode: Text.WordWrap
-            color: Tokens.color.redMid
-          }
 
           // The page behind falls to about two thirds of its brightness (8a).
           NcCutRect {

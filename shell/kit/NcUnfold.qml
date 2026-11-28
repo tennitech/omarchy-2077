@@ -33,18 +33,10 @@ Item {
   signal opened()
   signal closed()
 
-  // Scale from the reference's open to the cap, flash frame excluded.
+  // Scale from the reference's open to the cap, flash frame excluded: each
+  // part's delay (from the flash frame) and length are multiplied by it.
   readonly property real stretch: (Tokens.motion.maxMs - flashMs) / (Tokens.motion.dialog.openMs - flashMs)
   readonly property real flashMs: Tokens.motion.frameMs * Tokens.motion.dialog.previewFlashFrames
-
-  // Reference delay from the flash frame, scaled, as a duration.
-  function after(ms: real) {
-    return Commons.Style.duration(Math.max(0, ms - flashMs) * stretch)
-  }
-
-  function span(ms: real) {
-    return Commons.Style.duration(ms * stretch)
-  }
 
   function open() {
     build.stop()
@@ -107,25 +99,25 @@ Item {
 
     onFinished: root.opened()
 
+    // The backdrop starts on the frame after the flash (10775).
     SequentialAnimation {
-      PauseAnimation { duration: root.after(Tokens.motion.frameMs * Tokens.motion.dialog.previewFlashFrames) }
-      NumberAnimation { target: part; property: "dim"; to: 1; duration: root.span(Tokens.motion.dialog.backdropDimMs) }
+      NumberAnimation { target: part; property: "dim"; to: 1; duration: Commons.Style.duration(Tokens.motion.dialog.backdropDimMs * root.stretch) }
     }
     SequentialAnimation {
-      PauseAnimation { duration: root.after(Tokens.motion.dialog.barDelayMs) }
-      NumberAnimation { target: part; property: "bar"; to: 1; duration: root.span(Tokens.motion.dialog.barMs); easing.type: Easing.Bezier; easing.bezierCurve: Tokens.motion.ease.concat([1, 1]) }
+      PauseAnimation { duration: Commons.Style.duration(Math.max(0, Tokens.motion.dialog.barDelayMs - root.flashMs) * root.stretch) }
+      NumberAnimation { target: part; property: "bar"; to: 1; duration: Commons.Style.duration(Tokens.motion.dialog.barMs * root.stretch); easing.type: Easing.Bezier; easing.bezierCurve: Tokens.motion.ease.concat([1, 1]) }
     }
     SequentialAnimation {
-      PauseAnimation { duration: root.after(Tokens.motion.dialog.widenDelayMs) }
-      NumberAnimation { target: part; property: "widen"; to: 1; duration: root.span(Tokens.motion.dialog.widenMs); easing.type: Easing.Bezier; easing.bezierCurve: Tokens.motion.ease.concat([1, 1]) }
+      PauseAnimation { duration: Commons.Style.duration(Math.max(0, Tokens.motion.dialog.widenDelayMs - root.flashMs) * root.stretch) }
+      NumberAnimation { target: part; property: "widen"; to: 1; duration: Commons.Style.duration(Tokens.motion.dialog.widenMs * root.stretch); easing.type: Easing.Bezier; easing.bezierCurve: Tokens.motion.ease.concat([1, 1]) }
     }
     SequentialAnimation {
-      PauseAnimation { duration: root.after(Tokens.motion.dialog.contentDelayMs) }
-      NumberAnimation { target: part; property: "content"; to: 1; duration: root.span(Tokens.motion.dialog.contentFadeMs) }
+      PauseAnimation { duration: Commons.Style.duration(Math.max(0, Tokens.motion.dialog.contentDelayMs - root.flashMs) * root.stretch) }
+      NumberAnimation { target: part; property: "content"; to: 1; duration: Commons.Style.duration(Tokens.motion.dialog.contentFadeMs * root.stretch) }
     }
     SequentialAnimation {
-      PauseAnimation { duration: root.after(Tokens.motion.dialog.buttonDelayMs) }
-      NumberAnimation { target: part; property: "buttons"; to: 1; duration: root.span(Tokens.motion.dialog.buttonFadeMs) }
+      PauseAnimation { duration: Commons.Style.duration(Math.max(0, Tokens.motion.dialog.buttonDelayMs - root.flashMs) * root.stretch) }
+      NumberAnimation { target: part; property: "buttons"; to: 1; duration: Commons.Style.duration(Tokens.motion.dialog.buttonFadeMs * root.stretch) }
     }
   }
 
