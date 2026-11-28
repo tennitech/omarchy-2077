@@ -52,6 +52,7 @@ Scale and pixel snapping, derived from the focused monitor.
 | `line(n)` | Canvas line width to logical px, at least one device pixel. |
 | `snap(v)` | Snaps a logical length to device pixels. |
 | `fxOf(item)` | The `fx` of the item's nearest ancestor that has one; `true` when none does. |
+| `shearOf(item)` | Whether any ancestor is drawn sheared (an `NcTilt` on a lens). |
 | `lit(color)` | Whether a colour is bright enough to bloom. |
 | `fromCentre(item, x, y)` | Where a point of an item sits from the centre of the screen. An ancestor with a `lensOrigin` point (canvas px from the centre) is taken as placed there instead, for a part of a screen drawn elsewhere. |
 | `lensSlope(lens, at)` | Slope of a horizontal stroke at that place on the curved screen. |
@@ -149,7 +150,12 @@ widgets turned about the Y axis towards the centre. `NcTilt` draws its content
 with the slope the lens has at the block's own place, so one wrapper holds one
 block (a label, a rule, a key hint, a corner widget), not a whole screen.
 Pointer input is mapped through. With effects on, bright edges part into red
-and blue by the lens's `fringe`; with effects off no shader is loaded.
+and blue by the lens's `fringe`; with effects off no shader is loaded. Kit
+text inside draws its glyphs as outlines (`NcLabel.sheared`), so sloped text
+is soft-edged as on the curved screen rather than stair-stepped; it is not
+hinted to the pixel grid. With the fringe, the block is drawn into a texture
+already sheared and the texture is placed on the device pixel grid, so it is
+rasterised once and not resampled.
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -157,6 +163,7 @@ and blue by the lens's `fringe`; with effects off no shader is loaded.
 | `group` | none | The flat layout the block is one part of (a tab strip, a hint bar): the block also moves up or down by as much as the curve differs between its place and the middle of that layout. Leave it out for a block placed by a position read off the curved screen. |
 | `fx` | `Nc.fxOf()` | The red and blue fringe. |
 | `slope` | read only | Rise per unit of width at the block. |
+| `sheared` | read only | On for any block on a lens; kit text inside reads it (`Nc.shearOf`). |
 
 ```qml
 NcTilt { x: column.x; y: foot.y; lens: Tokens.shape.lens.menu; NcLabel { text: version; style: "body" } }
@@ -244,6 +251,7 @@ All kit text. The item is sized to the text, on whole device pixels.
 | `elide` | `Text.ElideNone` | As `Text`; set a `width` with it. |
 | `wrapMode` | `Text.NoWrap` | As `Text`; set a `width` with it. |
 | `lineHeight` | `1` | Line height multiplier; of the style's own line distance where it has one (`message`). |
+| `sheared` | `Nc.shearOf()` | Draws the glyphs as outlines (`Text.QtRendering`), which stay smooth under a shear, instead of hinted native glyphs, which stair-step. On inside an `NcTilt` on a lens; level text stays native. |
 | `paintedWidth` | read-only | Width of the drawn text. |
 
 ```qml

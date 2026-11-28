@@ -26,9 +26,16 @@ Item {
   // Centre of the block from the centre of the screen.
   readonly property point at: lens ? Nc.fromCentre(root, width / 2, height / 2) : Qt.point(0, 0)
   readonly property real slope: Nc.lensSlope(lens, at)
+  // Whether the content may be drawn sheared: any block on a curved lens.
+  // Kit text inside reads it through Nc.shearOf() and draws its glyphs as
+  // outlines (Text.QtRendering), which stay smooth under a shear; native
+  // glyphs stair-step there. It is not `slope !== 0` on purpose: the slope
+  // depends on the block's width, which depends on how its text is drawn,
+  // and that would be a binding loop.
+  readonly property bool sheared: Nc.lensK(lens) !== 0
   readonly property real rise: group ? Nc.snap(Nc.lensLift(lens, at) - Nc.lensLift(lens, Nc.fromCentre(group, group.width / 2, group.height / 2))) : 0
   // What the block's corner is short of a whole device pixel: the fringe's
-  // texture is drawn on the pixel grid, so a level block stays sharp.
+  // texture is drawn on the pixel grid, so it is not resampled.
   readonly property point nudge: Qt.point(Nc.snap(at.x - width / 2) - (at.x - width / 2), Nc.snap(at.y - height / 2) - (at.y - height / 2))
   // Red and blue each move half the fringe, in logical px.
   readonly property real split: lens && fx ? lens.fringe / 2 : 0
@@ -46,7 +53,10 @@ Item {
     width: root.width + root.pad * 2
     height: root.height + root.pad * 2
     // The fringe is drawn from a texture of the block; without it the
-    // content is drawn sloped directly, which keeps text and lines sharp.
+    // content is drawn sheared directly. The shear is applied inside the
+    // texture (by `bend`) and the texture itself is only moved, onto the
+    // device pixel grid, so the content is rasterised once, already sheared,
+    // and never resampled afterwards.
     layer.enabled: root.split > 0
     layer.smooth: true
     layer.effect: ShaderEffect {
@@ -56,20 +66,32 @@ Item {
 
       fragmentShader: Qt.resolvedUrl("shaders/fringe.frag.qsb")
     }
-    transform: Matrix4x4 {
-      matrix: Qt.matrix4x4(1, 0, 0, body.layer.enabled ? root.nudge.x : 0,
-                           root.slope, 1, 0, (body.layer.enabled ? root.nudge.y : 0) + root.rise - root.slope * body.width / 2,
-                           0, 0, 1, 0,
-                           0, 0, 0, 1)
+    transform: Translate {
+      x: body.layer.enabled ? root.nudge.x : 0
+      y: (body.layer.enabled ? root.nudge.y : 0) + root.rise
     }
 
     Item {
-      id: pane
+      id: bend
 
-      x: root.pad
-      y: root.pad
-      width: root.width
-      height: root.height
+      width: body.width
+      height: body.height
+      // Vertical shear about the block's centre: verticals stay vertical.
+      transform: Matrix4x4 {
+        matrix: Qt.matrix4x4(1, 0, 0, 0,
+                             root.slope, 1, 0, -root.slope * body.width / 2,
+                             0, 0, 1, 0,
+                             0, 0, 0, 1)
+      }
+
+      Item {
+        id: pane
+
+        x: root.pad
+        y: root.pad
+        width: root.width
+        height: root.height
+      }
     }
   }
 }
