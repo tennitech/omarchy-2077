@@ -13,12 +13,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Qt.labs.folderlistmodel
 import Quickshell.Io
 import qs.Commons as Commons
-import ".."
-import "../kit"
+import "kit"
 
-Tab {
+HubTab {
   id: tab
 
   readonly property string home: Quickshell.env("HOME")
@@ -27,9 +27,9 @@ Tab {
   readonly property var effects: ["filmGrain", "chromaticAberration", "scanlines", "curvature"]
 
   // fx.json as read; a key it lacks takes the level's value.
-  property var fx: ({})
-  property var fxPending: null
-  property bool introOn: true
+  readonly property var fx: fxFile.content
+  // Omarchy keeps the intro switch as a file whose presence means off.
+  readonly property bool introOn: intros.count === 0
   // Background files of the current theme, and the one in use.
   property var backgrounds: []
   property string background: ""
@@ -50,25 +50,13 @@ Tab {
   }
 
   function setFx(change) {
-    var next = {}
-    for (var k in fx) next[k] = fx[k]
-    for (var c in change) next[c] = change[c]
-    fx = next
-    fxPending = JSON.stringify(next, null, 2) + "\n"
-    if (!writer.running) flush()
+    fxFile.update(change)
   }
 
   function setLevel(index) {
     var lvl = Tokens.fx.levels[index], change = { level: lvl }
     for (var i = 0; i < effects.length; i++) change[effects[i]] = levelHas(lvl, effects[i])
     setFx(change)
-  }
-
-  function flush() {
-    if (fxPending === null) return
-    writer.command = ["sh", "-c", "mkdir -p \"$(dirname \"$2\")\" && printf %s \"$1\" > \"$2.tmp\" && mv \"$2.tmp\" \"$2\"", "sh", fxPending, fxPath]
-    fxPending = null
-    writer.running = true
   }
 
   function pretty(path) {
@@ -89,45 +77,29 @@ Tab {
   }
 
   function setIntro(on) {
-    introOn = on
     toolRun.command = ["omarchy-theme-bg-intro", on ? "enable" : "disable"]
     toolRun.running = true
   }
 
-  FileView {
+  JsonFile {
     id: fxFile
 
     path: tab.fxPath
-    watchChanges: true
-    printErrors: false
-    onLoaded: {
-      var read = {}
-      try {
-        read = JSON.parse(fxFile.text() || "{}") || {}
-      } catch (e) {
-        read = {}
-      }
-      tab.fx = read
-    }
-    onLoadFailed: tab.fx = ({})
-    onFileChanged: fxFile.reload()
   }
 
-  FileView {
-    id: introFile
-
-    path: tab.introOff
-    watchChanges: true
-    printErrors: false
-    onLoaded: tab.introOn = false
-    onLoadFailed: tab.introOn = true
-    onFileChanged: introFile.reload()
-  }
-
+  // Made if missing, so the listing below can watch it.
   Process {
-    id: writer
+    running: true
+    command: ["mkdir", "-p", tab.introOff.replace(/\/[^\/]*$/, "")]
+    onExited: intros.folder = "file://" + tab.introOff.replace(/\/[^\/]*$/, "")
+  }
 
-    onExited: tab.flush()
+  FolderListModel {
+    id: intros
+
+    nameFilters: [tab.introOff.replace(/^.*\//, "")]
+    showDirs: false
+    showHidden: true
   }
 
   // Omarchy's own switches and the background setter; afterwards what they
@@ -135,10 +107,7 @@ Tab {
   Process {
     id: toolRun
 
-    onExited: {
-      introFile.reload()
-      lister.running = true
-    }
+    onExited: lister.running = true
   }
 
   Process {
@@ -147,8 +116,10 @@ Tab {
     running: true
     command: ["sh", "-c", "readlink -f \"$HOME/.local/state/omarchy/current/background\"; t=$(cat \"$HOME/.local/state/omarchy/current/theme.name\" 2>/dev/null); find -L \"$HOME/.config/omarchy/current/theme/backgrounds\" \"$HOME/.config/omarchy/backgrounds/$t\" -maxdepth 1 -type f 2>/dev/null | sort -u"]
     stdout: StdioCollector {
+      id: listed
+
       onStreamFinished: {
-        var lines = String(text).split("\n").filter(function(l) { return l.length > 0 })
+        var lines = String(listed.text).split("\n").filter(function(l) { return l.length > 0 })
         tab.background = lines.length ? lines[0] : ""
         tab.backgrounds = lines.slice(1).filter(function(l) { return /\.(png|jpe?g|webp|gif|mp4|webm|mkv|mov)$/i.test(l) })
       }

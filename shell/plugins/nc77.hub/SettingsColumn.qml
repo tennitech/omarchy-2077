@@ -1,4 +1,4 @@
-// The scrolling column of a settings tab: the tab's rows (Tab.qml) laid out
+// The scrolling column of a settings tab: the tab's rows (HubTab.qml) laid out
 // in the reference's rhythm (rows a rowPitch apart, a section band adding its
 // lead and tail), cut at the bottom of the visible band with the last stretch
 // fading out, and the thin rail at its right. The keyboard cursor is an index

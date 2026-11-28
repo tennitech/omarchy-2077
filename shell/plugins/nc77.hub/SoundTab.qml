@@ -7,13 +7,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.Commons as Commons
-import ".."
-import "../kit"
+import "kit"
 
-Tab {
+HubTab {
   id: tab
 
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
@@ -37,11 +35,10 @@ Tab {
   readonly property bool hasSource: !!(source && source.audio)
 
   readonly property string sfxPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy-2077/sfx.json"
-  property bool sfxEnabled: true
+  readonly property bool sfxEnabled: sfx.content.enabled !== false
   // 0..100; -1 while the file does not set it.
-  property int sfxVolume: -1
+  readonly property int sfxVolume: typeof sfx.content.volume === "number" ? Math.max(0, Math.min(100, Math.round(sfx.content.volume))) : -1
   readonly property int sfxDefault: Math.round(Tokens.sound.defaultVolume * 100)
-  property var sfxPending: null
 
   function pick(test) {
     var out = []
@@ -128,29 +125,6 @@ Tab {
     if (hub) hub.run(["omarchy-audio-input-set-default", String(row.id), row.name])
   }
 
-  // Writes the interface sound settings and tells nc77.sfx to read them.
-  function writeSfx(change) {
-    if (change.enabled !== undefined) sfxEnabled = change.enabled
-    if (change.volume !== undefined) sfxVolume = Math.round(change.volume)
-    var settings = {}
-    try {
-      settings = JSON.parse(sfxFile.text() || "{}") || {}
-    } catch (e) {
-      settings = {}
-    }
-    settings.enabled = sfxEnabled
-    if (sfxVolume >= 0) settings.volume = sfxVolume
-    sfxPending = JSON.stringify(settings, null, 2) + "\n"
-    if (!writer.running) flushSfx()
-  }
-
-  function flushSfx() {
-    if (sfxPending === null) return
-    writer.command = ["sh", "-c", "mkdir -p \"$(dirname \"$2\")\" && printf %s \"$1\" > \"$2.tmp\" && mv \"$2.tmp\" \"$2\"", "sh", sfxPending, sfxPath]
-    sfxPending = null
-    writer.running = true
-  }
-
   onLiveSinksChanged: Qt.callLater(snapshot)
   onLiveSourcesChanged: Qt.callLater(snapshot)
   onLiveStreamsChanged: Qt.callLater(snapshot)
@@ -159,38 +133,22 @@ Tab {
   PwObjectTracker { objects: tab.liveSinks }
   PwObjectTracker { objects: tab.liveSources }
   PwObjectTracker { objects: tab.liveStreams }
+  PwObjectTracker { objects: [tab.sink, tab.source].filter(function(n) { return !!n }) }
 
-  FileView {
-    id: sfxFile
+  // nc77.sfx watches the same file; the reload makes it read a file that did
+  // not exist when it started.
+  JsonFile {
+    id: sfx
 
     path: tab.sfxPath
-    watchChanges: true
-    printErrors: false
-    onLoaded: {
-      var read = {}
-      try {
-        read = JSON.parse(sfxFile.text() || "{}") || {}
-      } catch (e) {
-        read = {}
-      }
-      tab.sfxEnabled = read.enabled !== false
-      tab.sfxVolume = typeof read.volume === "number" ? Math.max(0, Math.min(100, Math.round(read.volume))) : -1
-    }
-    onLoadFailed: {
-      tab.sfxEnabled = true
-      tab.sfxVolume = -1
-    }
-    onFileChanged: sfxFile.reload()
+    onWritten: Commons.IpcRegistry.call("nc77.sfx", "reload", [])
   }
 
-  Process {
-    id: writer
-
-    onExited: {
-      Commons.IpcRegistry.call("nc77.sfx", "reload", [])
-      tab.flushSfx()
-    }
-  }
+  info: ({
+    sink: sink ? String(sink.name) : null, sinkBound: !!(sink && sink.ready),
+    source: source ? String(source.name) : null, nodes: nodes.length,
+    sinks: sinkRows.length, sources: sourceRows.length, streams: streamRows.length
+  })
 
   rows: {
     var none = [t("sound.none", "None")]
@@ -252,12 +210,12 @@ Tab {
       {
         label: t("sound.sfx", "Interface Sounds"), control: "toggle", reset: true,
         get: function() { return tab.sfxEnabled },
-        set: function(on) { tab.writeSfx({ enabled: on }) }
+        set: function(on) { sfx.update({ enabled: on }) }
       },
       {
-        label: t("sound.sfx.volume", "Interface Volume"), control: "slider", reset: sfxDefault,
+        label: t("sound.sfx.volume", "Interface Volume"), control: "slider", reset: tab.sfxDefault,
         get: function() { return tab.sfxVolume >= 0 ? tab.sfxVolume : tab.sfxDefault },
-        set: function(v) { tab.writeSfx({ volume: v }) },
+        set: function(v) { sfx.update({ volume: Math.round(v) }) },
         enabled: function() { return tab.sfxEnabled }
       }
     )

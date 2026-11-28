@@ -1,4 +1,4 @@
-// One entry of a tab's rows (Tab.qml): a section band, a line of text, or a
+// One entry of a tab's rows (HubTab.qml): a section band, a line of text, or a
 // label with its control. Placed by the column; x is the column's left edge,
 // the band's (Tokens.shape.settings.bandX).
 pragma ComponentBehavior: Bound

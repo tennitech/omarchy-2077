@@ -1,5 +1,5 @@
-// What a hub tab is: data, drawn by the frame. A tab file in tabs/ is a Tab
-// that sets `rows` and, if it has any, `side`; the frame sets `hub` before
+// What a hub tab is: data, drawn by the frame. A tab file (<Name>Tab.qml)
+// is a HubTab that sets `rows` and, if it has any, `side`; the frame sets `hub` before
 // the tab is shown and draws the rows in the scrolling column.
 //
 // rows: the column, top to bottom. Each entry is one of
@@ -24,6 +24,8 @@ Item {
   property var hub: null
   property var rows: []
   property var side: []
+  // Anything the tab wants the frame's IPC state to carry (scene checks).
+  property var info: ({})
 
   function t(key, english) {
     return hub ? hub.t(key, english) : english

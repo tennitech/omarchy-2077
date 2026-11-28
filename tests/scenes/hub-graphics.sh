@@ -19,7 +19,7 @@ expect() { # expect <what> <got> <wanted>
   if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); fi
 }
 hub_state() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null'; }
-row() { hub_state | jq -r --arg l "$1" --arg k "${2:-value}" 'first(.rows[] | select(.label == $l) | .[$k]) // "missing"'; }
+row() { hub_state | jq -r --arg l "$1" --arg k "${2:-value}" '[.rows[] | select(.label == $l)] | if length == 0 then "missing" else (.[0][$k] | tostring) end'; }
 fxkey() { vm_sh "jq -r '.$1' ~/.config/omarchy-2077/fx.json 2>/dev/null"; }
 key() { vm key "$1"; sleep 0.2; }
 park_pointer() { vm_sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'; }
@@ -51,11 +51,12 @@ setup() {
     hyprctl -j getoption animations:enabled | jq -r "if has(\"bool\") then .bool else (.int != 0) end" >/tmp/nc77-anim'
   say "before: fx.json $(vm_sh 'cat ~/.config/omarchy-2077/fx.json 2>/dev/null | tr -d "\n " || echo none'), animations $(vm_sh 'cat /tmp/nc77-anim')"
 
+  vm_sh 'mkdir -p ~/.config/omarchy-2077 && echo "{}" >~/.config/omarchy-2077/fx.json'
   summon graphics
   expect "opens on the tab asked for" "$(hub_state | jq -r .tab)" graphics
 
   # Elsewhere -> hub.
-  vm_sh 'mkdir -p ~/.config/omarchy-2077 && echo "{\"level\":\"full\"}" >~/.config/omarchy-2077/fx.json'; sleep 0.1
+  vm_sh 'echo "{\"level\":\"full\"}" >~/.config/omarchy-2077/fx.json'; sleep 0.1
   expect "fx.json level full shows" "$(row "Effects Level" text)" Full
   expect "full turns Curvature on" "$(row Curvature)" true
   vm_sh 'echo "{\"level\":\"off\"}" >~/.config/omarchy-2077/fx.json'; sleep 0.1

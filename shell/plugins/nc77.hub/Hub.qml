@@ -3,7 +3,7 @@
 // page made real: tab strip with its [1] and [3] keys, the scrolling column
 // of the current tab, side buttons, DEFAULTS, the hint bar and the ornaments,
 // on the curved screen of Tokens.shape.lens.menu. Tabs are listed in Tabs.js
-// and loaded one at a time; each is data (Tab.qml).
+// and loaded one at a time; each is data (HubTab.qml).
 //
 // omarchy-shell shell summon nc77.hub '{"tab":"sound"}'
 //
@@ -14,7 +14,6 @@
 // had focus gets it back.
 pragma ComponentBehavior: Bound
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.Commons as Commons
@@ -36,11 +35,11 @@ Item {
   // It is drawn only once a key has been pressed, so the screen opens clean.
   property int cursor: -1
   property bool cursorShown: false
-  property string fxLevel: Tokens.fx.initial
+  readonly property string fxLevel: Tokens.fx.levels.indexOf(String(fxFile.content.level)) >= 0 ? String(fxFile.content.level) : Tokens.fx.initial
   readonly property bool fx: fxLevel !== "off"
 
   readonly property var tabs: Tabs.list
-  readonly property Tab page: loader.item as Tab
+  readonly property HubTab page: loader.item as HubTab
   readonly property var pageRows: page ? page.rows : []
   readonly property var pageSide: page ? page.side : []
   readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
@@ -159,7 +158,7 @@ Item {
     }
     return {
       opened: opened, tab: tabs[current].id, cursor: cursorShown ? cursor : null,
-      fx: fxLevel, rows: out, side: pageSide.map(function(s) { return String(s.label) })
+      fx: fxLevel, info: page ? page.info : null, rows: out, side: pageSide.map(function(s) { return String(s.label) })
     }
   }
 
@@ -170,23 +169,10 @@ Item {
   }
 
   // The effects level the Graphics tab and `omarchy-2077 fx` write.
-  FileView {
+  JsonFile {
     id: fxFile
 
     path: root.configHome + "/omarchy-2077/fx.json"
-    watchChanges: true
-    printErrors: false
-    onLoaded: {
-      var level = ""
-      try {
-        level = String((JSON.parse(fxFile.text() || "{}") || {}).level || "")
-      } catch (e) {
-        level = ""
-      }
-      root.fxLevel = Tokens.fx.levels.indexOf(level) >= 0 ? level : Tokens.fx.initial
-    }
-    onLoadFailed: root.fxLevel = Tokens.fx.initial
-    onFileChanged: fxFile.reload()
   }
 
   Loader {
@@ -270,6 +256,13 @@ Item {
         fill: Tokens.color.bg
         fillEnd: Tokens.color.bgDeep
         fillVertical: true
+      }
+
+      // Edge columns, the boxed mark at the bottom left, the code at the foot.
+      NcEdges {
+        anchors.fill: parent
+        seed: "settings"
+        lens: Tokens.shape.lens.menu
       }
 
       // A click on empty ground takes the focus back from a control.
@@ -372,17 +365,6 @@ Item {
         }
       }
 
-      NcTilt {
-        x: Nc.px(keys.settings.microFootX)
-        y: Nc.px(keys.settings.microFootY)
-        lens: Tokens.shape.lens.menu
-
-        NcMicro {
-          seed: "settings footer"
-          lines: 3
-          chars: 96
-        }
-      }
 
       NcHintBar {
         lens: Tokens.shape.lens.menu
