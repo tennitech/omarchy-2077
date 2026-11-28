@@ -41,9 +41,10 @@ controls on pages 4 and 5
 `tools/shots gallery` blends each with its reference. Page 10 (Curvature)
 shows the curved parts of those four at full size: the bowed rules, the
 tilted columns and corner widgets, and the text that leans near the edges.
-Page 11 (Holo) shows the holo icons. Page 12 (Motion), the last, replays
+Page 11 (Holo) shows the holo icons. Page 12 (Motion) replays
 every motion component on a loop, for a 60 fps recording
-(`MOTION_SECS=6 tools/shots motion gallery-motion`).
+(`MOTION_SECS=6 tools/shots motion gallery-motion`). Page 13 (Glyphs), the
+last, shows the line glyphs in `icons/` and the pip row.
 
 ## Nc (singleton)
 
@@ -304,6 +305,37 @@ An SVG drawn in one token colour, whatever colours the file uses. Icons live in
 
 ```qml
 NcIcon { source: Qt.resolvedUrl("kit/icons/arrow.svg"); color: Tokens.color.cyan }
+```
+
+The set:
+
+| Files | Use |
+|---|---|
+| `ws-<kind>.svg`, `ws-<kind>-on.svg` | Hub tab glyphs for what a tab holds (`terminal`, `browser`, `files`, `editor`, `media`, `chat`, `app`, `empty`): a cut square frame at rest, a diamond frame on the current tab (inventory: INVENTORY's diamond against JOURNAL's square). |
+| `signal`, `signal-off`, `ethernet` | Network: wireless, none, wired. |
+| `volume`, `volume-mute` | Output volume. |
+| `battery`, `battery-charge` | Battery, solid like the reference's currency glyph; with a bolt while charging. |
+| `memory` | Memory, solid like the reference's weight glyph. |
+| `media`, `update` | Now playing; an update is waiting. |
+| `arrow`, `grid`, `enter`, `mouse` | Pointer, list, the Enter key chip, the mouse key hint. |
+
+## NcPips
+
+A row of cells for a count of things and the one that is current: the meter
+under a hub stat (inventory LEVEL). Filled cells are dim blocks that run into
+one bar, the current one is bright and lit, empty ones are ticks.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `model` | `[]` | One entry per cell: `0` empty, `1` filled, `2` current. |
+| `color` | `Tokens.color.cyan` | The current cell and its light. |
+| `dimColor` | `Tokens.color.cyanDim` | Filled cells and ticks. |
+| `pitch` | `Nc.px(Tokens.shape.hubBar.pip.pitch)` | Width of a cell. |
+| `cellHeight`, `tickHeight` | `Tokens.shape.hubBar.pip.h`, `.tick` | Height of a block and of a tick. |
+| `fx` | `Nc.fxOf()` | The light on the current cell. |
+
+```qml
+NcPips { model: [1, 2, 0, 0, 0] }
 ```
 
 ## NcHoloIcon
