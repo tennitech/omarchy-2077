@@ -14,8 +14,16 @@ Item {
   // Sagitta of the bow: positive sags at the centre, negative rises. With a
   // `lens` (one of Tokens.shape.lens) it is what the curved screen gives a
   // level line of this width at this height.
-  property real sag: lens ? Nc.snap(Nc.lensBow(lens, Nc.fromCentre(root, width / 2, 0), width)) : 0
+  property real sag: lens ? Nc.snap(Nc.lensBow(lens, Qt.point(0, ends), width)) : 0
   property var lens: null
+  // Height from the screen centre of the centre line through the rule's
+  // ends, the height lensBow takes. It is found without reading `sag`, so it
+  // cannot loop: `level` is that line at the item's top. Above the centre
+  // the band bows down from its ends, so they sit there. Below it the band
+  // rises from its ends, drawn |sag| lower; solving ends = level + |sag| with
+  // |sag| = ends * g / (1 + g) gives ends = level * (1 + g).
+  readonly property real level: lens ? Nc.fromCentre(root, width / 2, thickness / 2).y : 0
+  readonly property real ends: level > 0 ? level * (1 + Nc.lensK(lens) * width * width / 4) : level
   // Length at each end over which the line fades in from nothing; 0 is no
   // fade. Tokens.shape.rule.fadeLength is the section-rule value.
   property real fade: 0
