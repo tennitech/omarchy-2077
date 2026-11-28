@@ -21,8 +21,8 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml"]
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature", "motion"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml", "PageMotion.qml"]
   readonly property int specimenPages: 5
   readonly property bool calibration: page >= specimenPages
 

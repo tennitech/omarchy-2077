@@ -33,19 +33,32 @@ Sheet {
   }
 
   Repeater {
+    id: items
+
     model: root.ref.items.y
 
     NcMenuItem {
+      id: item
+
       required property int modelData
       required property int index
 
       x: Nc.px(root.ref.items.x)
       y: Nc.px(modelData)
       text: root.t("menu.calibration." + index)
-      selected: index === root.current
+      // The selected look swaps in once the brackets have arrived.
+      selected: mover.settled !== null ? mover.settled === item : index === root.current
       fx: root.fx
       onActivated: root.current = index
     }
+  }
+
+  // The selection travels between the items; drawn only while it moves.
+  NcBracketMove {
+    id: mover
+
+    anchors.fill: parent
+    target: items.count > 0 ? items.itemAt(root.current) : null
   }
 
   // The column sits left of the screen centre and below it, so the curved

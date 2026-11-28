@@ -8,3 +8,4 @@ menu	main-menu	100,400,560,660
 hub	journal	0,0,1920,400
 dialog	confirm-save	560,0,820,520
 curvature
+motion
