@@ -19,6 +19,14 @@ NcControl {
   readonly property real bar: Nc.px(Tokens.shape.selectedEdgeBar + Tokens.shape.strokeStrong * 2)
   readonly property real pad: Nc.px(Tokens.shape.chamfer.lg)
   readonly property real edge: Nc.px(Tokens.shape.chamfer.sm)
+  // The list's selection is on this row (not keyboard focus alone): its
+  // arrival plays the fill flash.
+  readonly property bool chosen: enabled && (selected || hasCursor)
+
+  onChosenChanged: {
+    if (root.chosen) flash.play()
+    else flash.stop()
+  }
 
   implicitWidth: Nc.px(Tokens.shape.controlWidth)
   implicitHeight: Nc.px(subtitle !== "" ? Tokens.shape.rowPitch + Tokens.shape.controlHeight - Tokens.shape.chamfer.md : Tokens.shape.rowPitch)
@@ -42,6 +50,18 @@ NcControl {
     outlineWidth: Nc.line(root.marked ? Tokens.shape.strokeStrong : Tokens.shape.stroke)
 
     Behavior on fill { ColorAnimation { duration: Commons.Style.duration(Tokens.motion.fast) } }
+  }
+
+  // Over the plate, under the edge bar and the text; nothing is drawn at
+  // rest. The settings-row flash (index 2d): full in one frame, then fades.
+  NcFillFlash {
+    id: flash
+
+    anchors.fill: parent
+    variant: "settings"
+    chamfer: plate.chamfer
+    tabWidth: plate.tabWidth
+    tabDepth: plate.tabDepth
   }
 
   Rectangle {
