@@ -99,6 +99,15 @@ Item {
     select((current + by + tabs.length) % tabs.length)
   }
 
+  // The keys go to the frame, or to the text of a field row under the
+  // cursor (KEY BINDINGS' filter), once the row exists.
+  function settleFocus() {
+    Qt.callLater(function() {
+      let row = column.currentRow
+      if (!(root.cursorShown && row && row.takeKeys())) keys.forceActiveFocus()
+    })
+  }
+
   // Up/Down: through the strip (-1) and the rows that take input.
   function move(by) {
     let last = column.stops.length - 1
@@ -143,12 +152,20 @@ Item {
     let rows = pageRows, out = []
     for (let i = 0; i < rows.length; i++) {
       let r = rows[i]
+      if (typeof r.shown === "function" && r.shown() !== true) continue
       if (r.band !== undefined) {
         out.push({ band: String(r.band) })
         continue
       }
       let item = { label: typeof r.label === "function" ? String(r.label()) : String(r.label || ""), control: String(r.control || "note") }
       if (typeof r.get === "function") item.value = r.get()
+      if (r.control === "stat") item.text = String(typeof r.text === "function" ? r.text() : r.text)
+      if (r.control === "keys") {
+        let chords = typeof r.keys === "function" ? r.keys() : (r.keys || [])
+        item.text = chords.map(function(chord) {
+          return chord.map(function(k) { return k.label ? String(k.label) : "MOUSE" }).join(" + ")
+        }).join(" / ")
+      }
       if (r.control === "selector") {
         let options = typeof r.options === "function" ? r.options() : (r.options || [])
         item.text = String(options[item.value] || "")
@@ -230,7 +247,7 @@ Item {
           root.cursorShown = shown
           return
         }
-        keys.forceActiveFocus()
+        root.settleFocus()
         event.accepted = true
       }
 

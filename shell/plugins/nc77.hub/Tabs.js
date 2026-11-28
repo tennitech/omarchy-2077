@@ -13,8 +13,8 @@ var list = [
   { id: "network", title: "Network", file: "StubTab.qml" },
   { id: "display", title: "Display", file: "StubTab.qml" },
   { id: "graphics", title: "Graphics", file: "GraphicsTab.qml" },
-  { id: "power", title: "Power", file: "StubTab.qml" },
-  { id: "interface", title: "Interface", file: "StubTab.qml" },
-  { id: "keybindings", title: "Key Bindings", file: "StubTab.qml" },
+  { id: "power", title: "Power", file: "PowerTab.qml" },
+  { id: "interface", title: "Interface", file: "InterfaceTab.qml" },
+  { id: "keybindings", title: "Key Bindings", file: "KeyBindingsTab.qml" },
   { id: "journal", title: "Journal", file: "StubTab.qml" }
 ]

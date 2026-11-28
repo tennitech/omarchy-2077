@@ -30,7 +30,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T05 | Top bar | P0 | 2 | Normal | in review: draft #72 (bar built and installed; scenes bar, bar-plain, bar-click, bar-survive, bar-multi green; not done: bottom position and notch floor unverified, multi-monitor scale wrong (kit `Nc.s` follows the focused monitor), tray drawer not exercised, hub routing only via the stock fallback) |
 | T06 | Menu and launcher | P0 | 2 | Normal | todo |
 | T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | in review (#71): frame, SOUND and GRAPHICS built, scenes `hub-sound` and `hub-graphics` green with their state checks; kit additions NcEdges, NcThumb and an NcTabStrip fix; not verified: 2560x1440 / scale 2, motion, real audio hardware |
-| T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | todo |
+| T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | slice A (POWER, INTERFACE, KEY BINDINGS) in progress, branch `t08-hub-tabs-a`; slice B (NETWORK, DISPLAY) waits for the confirm dialog (T11) |
 | T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | todo |
 | T10 | Notification toasts | P0 | 2 | Normal | todo |
 | T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | todo |
