@@ -28,7 +28,7 @@ jobs:
   scenes:
     # Same runner as upstream's test.yml: its /dev/shm holds the 4 GB image.
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -84,7 +84,14 @@ jobs:
       - name: Scenes
         run: tools/shots scenes
 
+      # Kit pages, so a kit: PR can be judged from the artifact (out/gallery, out/sxs/gallery-*)
+      # without a local VM. Runs after the scenes so a gallery failure never hides them.
+      - name: Gallery
+        if: always()
+        run: tools/shots gallery
+
       - name: Motion
+        if: always()
         run: tools/shots motion stock-menu
 
       - name: Shut down
