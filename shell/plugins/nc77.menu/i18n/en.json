@@ -7,5 +7,21 @@
   "hint.select": "Select",
   "hint.apply": "Apply",
   "hint.back": "Back",
-  "hint.close": "Close"
+  "hint.close": "Close",
+  "hint.launch": "Launch",
+  "hint.group": "Category",
+  "hint.uninstall": "Uninstall",
+  "group.all": "All",
+  "group.development": "Develop",
+  "group.graphics": "Graphics",
+  "group.internet": "Internet",
+  "group.media": "Media",
+  "group.office": "Office",
+  "group.games": "Games",
+  "group.education": "Education",
+  "group.science": "Science",
+  "group.settings": "Settings",
+  "group.system": "System",
+  "group.utility": "Utilities",
+  "group.other": "Other"
 }

@@ -1517,7 +1517,8 @@ Item {
     var row = displayModel.get(index)
     return {
       itemId: row.itemId, kind: row.kind, label: row.label, detail: row.detail, path: row.path,
-      action: row.action, target: row.target, icon: row.icon, disabled: row.disabled, childCount: row.childCount
+      action: row.action, target: row.target, icon: row.icon, disabled: row.disabled, childCount: row.childCount,
+      appIcon: row.appIcon, appId: row.appId, provider: row.provider
     }
   }
 
@@ -1572,7 +1573,122 @@ Item {
     if (root.filterText.trim() && row.detail) text = text ? row.detail + "\n" + text : row.detail
     return text
   }
-  readonly property bool cardShown: !!root.currentRow && (root.currentDescription !== "" || root.currentChord !== "")
+  readonly property bool cardShown: !!root.currentRow && (root.currentDescription !== "" || root.currentChord !== ""
+    || (root.appsGrid && root.currentRow.kind === "app"))
+
+  // ---- the launcher: the apps provider as an inventory grid (S05, ADR-002) ----
+
+  // The Apps row opens the grid here. Upstream's row runs the dock's app grid
+  // (its action wins over its provider); ADR-002 makes the launcher this page.
+  readonly property bool appsGrid: !root.dmenuActive && root.activeMenu === "apps"
+
+  function openRow(index, fromPointer) {
+    if (!root.dmenuActive && root.rowSelectable(index)) {
+      var row = displayModel.get(index)
+      if (row.provider === "apps" && row.kind !== "app") {
+        root.setActiveMenu(row.itemId, true, fromPointer)
+        return
+      }
+    }
+    root.activateIndex(index, fromPointer)
+  }
+
+  // Desktop categories folded into the tabs over the grid, in tab order.
+  readonly property var groupOrder: ["development", "graphics", "internet", "media", "office", "games", "education", "science", "settings", "system", "utility", "other"]
+  readonly property var groupOf: ({
+    "Development": "development", "Graphics": "graphics", "Network": "internet", "AudioVideo": "media", "Audio": "media",
+    "Video": "media", "Office": "office", "Game": "games", "Education": "education", "Science": "science",
+    "Settings": "settings", "System": "system", "Utility": "utility"
+  })
+  property var appGroups: ({})
+  property string appGroup: "all"
+
+  function readAppGroups() {
+    if (!root.appLibrary) return
+    var rows = root.appLibrary.sortedEntries("")
+    var out = ({})
+    for (var i = 0; i < rows.length; i++) {
+      var entry = rows[i].entry
+      var id = String(entry.id || "")
+      if (!id) continue
+      var group = "other"
+      var cats = entry.categories || []
+      for (var c = 0; c < cats.length; c++) {
+        if (root.groupOf[cats[c]]) { group = root.groupOf[cats[c]]; break }
+      }
+      out[id] = group
+    }
+    root.appGroups = out
+  }
+
+  readonly property var appGroupList: {
+    var seen = ({})
+    for (var id in root.appGroups) seen[root.appGroups[id]] = true
+    return ["all"].concat(root.groupOrder.filter(function(group) { return seen[group] === true }))
+  }
+
+  // displayModel indexes of the app rows the current tab shows.
+  readonly property var gridIndices: root.gridRows(root.layoutSerial, root.appGroup, root.appGroups, root.appsGrid)
+
+  function gridRows(_serial, group, groups, on) {
+    var out = []
+    if (!on) return out
+    for (var i = 0; i < displayModel.count; i++) {
+      var row = displayModel.get(i)
+      if (row.kind !== "app") continue
+      if (group !== "all" && (groups[row.appId] || "other") !== group) continue
+      out.push(i)
+    }
+    return out
+  }
+
+  onGridIndicesChanged: {
+    if (!root.appsGrid || root.gridIndices.length === 0) return
+    if (root.gridIndices.indexOf(root.selectedIndex) < 0) {
+      root.selectedIndex = root.gridIndices[0]
+      root.cursorActive = true
+    }
+  }
+
+  onAppsGridChanged: {
+    if (!root.appsGrid) return
+    root.appGroup = "all"
+    root.readAppGroups()
+  }
+
+  onAppGroupChanged: groupTabs.currentIndex = Math.max(0, root.appGroupList.indexOf(root.appGroup))
+
+  function gridRow(index, _serial) {
+    if (index < 0 || index >= displayModel.count) return ({ label: "", appIcon: "" })
+    var row = displayModel.get(index)
+    return { label: row.label, appIcon: row.appIcon }
+  }
+
+  // Arrow keys in the grid: across by one, down by a row.
+  function gridStep(by) {
+    var list = root.gridIndices
+    if (list.length === 0) return
+    var at = list.indexOf(root.selectedIndex)
+    at = at < 0 ? 0 : Math.max(0, Math.min(list.length - 1, at + by))
+    root.disarmPointer()
+    root.cursorActive = true
+    root.selectedIndex = list[at]
+    appGrid.positionViewAtIndex(at, GridView.Contain)
+  }
+
+  function stepGroup(by) {
+    var list = root.appGroupList
+    var at = list.indexOf(root.appGroup)
+    root.appGroup = list[(((at + by) % list.length) + list.length) % list.length]
+  }
+
+  Connections {
+    target: root.appLibrary
+
+    function onAppsChanged() {
+      if (root.appsGrid) root.readAppGroups()
+    }
+  }
 
   // The breadcrumb over the list: where the list is, in microtext.
   readonly property string crumb: {
@@ -1643,6 +1759,13 @@ Item {
       // The footer hints in order, each with where it is on screen.
       var hints = []
       var hintRects = []
+      // The first visible launcher slots, with where they are.
+      var tiles = []
+      for (var t = 0; root.appsGrid && t < Math.min(root.gridIndices.length, Tokens.shape.launcher.columns * 2); t++) {
+        var slot = appGrid.itemAtIndex(t)
+        var sp = slot ? slot.mapToItem(null, 0, 0) : null
+        tiles.push({ id: displayModel.get(root.gridIndices[t]).itemId, rect: sp ? [Math.round(sp.x), Math.round(sp.y), Math.round(slot.width), Math.round(slot.height)] : null })
+      }
       var n = 0
       for (var h = 0; h < hintBar.children.length; h++) {
         var child = hintBar.children[h]
@@ -1657,7 +1780,8 @@ Item {
         selected: root.cursorActive ? root.selectedIndex : -1, crumb: root.crumb, fx: root.fxLevel,
         card: root.cardShown ? { title: descCard.title, text: root.currentDescription, chord: root.currentChord } : null,
         version: versionLine.text, code: codeLine.text, hints: hints, hintRects: hintRects,
-        chords: Object.keys(root.chords).length, history: root.history, rows: rows
+        chords: Object.keys(root.chords).length, history: root.history, rows: rows,
+        grid: root.appsGrid ? { group: root.appGroup, groups: root.appGroupList, count: root.gridIndices.length, tiles: tiles } : null
       })
     }
   }
@@ -1741,6 +1865,27 @@ Item {
           return
         }
 
+        // The launcher grid moves in two directions and steps through its tabs.
+        if (root.appsGrid && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0) {
+          var across = Tokens.shape.launcher.columns
+          var grid = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -across, [Qt.Key_Down]: across }
+          if (grid[event.key] !== undefined) {
+            root.gridStep(grid[event.key])
+            event.accepted = true
+            return
+          }
+          if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Tab) {
+            root.stepGroup(1)
+            event.accepted = true
+            return
+          }
+          if (event.key === Qt.Key_PageUp || event.key === Qt.Key_Backtab) {
+            root.stepGroup(-1)
+            event.accepted = true
+            return
+          }
+        }
+
         if (event.key === Qt.Key_Delete) {
           root.requestDeleteSelected()
           event.accepted = true
@@ -1770,7 +1915,7 @@ Item {
           if (root.dmenuActive) {
             if (root.mode === "input") root.applyDmenuSelection(root.filterText)
             else if (displayModel.count > 0) root.activateIndex(root.cursorActive ? root.selectedIndex : 0)
-          } else if (root.cursorActive) root.activateIndex(root.selectedIndex)
+          } else if (root.cursorActive) root.openRow(root.selectedIndex)
           else root.settleCursor()
           event.accepted = true
         }
@@ -1888,6 +2033,7 @@ Item {
     Item {
       id: listBox
 
+      visible: !root.appsGrid
       x: Nc.px(Tokens.shape.menuColumn.itemX)
       y: Nc.px(Tokens.shape.menuColumn.itemY)
       width: root.rowWidth
@@ -1966,7 +2112,7 @@ Item {
               root.altHeld = (mouse.modifiers & Qt.AltModifier) !== 0
               root.cursorActive = true
               root.selectedIndex = slot.index
-              root.activateIndex(slot.index, mouseArea.mapToItem(null, mouse.x, mouse.y))
+              root.openRow(slot.index, mouseArea.mapToItem(null, mouse.x, mouse.y))
             }
           }
         }
@@ -1997,7 +2143,114 @@ Item {
       y: listBox.y
       height: resultList.height
       flickable: resultList
-      visible: resultList.contentHeight > resultList.height + 1
+      visible: !root.appsGrid && resultList.contentHeight > resultList.height + 1
+    }
+
+    // ---- the launcher grid (S05): tabs, heading, slots ----
+
+    Item {
+      id: launcher
+
+      anchors.fill: parent
+      visible: root.appsGrid
+
+      NcTabStrip {
+        id: groupTabs
+
+        x: Nc.px(Tokens.shape.launcher.gridX)
+        y: Nc.px(Tokens.shape.launcher.tabsY)
+        model: root.appGroupList.map(function(group) { return strings.t("group." + group) })
+        currentIndex: Math.max(0, root.appGroupList.indexOf(root.appGroup))
+        prevKey: "PGUP"
+        nextKey: "PGDN"
+        labelStyle: "hubTab"
+        activeFocusOnTab: false
+        fx: root.fx
+        onMoved: function(index) {
+          root.appGroup = root.appGroupList[index]
+          filterInput.forceActiveFocus()
+        }
+      }
+
+      NcLabel {
+        x: Nc.px(Tokens.shape.launcher.gridX) + Nc.px(Tokens.shape.chamfer.sm)
+        y: Nc.px(Tokens.shape.launcher.headingY)
+        text: strings.t("group." + root.appGroup) + "  " + root.gridIndices.length
+        style: "heading"
+        color: Tokens.color.red
+      }
+
+      GridView {
+        id: appGrid
+
+        x: Nc.px(Tokens.shape.launcher.gridX)
+        y: Nc.px(Tokens.shape.launcher.gridY)
+        width: Nc.px(Tokens.shape.launcher.pitchX * Tokens.shape.launcher.columns)
+        height: Nc.px(Tokens.shape.launcher.gridEnd) - y
+        cellWidth: Nc.px(Tokens.shape.launcher.pitchX)
+        cellHeight: Nc.px(Tokens.shape.launcher.pitchY)
+        clip: true
+        interactive: false
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.gridIndices
+
+        WheelHandler {
+          acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+          target: null
+          onWheel: function(event) {
+            var delta = event.pixelDelta.y * Style.touchpadScrollFactor || event.angleDelta.y / 120 * appGrid.cellHeight
+            var bottom = appGrid.originY + Math.max(0, appGrid.contentHeight - appGrid.height)
+            appGrid.contentY = Math.max(appGrid.originY, Math.min(bottom, appGrid.contentY - delta))
+            event.accepted = true
+          }
+        }
+
+        delegate: Item {
+          id: cell
+
+          required property int modelData
+          required property int index
+          readonly property var row: root.gridRow(cell.modelData, root.layoutSerial)
+
+          width: appGrid.cellWidth
+          height: appGrid.cellHeight
+
+          NcTile {
+            id: tile
+
+            image: root.appLibrary ? root.appLibrary.iconSource(cell.row.appIcon) : ""
+            text: cell.row.label
+            selected: root.cursorActive && cell.modelData === root.selectedIndex
+            tappable: false
+            fx: root.fx
+          }
+
+          MouseArea {
+            id: tileMouse
+
+            anchors.fill: tile
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onEntered: root.selectFromPointer(cell.modelData, cell, { x: tileMouse.mouseX, y: tileMouse.mouseY })
+            onPositionChanged: function(mouse) {
+              root.selectFromPointer(cell.modelData, cell, mouse)
+            }
+            onClicked: function(mouse) {
+              root.cursorActive = true
+              root.selectedIndex = cell.modelData
+              root.activateIndex(cell.modelData, tileMouse.mapToItem(null, mouse.x, mouse.y))
+            }
+          }
+        }
+      }
+
+      NcScrollbar {
+        x: appGrid.x + appGrid.width
+        y: appGrid.y
+        height: appGrid.height
+        flickable: appGrid
+        visible: appGrid.contentHeight > appGrid.height + 1
+      }
     }
 
     // ---- the version block at the foot of the column ----
@@ -2085,8 +2338,8 @@ Item {
       id: descCard
 
       x: Nc.px(Tokens.shape.menuColumn.cardRight) - width
-      y: Nc.px(Tokens.shape.menuColumn.cardY)
-      width: Nc.px(Tokens.shape.menuColumn.cardWidth)
+      y: Nc.px(root.appsGrid ? Tokens.shape.launcher.cardY : Tokens.shape.menuColumn.cardY)
+      width: root.appsGrid ? Nc.px(Tokens.shape.menuColumn.cardRight - Tokens.shape.launcher.cardX) : Nc.px(Tokens.shape.menuColumn.cardWidth)
       height: implicitHeight
       visible: root.cardShown
       title: root.currentRow ? root.plainLabel(root.currentRow.label) : ""
@@ -2095,6 +2348,19 @@ Item {
       Column {
         width: parent.width
         spacing: Nc.px(Tokens.shape.chamfer.md)
+
+        // The app's own icon, as the inventory shows the item it describes.
+        Image {
+          visible: root.appsGrid && !!root.currentRow && root.currentRow.kind === "app"
+          width: Nc.px(Tokens.shape.launcher.iconSize)
+          height: width
+          source: visible && root.appLibrary ? root.appLibrary.iconSource(root.currentRow.appIcon) : ""
+          sourceSize.width: Math.round(width * Nc.dpr)
+          sourceSize.height: Math.round(height * Nc.dpr)
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          smooth: true
+        }
 
         NcLabel {
           width: parent.width
@@ -2132,7 +2398,9 @@ Item {
       y: Nc.px(Tokens.shape.menuColumn.hintY) - height / 2
       fx: root.fx
       model: {
-        var hints = [{ key: "ENTER", label: strings.t(root.mode === "input" ? "hint.apply" : "hint.select") }]
+        var hints = [{ key: "ENTER", label: strings.t(root.mode === "input" ? "hint.apply" : root.appsGrid ? "hint.launch" : "hint.select") }]
+        if (root.appsGrid) hints.push({ key: "PGDN", label: strings.t("hint.group") })
+        if (root.appsGrid) hints.push({ key: "DEL", label: strings.t("hint.uninstall") })
         if (!root.dmenuActive && root.activeMenu !== "root") hints.push({ key: "BKSP", label: strings.t("hint.back") })
         hints.push({ key: "ESC", label: strings.t("hint.close") })
         return hints
@@ -2141,9 +2409,13 @@ Item {
         var label = hintBar.model[index].key
         if (label === "ENTER") {
           if (root.mode === "input") root.applyDmenuSelection(root.filterText)
-          else if (root.cursorActive) root.activateIndex(root.selectedIndex)
+          else if (root.cursorActive) root.openRow(root.selectedIndex)
         } else if (label === "BKSP") {
           root.goBack()
+        } else if (label === "PGDN") {
+          root.stepGroup(1)
+        } else if (label === "DEL") {
+          root.requestDeleteSelected()
         } else {
           root.cancel()
         }
