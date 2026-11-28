@@ -286,7 +286,7 @@
   --nc-shape-menu-column-code-y: 950px;
   --nc-shape-menu-column-rule-y: 954px;
   --nc-shape-menu-column-version-y: 982px;
-  --nc-shape-menu-column-micro-top-y: 45px;
+  --nc-shape-menu-column-micro-top-y: 92px;
   --nc-shape-menu-column-micro-ay: 1006px;
   --nc-shape-menu-column-micro-by: 1036px;
   --nc-shape-menu-column-hint-right: 1828px;
@@ -294,7 +294,7 @@
   --nc-shape-menu-column-card-right: 1839px;
   --nc-shape-menu-column-card-width: 515px;
   --nc-shape-menu-column-card-y: 438px;
-  --nc-shape-menu-column-scrim-alpha: 0.5;
+  --nc-shape-menu-column-scrim-alpha: 0.82;
   --nc-motion-fast: 90ms;
   --nc-motion-base: 160ms;
   --nc-motion-slow: 280ms;

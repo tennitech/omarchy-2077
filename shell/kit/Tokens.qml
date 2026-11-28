@@ -464,7 +464,7 @@ QtObject {
     readonly property int codeY: 950
     readonly property int ruleY: 954
     readonly property int versionY: 982
-    readonly property int microTopY: 45
+    readonly property int microTopY: 92
     readonly property int microAY: 1006
     readonly property int microBY: 1036
     readonly property int hintRight: 1828
@@ -472,7 +472,7 @@ QtObject {
     readonly property int cardRight: 1839
     readonly property int cardWidth: 515
     readonly property int cardY: 438
-    readonly property real scrimAlpha: 0.5
+    readonly property real scrimAlpha: 0.82
   }
 
   component ShapeTokens: QtObject {
