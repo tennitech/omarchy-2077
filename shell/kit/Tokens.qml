@@ -408,6 +408,38 @@ QtObject {
     readonly property real haloAlpha: 0.8
   }
 
+  component ShapeSettingsTokens: QtObject {
+    readonly property int tabsY: 51
+    readonly property int ruleX: 40
+    readonly property int ruleY: 70
+    readonly property int ruleW: 1840
+    readonly property int microTopX: 40
+    readonly property int microTopY: 70
+    readonly property int microFootX: 50
+    readonly property int microFootY: 1000
+    readonly property int columnTop: 162
+    readonly property int columnBottom: 858
+    readonly property int columnFade: 24
+    readonly property int bandX: 484
+    readonly property int bandW: 926
+    readonly property int bandText: 495
+    readonly property int bandBaseline: 28
+    readonly property int bandLead: 4
+    readonly property int bandTail: 13
+    readonly property int labelBaseline: 21
+    readonly property int scrollbarX: 1442
+    readonly property int scrollbarY: 169
+    readonly property int scrollbarH: 661
+    readonly property int sideX: 1489
+    readonly property int sideY: 466
+    readonly property int sidePitch: 73
+    readonly property int sideW: 256
+    readonly property int defaultsY: 918
+    readonly property int defaultsW: 200
+    readonly property int hintsRight: 1828
+    readonly property int hintsY: 998
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -441,6 +473,7 @@ QtObject {
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
     readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
+    readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {
