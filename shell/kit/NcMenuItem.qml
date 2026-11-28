@@ -1,5 +1,6 @@
 // Menu row: text only. Selected, hovered or focused it gets a cyan frame with
-// a hatched chip in it and a small glyph block at the right end. A tag ("ON",
+// a hatched chip in it (after a long label) and a small glyph block at the
+// right end. A tag ("ON",
 // a checked choice) is a small solid cyan block at the right end instead of
 // the glyph block. A label longer than the row is cut with an ellipsis.
 pragma ComponentBehavior: Bound
@@ -66,19 +67,23 @@ NcControl {
     color: !root.enabled ? Tokens.color.redDark : root.framed || root.hovered ? Tokens.color.cyan : Tokens.color.redMenu
   }
 
-  // The hatched chip: full inner height, just past the middle of the frame.
+  // The hatched chip: full inner height, just past the middle of the frame,
+  // or after a label that reaches past that; left out where it would run
+  // into the glyph block or the tag.
   Rectangle {
     id: chip
 
     readonly property real edge: Nc.px(Tokens.shape.strokeStrong * 2)
     readonly property real dash: Nc.px(Tokens.shape.strokeStrong * 2)
     readonly property real pitch: Nc.px(Tokens.shape.chamfer.sm)
+    readonly property real home: Nc.snap(parent.width * Tokens.shape.rowPitch / (Tokens.shape.rowPitch * 2 + Tokens.shape.chamfer.field))
+    readonly property real end: root.width - root.inset * 2 - (tagBox.visible ? tagBox.width : glyphs.width)
 
-    x: Nc.snap(parent.width * Tokens.shape.rowPitch / (Tokens.shape.rowPitch * 2 + Tokens.shape.chamfer.field))
+    x: Math.max(home, Nc.snap(label.x + label.width + root.inset))
     y: root.line
     width: Nc.px(Tokens.shape.rowPitch + Tokens.shape.chamfer.sm + Tokens.shape.stroke)
     height: parent.height - root.line * 2
-    visible: root.framed && x > label.x + label.width + root.inset
+    visible: root.framed && x + width <= end
     color: Tokens.color.cyan
 
     Rectangle {
@@ -119,6 +124,8 @@ NcControl {
   }
 
   NcMicro {
+    id: glyphs
+
     anchors.right: parent.right
     anchors.rightMargin: root.inset
     anchors.verticalCenter: parent.verticalCenter
