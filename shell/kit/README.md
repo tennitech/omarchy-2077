@@ -511,6 +511,8 @@ The settings field with cyan text, a cyan block caret and a dim placeholder.
 | `echoMode` | `TextInput.Normal` | As `TextInput`. |
 | `maximumLength` | `32767` | As `TextInput`. |
 | `readOnly` | `false` | As `TextInput`. |
+| `inputFocus` | read-only | Whether the text has the keys. |
+| `focusInput()` | function | Gives the keys to the text (a surface that moves its own cursor, such as the hub). |
 | `edited(text)` | signal | The user changed the text. |
 | `accepted()` | signal | Enter. |
 
@@ -679,6 +681,24 @@ frame, cut to it, and the bracket corners turn cyan with the focus look.
 
 ```qml
 NcThumb { source: "file://" + wallpaper; onActivated: root.openPicker() }
+```
+
+## NcReadout
+
+The settings field showing something it takes no input for, centred where a
+selector shows its value: a reading (cyan text, with a level bar where the
+selector has its pips) or a key binding (`key-bindings`: the key's chip in
+the middle of the field). Not a control: it takes no focus. Gallery page 5.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text` | `""` | The reading. |
+| `level` | `-1` | 0..1 draws the level bar under it; below 0 none. |
+| `chords` | `[]` | A binding: chords, each a list of keys `{ label }` or `{ icon }`. Chips of a chord stand `Tokens.shape.keyChip.gap` apart; chords are parted by a slash. A binding too wide for the field is drawn smaller. |
+
+```qml
+NcReadout { text: "87%"; level: 0.87 }
+NcReadout { chords: [[{ label: "SUPER" }, { label: "RETURN" }]] }
 ```
 
 ## NcControl and NcField

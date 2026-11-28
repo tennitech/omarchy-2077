@@ -149,91 +149,113 @@ Sheet {
       }
     }
 
-    Section {
-      name: "NcListRow"
-      width: root.gutter + root.rowWidth
+    Column {
+      spacing: root.gap
 
-      Column {
-        x: root.gutter
-        spacing: root.small
+      Section {
+        name: "NcListRow"
+        width: root.gutter + root.rowWidth
 
-        Repeater {
-          model: root.looks
+        Column {
+          x: root.gutter
+          spacing: root.small
 
-          NcListRow {
-            id: row
+          Repeater {
+            model: root.looks
 
-            required property string modelData
-            required property int index
+            NcListRow {
+              id: row
 
-            width: root.rowWidth
-            text: root.t("list." + index % 3)
-            subtitle: root.t("list.sub." + index % 3)
-            tag: index === 4 || index === 1 ? root.t("list.tag") : ""
-            icon: index % 2 ? Qt.resolvedUrl("kit/icons/signal.svg") : ""
-            fx: root.fx
-            showAs: root.forced(modelData)
-            selected: modelData === "selected"
-            enabled: modelData !== "disabled"
+              required property string modelData
+              required property int index
 
-            StateName {
-              x: -root.gutter
-              anchors.verticalCenter: parent.verticalCenter
-              text: root.t("state." + row.modelData)
-            }
-          }
-        }
+              width: root.rowWidth
+              text: root.t("list." + index % 3)
+              subtitle: root.t("list.sub." + index % 3)
+              tag: index === 4 || index === 1 ? root.t("list.tag") : ""
+              icon: index % 2 ? Qt.resolvedUrl("kit/icons/signal.svg") : ""
+              fx: root.fx
+              showAs: root.forced(modelData)
+              selected: modelData === "selected"
+              enabled: modelData !== "disabled"
 
-        // One-line rows in a scrolling list with its scrollbar.
-        Item {
-          width: root.rowWidth
-          height: root.pitch * 3 + root.small * 2
-
-          Flickable {
-            id: list
-
-            property int current: 1
-
-            // Scroll just far enough to show a row that took keyboard focus.
-            function reveal(row) {
-              if (row.y < contentY) contentY = row.y
-              else if (row.y + row.height > contentY + height) contentY = row.y + row.height - height
-            }
-
-            width: parent.width - root.gap
-            height: parent.height
-            contentHeight: rows.height
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            Column {
-              id: rows
-
-              spacing: root.small
-
-              Repeater {
-                model: 6
-
-                NcListRow {
-                  required property int index
-
-                  width: list.width
-                  text: root.t("list." + index % 3)
-                  selected: index === list.current
-                  fx: root.fx
-                  onActivated: list.current = index
-                  onActiveFocusChanged: if (activeFocus) list.reveal(this)
-                }
+              StateName {
+                x: -root.gutter
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.t("state." + row.modelData)
               }
             }
           }
 
-          NcScrollbar {
-            anchors.right: parent.right
-            height: parent.height
-            flickable: list
-            fx: root.fx
+          // One-line rows in a scrolling list with its scrollbar.
+          Item {
+            width: root.rowWidth
+            height: root.pitch * 3 + root.small * 2
+
+            Flickable {
+              id: list
+
+              property int current: 1
+
+              // Scroll just far enough to show a row that took keyboard focus.
+              function reveal(row) {
+                if (row.y < contentY) contentY = row.y
+                else if (row.y + row.height > contentY + height) contentY = row.y + row.height - height
+              }
+
+              width: parent.width - root.gap
+              height: parent.height
+              contentHeight: rows.height
+              clip: true
+              boundsBehavior: Flickable.StopAtBounds
+
+              Column {
+                id: rows
+
+                spacing: root.small
+
+                Repeater {
+                  model: 6
+
+                  NcListRow {
+                    required property int index
+
+                    width: list.width
+                    text: root.t("list." + index % 3)
+                    selected: index === list.current
+                    fx: root.fx
+                    onActivated: list.current = index
+                    onActiveFocusChanged: if (activeFocus) list.reveal(this)
+                  }
+                }
+              }
+            }
+
+            NcScrollbar {
+              anchors.right: parent.right
+              height: parent.height
+              flickable: list
+              fx: root.fx
+            }
           }
+        }
+      }
+
+      // Readings and key bindings, as the hub's Power and Key Bindings tabs
+      // show them: a reading with its level, one key, a chord with an
+      // alternative, and a reading disabled.
+      Section {
+        name: "NcReadout"
+        width: root.gutter + root.rowWidth
+
+        Column {
+          x: root.gutter
+          spacing: root.small
+
+          NcReadout { text: "87%"; level: 0.87; fx: root.fx }
+          NcReadout { chords: [[{ label: "E" }]]; fx: root.fx }
+          NcReadout { chords: [[{ label: "SUPER" }, { label: "W" }], [{ label: "SUPER" }, { label: "Q" }]]; fx: root.fx }
+          NcReadout { text: "40%"; level: 0.4; enabled: false; fx: root.fx }
         }
       }
     }
