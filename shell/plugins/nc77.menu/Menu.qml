@@ -1809,7 +1809,7 @@ Item {
       }
     }
     onShownChanged: if (!shown) { cardTop = -1; maxRowsHeight = -1 }
-    onVisibleChanged: root.note("layer " + (visible ? "mapped" : "unmapped"))
+    onVisibleChanged: root.note("layer " + (panel.visible ? "mapped" : "unmapped"))
 
     // The kit reads the effects switch from the nearest `fx` (Nc.fxOf).
     property bool fx: root.fx
