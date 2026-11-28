@@ -1,6 +1,7 @@
 // Tile: an inventory-style slot. Outlined, cut bottom-right, with a bracket
 // at each corner, an icon in the middle and an optional caption inside the
-// bottom edge. Selected it turns cyan and the cut corner is filled.
+// bottom edge. Selected it turns cyan and the cut corner is filled. An
+// `image` (an application's own icon) is drawn as it is, not tinted.
 import QtQuick
 import QtQuick.Shapes
 import qs.Commons as Commons
@@ -9,6 +10,8 @@ NcControl {
   id: root
 
   property url icon
+  // A full-colour picture in place of the icon (an app icon), not tinted.
+  property url image
   property string text: ""
   // Small count or level at the top right: "x2".
   property string badge: ""
@@ -82,6 +85,21 @@ NcControl {
     source: root.icon
     color: root.ink
     size: Nc.px(Tokens.shape.controlHeight)
+  }
+
+  Image {
+    anchors.centerIn: parent
+    anchors.verticalCenterOffset: caption.visible ? -caption.height / 2 : 0
+    width: Nc.px(Tokens.shape.controlHeight)
+    height: width
+    // A disabled slot is empty, as the reference's empty slots are.
+    visible: root.enabled && root.image.toString() !== "" && root.icon.toString() === ""
+    source: root.image
+    sourceSize.width: Math.round(width * Nc.dpr)
+    sourceSize.height: Math.round(height * Nc.dpr)
+    fillMode: Image.PreserveAspectFit
+    asynchronous: true
+    smooth: true
   }
 
   NcLabel {

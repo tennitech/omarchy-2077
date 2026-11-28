@@ -120,6 +120,8 @@ Sheet {
 
               NcTile {
                 icon: tileCell.index === 1 ? "" : Qt.resolvedUrl(tileCell.index % 2 ? "kit/icons/signal.svg" : "kit/icons/grid.svg")
+                // Hover shows a full-colour image (an app's own icon) instead.
+                image: tileCell.index === 1 ? Qt.resolvedUrl("kit/icons/holo/package.svg") : ""
                 text: tileCell.index < 3 ? "" : root.t("tile.caption")
                 badge: tileCell.index === 2 || tileCell.index === 4 ? "x2" : ""
                 fx: root.fx

@@ -638,7 +638,8 @@ and a caption. Selected it turns cyan.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `icon` | none | Icon in the middle. |
+| `icon` | none | Icon in the middle, tinted. |
+| `image` | none | Full-colour picture in the middle instead (an app's own icon), drawn untinted; used when there is no `icon`; a disabled tile draws none. |
 | `text` | `""` | Caption inside the bottom edge. |
 | `badge` | `""` | Small count at the top right. |
 
