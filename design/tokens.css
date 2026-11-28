@@ -295,6 +295,17 @@
   --nc-shape-menu-column-card-width: 515px;
   --nc-shape-menu-column-card-y: 438px;
   --nc-shape-menu-column-scrim-alpha: 0.82;
+  --nc-shape-launcher-grid-x: 680px;
+  --nc-shape-launcher-grid-y: 236px;
+  --nc-shape-launcher-pitch-x: 112px;
+  --nc-shape-launcher-pitch-y: 101px;
+  --nc-shape-launcher-columns: 6px;
+  --nc-shape-launcher-grid-end: 960px;
+  --nc-shape-launcher-tabs-y: 130px;
+  --nc-shape-launcher-heading-y: 196px;
+  --nc-shape-launcher-card-x: 1420px;
+  --nc-shape-launcher-card-y: 236px;
+  --nc-shape-launcher-icon-size: 96px;
   --nc-motion-fast: 90ms;
   --nc-motion-base: 160ms;
   --nc-motion-slow: 280ms;

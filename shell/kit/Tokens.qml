@@ -475,6 +475,20 @@ QtObject {
     readonly property real scrimAlpha: 0.82
   }
 
+  component ShapeLauncherTokens: QtObject {
+    readonly property int gridX: 680
+    readonly property int gridY: 236
+    readonly property int pitchX: 112
+    readonly property int pitchY: 101
+    readonly property int columns: 6
+    readonly property int gridEnd: 960
+    readonly property int tabsY: 130
+    readonly property int headingY: 196
+    readonly property int cardX: 1420
+    readonly property int cardY: 236
+    readonly property int iconSize: 96
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -510,6 +524,7 @@ QtObject {
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
     readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
     readonly property ShapeMenuColumnTokens menuColumn: ShapeMenuColumnTokens {}
+    readonly property ShapeLauncherTokens launcher: ShapeLauncherTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {
