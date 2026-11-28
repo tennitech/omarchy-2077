@@ -1,0 +1,15 @@
+{
+  "topic.volume": "Master Volume",
+  "topic.microphone": "Microphone",
+  "topic.brightness": "Brightness",
+  "topic.keyboard": "Keyboard",
+  "topic.touchpad": "Touchpad",
+  "topic.touchscreen": "Touchscreen",
+  "topic.media": "Media",
+  "topic.restart": "Restart",
+  "topic.shutdown": "Shut Down",
+  "topic.logout": "Log Out",
+  "topic.download": "Download",
+  "topic.level": "Level",
+  "topic.system": "System"
+}
