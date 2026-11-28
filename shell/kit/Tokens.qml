@@ -408,6 +408,11 @@ QtObject {
     readonly property real haloAlpha: 0.8
   }
 
+  component ShapeThumbTokens: QtObject {
+    readonly property int w: 155
+    readonly property int h: 87
+  }
+
   component ShapeSettingsTokens: QtObject {
     readonly property int tabsY: 51
     readonly property int ruleX: 40
@@ -488,6 +493,7 @@ QtObject {
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
     readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
+    readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
     readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
   }
 

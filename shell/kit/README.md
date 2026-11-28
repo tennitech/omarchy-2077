@@ -635,6 +635,20 @@ and a caption. Selected it turns cyan.
 NcTile { icon: Qt.resolvedUrl("kit/icons/grid.svg"); text: strings.apps; onActivated: root.open("apps") }
 ```
 
+## NcThumb
+
+A picture in a frame (the wallpaper on the hub's Graphics tab): it fills the
+frame, cut to it, and the bracket corners turn cyan with the focus look.
+`Tokens.shape.thumb` big: two settings rows tall, at 16:9.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `source` | none | URL of the picture; empty, or the thumb disabled, shows the frame alone. |
+
+```qml
+NcThumb { source: "file://" + wallpaper; onActivated: root.openPicker() }
+```
+
 ## NcControl and NcField
 
 `NcControl` is the base described above; derive from it for a new control.

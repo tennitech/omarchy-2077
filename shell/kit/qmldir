@@ -30,6 +30,7 @@ NcProgress NcProgress.qml
 NcScrollbar NcScrollbar.qml
 NcTextField NcTextField.qml
 NcTile NcTile.qml
+NcThumb NcThumb.qml
 NcBracketMove NcBracketMove.qml
 NcFillFlash NcFillFlash.qml
 NcUnderlineSlide NcUnderlineSlide.qml
