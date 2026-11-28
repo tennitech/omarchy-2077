@@ -38,9 +38,16 @@ click() {
   sleep 0.3
 }
 park_pointer() { vm_sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'; }
+# The shell's log lines about the hub (omarchy-launch-shell keeps them in the
+# journal under omarchy-shell): QML errors and warnings.
+shell_log() {
+  vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null || journalctl -b -t omarchy-shell --no-pager -o cat 2>/dev/null' |
+    grep -iE "nc77\.hub|nc77-hub|plugins/nc77\.hub" | tail -40 | sed "s/^/hub-sound: log: /" >&2 || true
+}
 summon() {
-  vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' >/dev/null"
-  layer_present nc77-hub
+  local out
+  out=$(vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' 2>&1") || say "summon failed: $out"
+  layer_present nc77-hub || { shell_log; return 1; }
   sleep 0.5
 }
 
@@ -77,7 +84,23 @@ drop_audio() {
     true'
 }
 
+# TEMPORARY (T07 round 2): tools/check's qmllint failed with no output on this
+# plugin; the VM has qmllint too, so lint each file here and print it.
+lint_diag() {
+  vm_sh 'q=/usr/lib/qt6/bin/qmllint; [[ -x $q ]] || q=$(command -v qmllint6 || command -v qmllint || true)
+    [[ -n $q ]] || { echo "hub-sound: lint: no qmllint in the VM" >&2; exit 0; }
+    r=$(mktemp -d); ln -s "${OMARCHY_PATH:-/usr/share/omarchy}/shell" "$r/qs"
+    cd ~/.config/omarchy/plugins/nc77.hub || exit 0
+    for f in *.qml tabs/*.qml; do
+      out=$(timeout 60 "$q" -I "$r" "$PWD/$f" 2>&1); rc=$?
+      echo "hub-sound: lint: $f rc=$rc" >&2
+      printf "%s\n" "$out" | head -30 | sed "s/^/hub-sound: lint:   /" >&2
+    done
+    true'
+}
+
 setup() {
+  lint_diag
   reset_desktop
   park_pointer
   local audio=1
@@ -152,6 +175,7 @@ setup() {
   park_pointer
   summon sound
   say "state: $(hub_state | jq -c '{tab, fx, rows: [.rows[] | if .band then .band else "\(.label)=\(.text // .value)" end], side}')"
+  shell_log
   say "$failures check(s) failed"
 }
 

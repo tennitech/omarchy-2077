@@ -196,7 +196,7 @@ Item {
     property string tabId: ""
   }
 
-  ShellIpc {
+  Commons.ShellIpc {
     target: "nc77.hub"
 
     function state(): string {

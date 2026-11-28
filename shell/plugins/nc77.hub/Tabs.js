@@ -12,7 +12,7 @@ var list = [
   { id: "sound", title: "Sound", file: "tabs/Sound.qml" },
   { id: "network", title: "Network", file: "tabs/Stub.qml" },
   { id: "display", title: "Display", file: "tabs/Stub.qml" },
-  { id: "graphics", title: "Graphics", file: "tabs/Stub.qml" },
+  { id: "graphics", title: "Graphics", file: "tabs/Graphics.qml" },
   { id: "power", title: "Power", file: "tabs/Stub.qml" },
   { id: "interface", title: "Interface", file: "tabs/Stub.qml" },
   { id: "keybindings", title: "Key Bindings", file: "tabs/Stub.qml" },
