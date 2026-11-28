@@ -259,6 +259,47 @@ WlrLayershell {
     // Room the strip may take, either side of the screen's centre.
     readonly property real tabRoom: 2 * Math.min(width / 2 - (appStat.x + appStat.width), slots.x - width / 2) - Nc.px(Tokens.shape.hubBar.blockGap) * 2
 
+    // Each tab's label as the strip will draw it, measured, so the tabs can
+    // stand apart by what is left (journal: uneven stops, 78px between one
+    // tab's label and the next one's glyph at most).
+    Repeater {
+      id: measure
+
+      model: win.tabs
+
+      NcLabel {
+        required property var modelData
+        required property int index
+
+        visible: false
+        text: modelData.label
+        style: index === win.activeIndex ? "hubTabOn" : "hubTab"
+      }
+    }
+
+    readonly property var tabStops: {
+      const n = measure.count
+      if (n === 0) return []
+      const glyph = Nc.px(Tokens.shape.tabIconSize + Tokens.shape.strokeStrong * 2)
+      const widths = []
+      let total = 0
+      for (let i = 0; i < n; i++) {
+        const label = measure.itemAt(i) as NcLabel
+        const w = glyph + (label ? label.implicitWidth : 0)
+        widths.push(w)
+        total += w
+      }
+      const room = frame.tabRoom - strip.chips
+      const gap = n > 1 ? Math.max(Nc.px(Tokens.shape.tabGap), Math.min(Nc.px(Tokens.shape.hubBar.tabPitch / 2), (room - total) / (n - 1))) : 0
+      const stops = []
+      let at = 0
+      for (let i = 0; i < n; i++) {
+        stops.push(Nc.snap(at))
+        at += widths[i] + gap
+      }
+      return stops
+    }
+
     NcTabStrip {
       id: strip
 
@@ -272,14 +313,16 @@ WlrLayershell {
       nextKey: win.ids.length > 1 ? Model.keyOf(win.ids[(Math.max(0, win.activeIndex) + 1) % win.ids.length]) : ""
       labelStyle: "hubTab"
       currentStyle: "hubTabOn"
-      pitch: Math.max(Nc.px(Tokens.shape.tabIconSize * 4), Math.min(Nc.px(Tokens.shape.hubBar.tabPitch), (frame.tabRoom - chips) / Math.max(1, win.ids.length)))
+      stops: frame.tabStops
       lens: Tokens.shape.lens.hub
       fx: frame.fx
       activeFocusOnTab: false
       onMoved: index => {
         win.bar.focusWorkspace(win.ids[index])
-        // The tab follows Hyprland, not the click.
+        // The tab follows Hyprland, not the click, and a click leaves no
+        // keyboard focus line under it.
         strip.currentIndex = Qt.binding(() => win.activeIndex)
+        frame.forceActiveFocus()
       }
 
       WheelHandler {
@@ -616,10 +659,10 @@ WlrLayershell {
     const first = strip.x + Nc.px(Tokens.shape.keyChip.size + Tokens.shape.controlHeight + Tokens.shape.chamfer.md)
     const tabAt = []
     for (let i = 0; i < win.ids.length; i++)
-      tabAt.push([Math.round(first + i * strip.pitch + Nc.px(Tokens.shape.tabIconSize) / 2), Math.round(strip.y + strip.height / 2)])
+      tabAt.push([Math.round(first + (frame.tabStops[i] || 0) + Nc.px(Tokens.shape.tabIconSize) / 2), Math.round(strip.y + strip.height / 2)])
     return {
       active: win.activeId, ids: win.ids, tabs: win.tabs.map(t => t.label), app: win.appName,
-      windows: win.activeWindows.length, pitch: strip.pitch, thickness: win.thickness,
+      windows: win.activeWindows.length, stops: frame.tabStops, thickness: win.thickness,
       at: {
         tabs: tabAt, workspace: centre(workspaceStat), network: centre(networkSlot), volume: centre(volumeSlot),
         battery: centre(batterySlot), memory: centre(memorySlot), clock: centre(clockSlot), media: centre(mediaSlot), tray: centre(traySlot)

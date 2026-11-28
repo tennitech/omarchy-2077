@@ -64,12 +64,15 @@ focus_ws() { vm_sh "hyprctl dispatch 'hl.dsp.focus({ workspace = $1 })' >/dev/nu
 park_pointer() { vm_sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'; }
 
 start_player() {
-  vm_sh 'pkill -f bar-player.py >/dev/null 2>&1; setsid python3 ~/omarchy-2077/tests/scenes/bar-player.py >/tmp/nc77-player.log 2>&1 &'
+  stop_player
+  vm_sh 'setsid python3 ~/omarchy-2077/tests/scenes/bar-player.py >/tmp/nc77-player.log 2>&1 &'
   wait_for 10 'busctl --user list 2>/dev/null | grep -q org.mpris.MediaPlayer2.nc77scene' ||
     { bar_log "the scene player did not come up:"; vm_sh 'cat /tmp/nc77-player.log' >&2 || true; }
 }
 
-stop_player() { vm_sh 'pkill -f bar-player.py >/dev/null 2>&1 || true'; }
+# The pattern is bracketed, and alone in its command, so pkill does not match
+# the shell that runs it.
+stop_player() { vm_sh 'pkill -f "[b]ar-player.py" >/dev/null 2>&1 || true'; }
 
 # The pointer, through QMP: Hyprland puts the cursor where we say, then the
 # VM's mouse presses a button there (a real pointer event, as a click is).
