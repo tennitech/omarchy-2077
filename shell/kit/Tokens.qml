@@ -415,8 +415,6 @@ QtObject {
     readonly property int ruleW: 1840
     readonly property int microTopX: 40
     readonly property int microTopY: 70
-    readonly property int microFootX: 50
-    readonly property int microFootY: 1000
     readonly property int columnTop: 162
     readonly property int columnBottom: 858
     readonly property int columnFade: 24
@@ -438,6 +436,23 @@ QtObject {
     readonly property int defaultsW: 200
     readonly property int hintsRight: 1828
     readonly property int hintsY: 998
+    readonly property int edgeLeft: 18
+    readonly property int edgeRight: 1893
+    readonly property int edgeLabelX: 31
+    readonly property int edgeLabelY: 480
+    readonly property int edgeLabelChars: 22
+    readonly property int edgeMarkX: 11
+    readonly property int edgeMarkY: 516
+    readonly property int edgeMark: 4
+    readonly property int footMarkX: 50
+    readonly property int footMarkY: 992
+    readonly property int footMark: 25
+    readonly property int footTextX: 82
+    readonly property int footTextY: 995
+    readonly property int codeX: 815
+    readonly property int codeY: 1048
+    readonly property int codeChars: 24
+    readonly property int codeArrow: 27
   }
 
   component ShapeTokens: QtObject {
