@@ -239,6 +239,10 @@
   --nc-shape-bloom-reach: 1px;
   --nc-shape-bloom-alpha: 0.8;
   --nc-shape-bloom-floor: 0.8px;
+  --nc-shape-holo-size: 128px;
+  --nc-shape-holo-split: 2px;
+  --nc-shape-holo-halo-reach: 32px;
+  --nc-shape-holo-halo-alpha: 0.8;
   --nc-motion-fast: 90ms;
   --nc-motion-base: 160ms;
   --nc-motion-slow: 280ms;
@@ -250,5 +254,7 @@
   --nc-motion-type-on-max-ms: 400ms;
   --nc-motion-hover-blink-ms: 60ms;
   --nc-motion-hover-blink-count: 2;
+  --nc-motion-holo-settle-ms: 133ms;
+  --nc-motion-holo-drift-ms: 1000ms;
   --nc-motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
