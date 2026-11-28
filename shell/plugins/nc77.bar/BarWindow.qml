@@ -605,7 +605,11 @@ WlrLayershell {
     property color labelInk: Tokens.color.red
     property bool marquee: false
     property real extra: 0
-    readonly property real valueLine: Nc.px(Tokens.shape.hubBar.resourceBaseline)
+    // Resource values stand on the resource baseline (inventory 57); the
+    // smaller ones on the stat baseline, so their capitals sit level with
+    // the tab labels.
+    readonly property real valueLine: Nc.px(style === "resource" ? Tokens.shape.hubBar.resourceBaseline : Tokens.shape.hubBar.statBaseline)
+    readonly property bool small: style !== "resource" && label !== ""
     readonly property real textRight: textBox.x + textBox.width
     readonly property bool hot: area.containsMouse
 
@@ -621,7 +625,9 @@ WlrLayershell {
       id: glyph
 
       visible: slot.icon !== ""
-      y: slot.valueLine - height
+      // On the baseline beside a resource value; centred on the capitals
+      // of a smaller one.
+      y: slot.small ? Math.round(slot.valueLine - value.capHeight / 2 - height / 2) : slot.valueLine - height
       source: slot.icon !== "" ? Qt.resolvedUrl("kit/icons/" + slot.icon + ".svg") : ""
       color: slot.hot && Nc.lit(slot.iconInk) ? Tokens.color.redHot : slot.iconInk
       size: Nc.px(slot.style === "resource" ? Tokens.shape.iconSize : Tokens.shape.tabIconSize)
