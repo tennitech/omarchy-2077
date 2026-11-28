@@ -1,6 +1,8 @@
 // Kit gallery: every kit component on a 1920x1080 sheet, one page at a time.
-// The last four pages are calibration pages: they fill the screen with one
-// reference screen's layout and the gallery's own header steps aside.
+// The pages after the first five are calibration pages: they fill the screen
+// with one reference screen's layout (Curvature with the curved parts of all
+// four) and the gallery's own header steps aside. The last page (Holo) is a
+// specimen page again, added at the end so the others keep their numbers.
 // omarchy-shell shell summon nc77.gallery '{"page":3,"fx":"off"}'
 pragma ComponentBehavior: Bound
 import Quickshell
@@ -20,10 +22,12 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "holo", "settings", "menu", "hub", "dialog"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageHolo.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml"]
-  readonly property int specimenPages: 6
-  readonly property bool calibration: page >= specimenPages
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature", "holo"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml", "PageHolo.qml"]
+  readonly property int specimenPages: 5
+  // Specimen pages added after the calibration pages, so their numbers stay put.
+  readonly property var laterSpecimens: ["holo"]
+  readonly property bool calibration: page >= specimenPages && laterSpecimens.indexOf(pages[page]) < 0
 
   function open(payloadJson) {
     var payload = {}
@@ -68,28 +72,8 @@ Item {
 
     readonly property real margin: Nc.px(Tokens.shape.rowPitch)
 
-    // The ground: a red wash from the top down to washEnd, then on to bgDeep.
-    NcCutRect {
-      id: wash
-
-      width: parent.width
-      height: Nc.px(Tokens.shape.washEnd)
-      chamfer: 0
-      outlineWidth: 0
-      fill: Tokens.color.bgRedTop
-      fillEnd: Tokens.color.bg
-      fillVertical: true
-    }
-
-    NcCutRect {
-      anchors.top: wash.bottom
-      width: parent.width
-      height: parent.height - wash.height
-      chamfer: 0
-      outlineWidth: 0
-      fill: Tokens.color.bg
-      fillEnd: Tokens.color.bgDeep
-      fillVertical: true
+    Ground {
+      anchors.fill: parent
     }
 
     Item {

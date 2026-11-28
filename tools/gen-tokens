@@ -278,7 +278,7 @@ def tokens_css(tokens):
             lit = v if is_color(v) else json.dumps(v)
         elif top == "motion" and path[-1].lower().endswith(("ms", "fast", "base", "slow", "char")):
             lit = f"{num(v)}ms"
-        elif top == "shape" and not any(w in path[-1].lower() for w in ("alpha", "count", "steps")):
+        elif top == "shape" and not any(w in path[-1].lower() for w in ("alpha", "count", "steps", "fringe")):
             lit = f"{num(v)}px"
         elif top == "type" and path[-1] in ("px", "line"):
             lit = f"{num(v)}px"

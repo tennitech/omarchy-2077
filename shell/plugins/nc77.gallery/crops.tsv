@@ -1,9 +1,18 @@
-toggle	7	graphics	925,351,470,198
-selector	7	graphics	925,153,470,106
-slider	7	graphics	925,304,470,60
-tab-strip	7	graphics	426,15,1070,65
-menu-item	8	main-menu	168,428,375,130
-list-row	9	journal	126,215,636,170
-dialog-card	10	confirm-save	610,289,714,206
-key-hints	7	graphics	1416,968,422,60
-holo-icon	10	confirm-save	667,294,188,124
+toggle	6	graphics	925,351,470,198
+selector	6	graphics	925,153,470,106
+slider	6	graphics	925,304,470,60
+tab-strip	6	graphics	426,15,1070,65
+menu-item	7	main-menu	168,428,375,130
+list-row	8	journal	126,215,636,170
+dialog-card	9	confirm-save	610,289,714,206
+key-hints	6	graphics	1416,968,422,60
+bowed-rule-hub	10	journal	40,15,1840,80	40,110,1840,80
+bowed-rule-settings	10	graphics	40,15,1840,85	40,226,1840,85
+bowed-rule-dialog	10	confirm-save	40,30,1840,70	40,347,1840,70
+tilt-menu-foot	10	main-menu	130,860,480,150	40,520,480,150
+tilt-settings-hints	10	graphics	1400,960,480,70	560,520,480,70
+tilt-dialog-hints	10	confirm-save	1440,960,440,90	1080,520,440,90
+tilt-side-buttons	10	graphics	1490,460,280,140	1560,520,280,140
+lean-top-left	10	graphics	20,20,400,70	40,780,400,70
+lean-bottom-left	10	graphics	20,985,480,60	500,780,480,60
+holo-icon	9	confirm-save	667,294,188,124

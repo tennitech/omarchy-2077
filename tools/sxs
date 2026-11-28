@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Labelled side-by-side: reference left, ours right, equal height.
+"""Labelled side-by-side: reference left, ours right, equal height. A pair
+of long strips (more than four times as wide as high) is stacked instead,
+reference above ours.
 
 usage: tools/sxs <reference.png> <ours.png> <out.png> [--crop x,y,w,h] [--ref-crop x,y,w,h]
                  [--zoom x,y,w,h] [--labels REF OURS] [--height N]
@@ -52,6 +54,18 @@ def row(images, gap=GAP):
     return out
 
 
+def pair(images, gap=GAP):
+    """Side by side; long strips (a rule, a bar) one above the other."""
+    if all(i.width > 4 * i.height for i in images):
+        out = Image.new("RGB", (max(i.width for i in images), sum(i.height for i in images) + gap * (len(images) - 1)), BG)
+        y = 0
+        for i in images:
+            out.paste(i, (0, y))
+            y += i.height + gap
+        return out
+    return row(images, gap)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("reference")
@@ -76,7 +90,7 @@ def main():
     scaled = [i if i.height == h else i.resize((round(i.width * h / i.height), h), Image.LANCZOS) for i in (ref, ours)]
     f = font(24)
     names = a.labels or [f"REFERENCE  {a.reference.rsplit('/', 1)[-1]}", f"OURS  {a.ours.rsplit('/', 1)[-1]}"]
-    top = row([labelled(scaled[0], names[0], f), labelled(scaled[1], names[1], f)])
+    top = pair([labelled(scaled[0], names[0], f), labelled(scaled[1], names[1], f)])
 
     if a.zoom:
         z = a.zoom
@@ -85,7 +99,7 @@ def main():
             part = img.crop(z)
             part = part.resize((part.width * 2, part.height * 2), Image.NEAREST)
             insets.append(labelled(part, f"{name} 200%  {z[0]},{z[1]} {z[2]-z[0]}x{z[3]-z[1]}", f))
-        bottom = row(insets)
+        bottom = pair(insets)
         out = Image.new("RGB", (max(top.width, bottom.width), top.height + GAP + bottom.height), BG)
         out.paste(top, (0, 0))
         out.paste(bottom, (0, top.height + GAP))

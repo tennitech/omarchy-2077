@@ -127,7 +127,7 @@ motion() {
 # reference it reproduces and the crop to compare). Calibration pages also get
 # a side-by-side and a 50% blend with the reference in out/sxs/.
 gallery() {
-  local list=$root/shell/plugins/nc77.gallery/pages.tsv pages i=0 k=0 name ref crop page
+  local list=$root/shell/plugins/nc77.gallery/pages.tsv pages i=0 k=0 name ref crop page ours
   "$root/tools/vm" sh 'omarchy-shell shell list 2>/dev/null | grep -q nc77.gallery || ls ~/.config/omarchy/plugins/nc77.gallery >/dev/null 2>&1' ||
     die "the nc77.gallery plugin is not installed in the VM (it arrives with T04; run tools/vm sync)"
   pages=${GALLERY_PAGES:-$(grep -c . "$list")}
@@ -140,33 +140,38 @@ gallery() {
     "$root/tools/vm" sh "omarchy-shell shell summon nc77.gallery '{\"page\":$i,\"fx\":\"${GALLERY_FX:-on}\"}' >/dev/null"
     sleep "${SETTLE:-1.5}"
     "$root/tools/vm" shot "$out/gallery/page-$i.png"
-    [[ -n $ref ]] || continue
     # Crops are reference coordinates: a capture at another resolution is
     # compared through a copy scaled to the reference's height (the kit
     # scales by height) and cut or padded on the right to its width.
-    python3 - "$refs/$ref.png" "$out/gallery/page-$i.png" "$out/gallery/fit/page-$i.png" \
-      "$out/sxs/gallery-$name-blend.png" "$crop" <<'PY'
-import sys
+    python3 - "$root/design/tokens.json" "$out/gallery/page-$i.png" "$out/gallery/fit/page-$i.png" \
+      "${ref:+$refs/$ref.png}" "$out/sxs/gallery-$name-blend.png" "$crop" <<'PY'
+import json, sys
 from PIL import Image
-ref, ours, fit, out, crop = sys.argv[1:]
-x, y, w, h = (int(v) for v in crop.split(","))
-a, b = (Image.open(p).convert("RGB") for p in (ref, ours))
-if b.size != a.size:
-    scaled = b.resize((round(b.width * a.height / b.height), a.height), Image.LANCZOS)
-    b = Image.new("RGB", a.size)
+tokens, ours, fit, ref, out, crop = sys.argv[1:]
+canvas = json.load(open(tokens))["canvas"]
+size = (canvas["width"], canvas["height"])
+b = Image.open(ours).convert("RGB")
+if b.size != size:
+    scaled = b.resize((round(b.width * size[1] / b.height), size[1]), Image.LANCZOS)
+    b = Image.new("RGB", size)
     b.paste(scaled, (0, 0))
 b.save(fit)
-Image.blend(a, b, 0.5).crop((x, y, x + w, y + h)).save(out)
+if ref:
+    x, y, w, h = (int(v) for v in crop.split(","))
+    Image.blend(Image.open(ref).convert("RGB"), b, 0.5).crop((x, y, x + w, y + h)).save(out)
 PY
+    [[ -n $ref ]] || continue
     "$root/tools/sxs" "$refs/$ref.png" "$out/gallery/fit/page-$i.png" "$out/sxs/gallery-$name.png" --crop "$crop" \
       --labels "REFERENCE  $ref" "OURS  gallery page $i ($name)"
   done 3<"$list"
-  # crops.tsv: one component per line (name, page number, reference, crop),
-  # compared at 100% and 200% where the calibration page has it.
-  while IFS=$'\t' read -r name page ref crop; do
+  # crops.tsv: one component per line (name, page number, reference, crop,
+  # and our crop where the page has the component somewhere else), compared
+  # at 100% and 200% where the calibration page has it.
+  while IFS=$'\t' read -r name page ref crop ours; do
     k=$(( k + 1 ))
     (( page <= pages )) || continue
-    "$root/tools/sxs" "$refs/$ref.png" "$out/gallery/fit/page-$page.png" "$out/sxs/kit-$k-$name.png" --crop "$crop" \
+    "$root/tools/sxs" "$refs/$ref.png" "$out/gallery/fit/page-$page.png" "$out/sxs/kit-$k-$name.png" \
+      --crop "${ours:-$crop}" --ref-crop "$crop" \
       --zoom "0,0,${crop#*,*,}" --labels "REFERENCE  $ref" "OURS  $name (gallery page $page)"
   done <"$root/shell/plugins/nc77.gallery/crops.tsv"
   "$root/tools/vm" sh 'omarchy-shell shell hide nc77.gallery >/dev/null 2>&1 || true'

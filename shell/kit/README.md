@@ -34,10 +34,13 @@ Rules that hold for every component:
 - **Text is plain.** `NcLabel` renders `Text.PlainText`.
 
 Each one is shown in every state by the gallery: primitives on page 3,
-controls on pages 4 and 5, holo icons on page 6
-(`omarchy-shell shell summon nc77.gallery '{"page":4}'`). Pages 7 to 10
+controls on pages 4 and 5
+(`omarchy-shell shell summon nc77.gallery '{"page":4}'`). Pages 6 to 9
 (Settings, Menu, Hub, Dialog) lay the kit out where a reference screen has it;
-`tools/shots gallery` blends each with its reference.
+`tools/shots gallery` blends each with its reference. Page 10 (Curvature)
+shows the curved parts of those four at full size: the bowed rules, the
+tilted columns and corner widgets, and the text that leans near the edges.
+Page 11 (Holo) shows the holo icons.
 
 ## Nc (singleton)
 
@@ -51,7 +54,12 @@ Scale and pixel snapping, derived from the focused monitor.
 | `line(n)` | Canvas line width to logical px, at least one device pixel. |
 | `snap(v)` | Snaps a logical length to device pixels. |
 | `fxOf(item)` | The `fx` of the item's nearest ancestor that has one; `true` when none does. |
+| `shearOf(item)` | Whether any ancestor is drawn sheared (an `NcTilt` on a lens). |
 | `lit(color)` | Whether a colour is bright enough to bloom. |
+| `fromCentre(item, x, y)` | Where a point of an item sits from the centre of the screen. An ancestor with a `lensOrigin` point (canvas px from the centre) is taken as placed there instead, for a part of a screen drawn elsewhere. |
+| `lensSlope(lens, at)` | Slope of a horizontal stroke at that place on the curved screen. |
+| `lensLift(lens, at)` | How far the curve moves that place up or down from a flat layout. |
+| `lensBow(lens, at, width)` | Sagitta of a level line of that width at that height. |
 
 ```qml
 width: Nc.px(Tokens.shape.controlWidth)
@@ -116,11 +124,22 @@ NcBrackets { anchors.fill: tile; color: Tokens.color.cyan }
 
 Horizontal rule. Its height is the thickness plus the sag.
 
+With a `lens`, two limits:
+
+- **Centred rules only.** The bow is right for any rule, but a rule whose
+  middle is off the screen's vertical centre line should also slope (by
+  `Nc.lensSlope` at its middle), and it does not. Every lens rule in use is
+  centred; wrap an off-centre one in an `NcTilt` if one is ever needed.
+- **Place it by `y` or `anchors.top`.** The sag depends on where the rule
+  sits and its height includes the sag, so a lens rule anchored by its
+  bottom or vertical centre binds its height to itself (a binding loop).
+
 | Property | Default | Meaning |
 |---|---|---|
 | `color` | `Tokens.color.red` | Line colour. |
 | `thickness` | `Nc.line(Tokens.shape.stroke)` | Line width. |
-| `sag` | `0` | Sagitta of the bow: positive sags at the centre, negative rises. |
+| `sag` | `0`, or the lens's bow | Sagitta of the bow: positive sags at the centre, negative rises. |
+| `lens` | none | One of `Tokens.shape.lens`: the rule bows as the curved screen bows a level line of its width at its height. |
 | `fade` | `0` | Length at each end over which the line fades in from nothing; `Nc.px(Tokens.shape.rule.fadeLength)` for a section rule. |
 | `notches` | `false` | Short thicker blocks under both ends. |
 | `notchLength` | `Nc.px(Tokens.shape.rule.notch)` | Length of each notch. |
@@ -129,6 +148,37 @@ Horizontal rule. Its height is the thickness plus the sag.
 
 ```qml
 NcRule { width: parent.width; thickness: Nc.line(Tokens.shape.barRule.thickness); sag: Nc.px(Tokens.shape.barRule.sagitta); glow: true }
+NcRule { width: parent.width; lens: Tokens.shape.lens.menu }
+```
+
+## NcTilt
+
+A block on the curved screen. The game draws each layer of its interface
+through a lens that keeps every point's x and stretches its height from the
+screen centre with the square of its distance left or right of it
+(`Tokens.shape.lens`: `hub`, `menu`, `dialog`). A level stroke therefore
+slopes, more towards the corners, which reads as side columns and corner
+widgets turned about the Y axis towards the centre. `NcTilt` draws its content
+with the slope the lens has at the block's own place, so one wrapper holds one
+block (a label, a rule, a key hint, a corner widget), not a whole screen.
+Pointer input is mapped through. With effects on, bright edges part into red
+and blue by the lens's `fringe`; with effects off no shader is loaded. Kit
+text inside draws its glyphs as outlines (`NcLabel.sheared`), so sloped text
+is soft-edged as on the curved screen rather than stair-stepped; it is not
+hinted to the pixel grid. With the fringe, the block is drawn into a texture
+already sheared and the texture is placed on the device pixel grid, so it is
+rasterised once and not resampled.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `lens` | none | One of `Tokens.shape.lens`; none draws the content flat. |
+| `group` | none | The flat layout the block is one part of (a tab strip, a hint bar): the block also moves up or down by as much as the curve differs between its place and the middle of that layout. Leave it out for a block placed by a position read off the curved screen. |
+| `fx` | `Nc.fxOf()` | The red and blue fringe. |
+| `slope` | read only | Rise per unit of width at the block. |
+| `sheared` | read only | On for any block on a lens; kit text inside reads it (`Nc.shearOf`). |
+
+```qml
+NcTilt { x: column.x; y: foot.y; lens: Tokens.shape.lens.menu; NcLabel { text: version; style: "body" } }
 ```
 
 ## NcScan
@@ -213,6 +263,7 @@ All kit text. The item is sized to the text, on whole device pixels.
 | `elide` | `Text.ElideNone` | As `Text`; set a `width` with it. |
 | `wrapMode` | `Text.NoWrap` | As `Text`; set a `width` with it. |
 | `lineHeight` | `1` | Line height multiplier; of the style's own line distance where it has one (`message`). |
+| `sheared` | `Nc.shearOf()` | Draws the glyphs as outlines (`Text.QtRendering`), which stay smooth under a shear, instead of hinted native glyphs, which stair-step. On inside an `NcTilt` on a lens; level text stays native. |
 | `paintedWidth` | read-only | Width of the drawn text. |
 
 ```qml
@@ -335,6 +386,7 @@ Footer hints: a row of chip and label pairs. Anchor its right edge. Not an
 |---|---|---|
 | `model` | `[]` | Entries `{ key, label }` or `{ icon, label }`; `enabled: false` dims one. |
 | `fx` | `Nc.fxOf()` | Label glow on hover. |
+| `lens` | none | One of `Tokens.shape.lens`: each hint slopes and steps up or down as the curved screen has it there (an `NcTilt` per hint). |
 | `triggered(index)` | signal | A hint was clicked. |
 
 ```qml
@@ -448,6 +500,8 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 | `currentStyle` | `"tabOn"` with `"tab"`, else `""` | Type style of the current tab's label; `"hubTabOn"` for the hub bar. Empty uses `labelStyle`. |
 | `pitch` | `0` | Distance from one tab's left edge to the next, as in the hub bar; `0` packs the tabs with a fixed gap. |
 | `span` | `0` | Width from the outside of one end chip to the outside of the other, as in the hub bar; `0` lets the tabs decide it. |
+| `drop` | `Tokens.shape.tabDrop`; with a `lens`, `Tokens.shape.tabDropLens` of `labelStyle` | How far the labels' centre line is under the chips'. |
+| `lens` | none | One of `Tokens.shape.lens`: tabs and end chips slope and follow the curve (an `NcTilt` each). |
 | `moved(index)` | signal | The user picked another tab. |
 
 ```qml
