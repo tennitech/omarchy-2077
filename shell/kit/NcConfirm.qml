@@ -45,7 +45,7 @@ FocusScope {
   readonly property rect cardRect: Qt.rect(card.x, card.y, card.width, card.height)
   readonly property point confirmAt: Qt.point(confirmButton.x + confirmButton.width / 2, confirmButton.y + confirmButton.height / 2)
   readonly property point cancelAt: Qt.point(cancelButton.x + cancelButton.width / 2, cancelButton.y + cancelButton.height / 2)
-  readonly property bool running: unfold.running
+  readonly property bool running: unfolding.running
 
   signal confirmed()
   signal canceled()
@@ -55,12 +55,12 @@ FocusScope {
     root.result = ""
     root.current = root.kind === "destructive" ? 1 : 0
     root.shown = true
-    unfold.open()
+    unfolding.open()
     root.focusCurrent()
   }
 
   function close() {
-    if (root.shown) unfold.close()
+    if (root.shown) unfolding.close()
   }
 
   function answer(confirm: bool) {
@@ -93,7 +93,7 @@ FocusScope {
   }
 
   NcUnfold {
-    id: unfold
+    id: unfolding
 
     onClosed: {
       root.shown = false
@@ -105,7 +105,7 @@ FocusScope {
   NcCutRect {
     anchors.fill: parent
     visible: root.dim > 0
-    opacity: root.dim * unfold.dim
+    opacity: root.dim * unfolding.dim
     chamfer: 0
     outlineWidth: 0
     fill: Tokens.color.bgDeep
@@ -126,16 +126,16 @@ FocusScope {
     height: Nc.px(Tokens.shape.dialog.h)
     lip: Nc.px(Tokens.shape.dialog.lip)
     fx: root.fx
-    unfold: unfold
+    unfold: unfolding
   }
 
   // What the card holds, cut to the part of it that has widened.
   Item {
     x: card.x
     y: card.y
-    width: unfold.widen >= 1 ? card.width : Nc.snap(card.lip + (card.width - card.lip) * unfold.widen)
+    width: unfolding.widen >= 1 ? card.width : Nc.snap(card.lip + (card.width - card.lip) * unfolding.widen)
     height: card.height
-    clip: unfold.widen < 1
+    clip: unfolding.widen < 1
     opacity: card.shown
 
     // A press on the card is not a press on the backdrop.
@@ -178,7 +178,7 @@ FocusScope {
     x: card.x + Nc.px(Tokens.shape.dialog.w + Tokens.shape.dialog.button.overhang - Tokens.shape.dialog.button.gap - 2 * Tokens.shape.dialog.button.w)
     y: card.y + card.height + Nc.px(Tokens.shape.dialog.button.top)
     width: Nc.px(Tokens.shape.dialog.button.w)
-    opacity: unfold.buttons * unfold.fade
+    opacity: unfolding.buttons * unfolding.fade
     text: root.confirmText
     variant: "dialog"
     keyLabel: "ENTER"
@@ -193,7 +193,7 @@ FocusScope {
     x: card.x + Nc.px(Tokens.shape.dialog.w + Tokens.shape.dialog.button.overhang - Tokens.shape.dialog.button.w)
     y: confirmButton.y
     width: Nc.px(Tokens.shape.dialog.button.w)
-    opacity: unfold.buttons * unfold.fade
+    opacity: unfolding.buttons * unfolding.fade
     text: root.cancelText
     variant: "dialog"
     keyLabel: "ESC"

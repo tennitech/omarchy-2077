@@ -12,9 +12,9 @@ import "kit"
 Item {
   id: root
 
-  property var strings: null
+  property var texts: null
   property bool fx: true
-  readonly property NcConfirm dialog: dialog
+  readonly property NcConfirm dialog: box
   // How the last one was answered, kept after it closes.
   property string last: ""
   property string tag: ""
@@ -26,7 +26,7 @@ Item {
   }
 
   function t(key: string): string {
-    return root.strings ? root.strings.t(key) : ""
+    return root.texts ? root.texts.t(key) : ""
   }
 
   function answered(how: string) {
@@ -37,17 +37,17 @@ Item {
   function start(p: var) {
     root.last = ""
     root.tag = root.field(p, "tag", "")
-    dialog.text = root.field(p, "text", root.t("dialog.ask"))
-    dialog.detail = root.field(p, "detail", "")
-    dialog.kind = root.field(p, "kind", "destructive")
-    dialog.icon = root.field(p, "icon", "")
-    dialog.confirmText = root.field(p, "confirmText", root.t("sample.confirm"))
-    dialog.cancelText = root.field(p, "cancelText", root.t("sample.cancel"))
-    dialog.open()
+    box.text = root.field(p, "text", root.t("dialog.ask"))
+    box.detail = root.field(p, "detail", "")
+    box.kind = root.field(p, "kind", "destructive")
+    box.icon = root.field(p, "icon", "")
+    box.confirmText = root.field(p, "confirmText", root.t("sample.confirm"))
+    box.cancelText = root.field(p, "cancelText", root.t("sample.cancel"))
+    box.open()
   }
 
   NcConfirm {
-    id: dialog
+    id: box
 
     anchors.fill: parent
     fx: root.fx

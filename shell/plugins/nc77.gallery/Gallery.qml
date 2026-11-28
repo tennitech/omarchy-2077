@@ -193,7 +193,7 @@ Item {
 
       anchors.fill: parent
       visible: !!root.confirm
-      strings: strings
+      texts: strings
       fx: root.fx
       onDone: root.dismiss()
     }

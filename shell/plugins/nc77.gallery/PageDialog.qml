@@ -15,7 +15,7 @@ Sheet {
   readonly property var ref: ({
     title: { x: 871, text: 916, baseline: 69 },
     rule: { x: 40, y: 47, w: 1835 },
-    card: { y: 299 },
+    card: { y: 299 },  // nc77-lint: allow reference position
     hints: { right: 1832, y: 1010, gap: 25 }  // nc77-lint: allow reference position
   })
 
