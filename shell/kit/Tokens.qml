@@ -478,13 +478,13 @@ QtObject {
   component ShapeLauncherTokens: QtObject {
     readonly property int gridX: 680
     readonly property int gridY: 236
-    readonly property int pitchX: 112
-    readonly property int pitchY: 101
+    readonly property int pitchX: 122
+    readonly property int pitchY: 110
     readonly property int columns: 6
     readonly property int gridEnd: 960
     readonly property int tabsY: 130
     readonly property int headingY: 196
-    readonly property int cardX: 1420
+    readonly property int cardX: 1440
     readonly property int cardY: 236
     readonly property int iconSize: 96
   }
