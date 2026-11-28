@@ -61,7 +61,7 @@ Item {
     width: parent.width
     thickness: Nc.line(Tokens.shape.strokeStrong)
     color: Tokens.color.cyanDim
-    fade: Nc.px(Tokens.shape.rule.fadeLength)
+    // Bright to both ends (sound: as bright at x 500 and 1400 as at 960).
     lens: Tokens.shape.lens.menu
   }
 
