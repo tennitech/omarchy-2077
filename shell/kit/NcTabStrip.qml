@@ -33,6 +33,9 @@ NcControl {
   // One of Tokens.shape.lens: tabs and end chips are sloped and moved the
   // way the curved screen has them there. None keeps the strip flat.
   property var lens: null
+  // Slide the focus underline from tab to tab (NcUnderlineSlide), as the hub
+  // bar does; settings tabs swap on one frame and do not slide.
+  property bool slide: labelStyle === "hubTab"
 
   readonly property int count: model ? model.length : 0
   readonly property bool spaced: pitch > 0 || stops.length > 0
@@ -44,6 +47,17 @@ NcControl {
     currentIndex = index
     moved(index)
   }
+
+  // Hands the current tab's underline to the slide, after the tabs have
+  // taken their new styles.
+  function placeUnderline() {
+    const current = cells.itemAt(currentIndex) as Tab
+    if (!current || !current.mark) return
+    const p = current.mark.mapToItem(glide, 0, 0)
+    glide.moveTo(Qt.rect(p.x, p.y, current.mark.width, current.mark.height))
+  }
+
+  onCurrentIndexChanged: if (root.slide) Qt.callLater(root.placeUnderline)
 
   function usable(index) {
     var entry = model[index]
@@ -71,6 +85,8 @@ NcControl {
   // A tab cell: `line` is how far its label's baseline is below its top.
   component Tab: NcTilt {
     property real line: 0
+    // The tab's focus underline, where the slide comes to rest.
+    property Item mark: null
 
     lens: root.lens
     group: root
@@ -140,6 +156,8 @@ NcControl {
 
         model: root.model
 
+        onItemAdded: if (root.slide) Qt.callLater(root.placeUnderline)
+
         Tab {
           id: bent
 
@@ -147,6 +165,7 @@ NcControl {
           required property int index
 
           line: caption.y + caption.baselineOffset
+          mark: focusLine
           y: tabs.line - line
           implicitWidth: index >= root.count - 1 ? cell.implicitWidth
             : index + 1 < root.stops.length ? root.stops[index + 1] - root.stops[index]
@@ -209,12 +228,15 @@ NcControl {
               }
             }
 
-            // Keyboard focus: a cyan line under the current tab.
+            // Keyboard focus: a cyan line under the current tab. While the
+            // slide carries it to this tab, the slide draws it.
             Rectangle {
+              id: focusLine
+
               anchors.top: cell.bottom
               width: cell.width
               height: Nc.line(Tokens.shape.strokeStrong)
-              visible: root.focused && tab.current
+              visible: root.focused && tab.current && !glide.moving
               color: Tokens.color.cyan
             }
           }
@@ -223,5 +245,14 @@ NcControl {
     }
 
     End { id: next; by: 1; key: root.nextKey }
+  }
+
+  // Drawn flat over the strip while it moves: on a lens the tabs' own lines
+  // are sloped, the moving one is not.
+  NcUnderlineSlide {
+    id: glide
+
+    anchors.fill: parent
+    visible: root.slide && root.focused
   }
 }

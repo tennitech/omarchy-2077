@@ -29,3 +29,11 @@ NcProgress NcProgress.qml
 NcScrollbar NcScrollbar.qml
 NcTextField NcTextField.qml
 NcTile NcTile.qml
+NcBracketMove NcBracketMove.qml
+NcFillFlash NcFillFlash.qml
+NcUnderlineSlide NcUnderlineSlide.qml
+NcUnfold NcUnfold.qml
+NcPreviewFlash NcPreviewFlash.qml
+NcBlockReveal NcBlockReveal.qml
+NcBlink NcBlink.qml
+NcSliceGlitch NcSliceGlitch.qml

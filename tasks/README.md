@@ -26,7 +26,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T02 | Fonts, wordmarks, title art | P0 | 1 | Normal | done |
 | T03 | Tokens generator, theme base, installer skeleton | P0 | 1 | Fusion | done |
 | T04 | UI kit and gallery | P0 | 1 | Normal (Ultra only for a retry after a failed Gate A) | done: slices a (#23), b (#47) and c (#48) merged |
-| — | **Gate A: kit review** | | | human | passed 2026-11-24 with a required fix list ([review 1](../docs/gates/gate-a-review-1.md)): its items 1 to 4 merged in #55; the owner's additions #51 (curved-screen geometry) and #50 (3D object icons) follow as one `kit:` PR each |
+| — | **Gate A: kit review** | | | human | passed 2026-11-24 with a required fix list ([review 1](../docs/gates/gate-a-review-1.md)): its items 1 to 4 merged in #55; the owner's additions #51 (curved-screen geometry) and #50 (3D object icons) merged in #62 and #66 |
 | T05 | Top bar | P0 | 2 | Normal | todo |
 | T06 | Menu and launcher | P0 | 2 | Normal | todo |
 | T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | todo |
@@ -43,7 +43,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27); UI glyphs in `shell/kit/icons/` to come after the kit |
 | T18 | Cursor theme | P1 | 3 | Fusion | todo |
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI merged (#29); kit and surface wiring to follow |
-| T20 | Motion pass | P1 | 3 | Normal | todo |
+| T20 | Motion pass | P1 | 3 | Normal | partial: measured index (#64), timing tokens and kit motion parts (#69) merged; frame timing not verified (the test VM delivers about 2 distinct frames a second), surfaces adopt the parts as they are built |
 | T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | todo |
 | T22 | Upstream watch | P0 | 4 | Fusion | todo |
 | T23 | Polish, docs, public export, release | P0 | 4 | Normal | todo |

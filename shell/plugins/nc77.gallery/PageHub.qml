@@ -161,9 +161,13 @@ Sheet {
   }
 
   Repeater {
+    id: rows
+
     model: root.ref.rows.y
 
     NcListRow {
+      id: row
+
       required property int modelData
       required property int index
 
@@ -174,10 +178,19 @@ Sheet {
       subtitle: root.t("hub.row.sub." + index)
       tag: index === 0 ? root.t("list.tag") : ""
       icon: Qt.resolvedUrl("kit/icons/signal.svg")
-      selected: index === root.current
+      // The selected look swaps in once the brackets have arrived.
+      selected: mover.settled !== null ? mover.settled === row : index === root.current
       fx: root.fx
       onActivated: root.current = index
     }
+  }
+
+  // The selection travels between the rows; drawn only while it moves.
+  NcBracketMove {
+    id: mover
+
+    anchors.fill: parent
+    target: rows.count > 0 ? rows.itemAt(root.current) : null
   }
 
   NcHintBar {

@@ -30,7 +30,8 @@ Rules that hold for every component:
   on a label, rule or cut rectangle to opt one out.
 - **No motion here.** The primitives do not animate. Controls animate their
   own properties through `Style.duration()`; so does `NcHoloIcon`, the one
-  drawing with motion of its own.
+  drawing with motion of its own. The shared transitions measured from the
+  reference video are the motion components (section Motion below).
 - **Text is plain.** `NcLabel` renders `Text.PlainText`.
 
 Each one is shown in every state by the gallery: primitives on page 3,
@@ -40,7 +41,9 @@ controls on pages 4 and 5
 `tools/shots gallery` blends each with its reference. Page 10 (Curvature)
 shows the curved parts of those four at full size: the bowed rules, the
 tilted columns and corner widgets, and the text that leans near the edges.
-Page 11 (Holo) shows the holo icons.
+Page 11 (Holo) shows the holo icons. Page 12 (Motion), the last, replays
+every motion component on a loop, for a 60 fps recording
+(`MOTION_SECS=6 tools/shots motion gallery-motion`).
 
 ## Nc (singleton)
 
@@ -504,6 +507,7 @@ Caps tabs with a key chip at each end. Left/Right and the chips move the tab.
 | `span` | `0` | Width from the outside of one end chip to the outside of the other, as in the hub bar; `0` lets the tabs decide it. |
 | `drop` | `Tokens.shape.tabDrop`; with a `lens`, `Tokens.shape.tabDropLens` of `labelStyle` | How far the labels' centre line is under the chips'. |
 | `lens` | none | One of `Tokens.shape.lens`: tabs and end chips slope and follow the curve (an `NcTilt` each). |
+| `slide` | `true` with `labelStyle` `"hubTab"` | The focus underline slides to the new tab (`NcUnderlineSlide`); settings tabs swap on one frame. |
 | `moved(index)` | signal | The user picked another tab. |
 
 ```qml
@@ -513,7 +517,8 @@ NcTabStrip { model: [strings.sound, strings.display]; currentIndex: tab; onMoved
 ## NcMenuItem
 
 Menu row: text only. Selected, focused or pressed it gets the cyan frame with
-the hatched chip and a glyph block.
+the hatched chip and a glyph block. When the list's selection lands on it
+(`selected` or `hasCursor`) it plays the menu fill flash (`NcFillFlash`).
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -526,7 +531,9 @@ NcMenuItem { text: strings.capture; hasCursor: ListView.isCurrentItem; onActivat
 ## NcListRow
 
 Framed list row with an edge bar, a title, a subtitle and a tag. Selected it
-fills red and the title turns cyan.
+fills red and the title turns cyan. When the list's selection lands on it
+(`selected` or `hasCursor`) it plays the settings-row fill flash
+(`NcFillFlash`).
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -551,6 +558,7 @@ body, right of the lip and under the title. Not an `NcControl`.
 | `lip` | `Nc.px(Tokens.shape.rowPitch)` | Width of the lighter band down the left edge; `0` draws none. |
 | `padding` | `Nc.px(Tokens.shape.chamfer.lg)` | Space around the body. |
 | `fx` | `Nc.fxOf()` | Outline bloom, title glow and scanlines. |
+| `unfold` | none | An `NcUnfold` that opens and closes it: the lip grows down, the box widens, title and body fade. None, or one at rest, draws the card as it is. |
 
 ```qml
 NcCard { title: strings.replace; NcLabel { text: strings.replaceBody; style: "body" } }
@@ -613,4 +621,42 @@ it the control's `look` and `fx`.
 
 ```qml
 NcControl { id: c; NcField { anchors.fill: parent; look: c.look; fx: c.fx } }
+```
+
+## Motion
+
+Shared transitions, measured frame by frame from the reference video
+(`reference/motion/index.md`, `docs/DESIGN.md` section 6), with their values
+in `Tokens.motion`. Rules every one of them keeps:
+
+- Every duration is a token through `Style.duration()`. With animations off
+  each jumps to its end state; nothing is left half-way.
+- Linear, or the kit's ease-out curve (`Tokens.motion.ease`). No ease-in, no
+  bounce. Nothing over `Tokens.motion.maxMs` except the toast build.
+- No timers: the steps are animations.
+- Value changes (toggle, selector, slider step, settings tab) have no
+  component: they commit on the press frame with no tween.
+- With effects off they still play (they are motion, not effects), drawn
+  without glow; `NcSliceGlitch` alone is an effect and does not play.
+- The drivers (`NcUnfold`, `NcPreviewFlash`, `NcBlink`) draw nothing: the
+  surface binds its items to their read-only values and calls `play()`,
+  `open()` or `close()`. They never touch `visible` or `enabled`.
+
+| Component | Use | API |
+|---|---|---|
+| `NcBracketMove` | Selection in a list (2a, 2c) | `target` (current row), `persistent` (`false`: drawn only while moving), `color`, `arm`, `thickness`; read-only `settled` (the target one frame after arrival: bind the rows' selected look to it), `moving`; `place()`. The first target is taken without a move. |
+| `NcFillFlash` | Row flash after a selection (2a, 2d) | `play()`, `stop()`, `variant` (`"menu"` or `"settings"`), `color`, the row's cuts (`chamfer`, `topLeft` … `bottomLeft`, `tabWidth`, `tabDepth`); `running`, `finished()`. Over the plate, under the text. |
+| `NcUnderlineSlide` | Hub tab underline (9a, 9b) | `moveTo(rect)` (first one jumps), `persistent`, `color`; `moving`, `durationFor(px)`. 4-frame hold, then ease-out; hold and slide within `maxMs`. |
+| `NcUnfold` | Dialog open and close (8a) | `open()`, `close()`; read-only `dim`, `bar`, `widen`, `content`, `buttons`, `fade` (0..1, all 1 at rest), `running`; `opened()`, `closed()`. Scaled to `maxMs`. |
+| `NcPreviewFlash` | Finished state for one frame before a build (8a, 10a) | `play()`, `stop()`, `frames`; read-only `on`, `running`; `finished()` (start the build there). |
+| `NcBlockReveal` | Toast label revealed by a block cursor (10a) | `text`, `style`, `color`, `blockColor`, `fx`, `duration`; `play()`, `stop()`, `running`, `finished()`. One line. |
+| `NcBlink` | Toast label off for 2 frames (10a) | `play()`, `stop()`, `frames`; read-only `off`, `running`; `finished()`. Toasts only. |
+| `NcSliceGlitch` | **Logo or wordmark only** (1b) | `source` (sibling it covers), `fx`, `bands`, `steps`, `maxOffset`, `split`; `play()`, `stop()`, `running`, `finished()`. Colour split appears nowhere else in the reference: never use it for rows, tabs, dialogs or toasts. |
+
+```qml
+NcBracketMove { anchors.fill: parent; target: rows.itemAt(current) }
+NcUnfold { id: unfold }
+NcCard { unfold: unfold; title: strings.replace }
+NcLabel { id: mark; text: strings.name; style: "screenTitle" }
+NcSliceGlitch { anchors.fill: mark; source: mark }
 ```

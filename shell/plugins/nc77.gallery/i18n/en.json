@@ -155,5 +155,16 @@
   "curvature.view.5": "Dialog: key hints",
   "curvature.view.6": "Settings: side buttons",
   "curvature.view.7": "Settings: top left corner",
-  "curvature.view.8": "Settings: bottom left corner"
+  "curvature.view.8": "Settings: bottom left corner",
+  "page.motion": "Motion",
+  "motion.note": "Every specimen replays on a loop; with animations off each shows its end state. Value changes are instant and have no specimen.",
+  "motion.select": "NcBracketMove, NcFillFlash: menu items",
+  "motion.rows": "NcBracketMove, NcFillFlash: list rows",
+  "motion.reveal": "NcBlockReveal, NcBlink: toast label",
+  "motion.glitch": "NcSliceGlitch: logo or wordmark only",
+  "motion.tabs": "NcUnderlineSlide: hub tabs",
+  "motion.unfold": "NcUnfold: dialog open and close",
+  "motion.preview": "NcPreviewFlash: one frame, then the build",
+  "motion.toast": "Backup complete",
+  "motion.logo": "Wordmark"
 }

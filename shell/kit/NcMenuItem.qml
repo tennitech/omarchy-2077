@@ -16,6 +16,14 @@ NcControl {
   implicitHeight: Nc.px(Tokens.shape.rowPitch + Tokens.shape.chamfer.sm + Tokens.shape.stroke)
 
   readonly property int stroke: Tokens.shape.stroke
+  // The list's selection is on this row (not keyboard focus alone): its
+  // arrival plays the fill flash.
+  readonly property bool chosen: enabled && (selected || hasCursor)
+
+  onChosenChanged: {
+    if (root.chosen) flash.play()
+    else flash.stop()
+  }
 
   NcFrame {
     id: frame
@@ -28,6 +36,15 @@ NcControl {
     fill: root.pressed ? Tokens.color.cyanFaint : "transparent"
     outline: root.framed ? Tokens.color.cyan : Tokens.color.cyanDim
     outlineWidth: root.framed ? root.line : Nc.line(Tokens.shape.stroke)
+  }
+
+  // Over the frame, under the text; nothing is drawn at rest.
+  NcFillFlash {
+    id: flash
+
+    anchors.fill: parent
+    variant: "menu"
+    chamfer: frame.chamfer
   }
 
   NcLabel {
