@@ -5,6 +5,9 @@
 // then Motion, the last) are specimen pages again, added at the end so the
 // others keep their numbers; Glyphs, after Motion, came later still.
 // omarchy-shell shell summon nc77.gallery '{"page":3,"fx":"off"}'
+// With "confirm" ({"confirm":{"text":"..."}}) it shows no page: the confirm
+// dialog live over the desktop (LiveConfirm.qml), and `omarchy-shell
+// nc77.gallery state` reports it.
 pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Wayland
@@ -29,6 +32,8 @@ Item {
   // Specimen pages added after the calibration pages, so their numbers stay put.
   readonly property var laterSpecimens: ["holo", "motion", "glyphs"]
   readonly property bool calibration: page >= specimenPages && laterSpecimens.indexOf(pages[page]) < 0
+  // The payload's "confirm" while the live dialog is up, else null.
+  property var confirm: null
 
   function open(payloadJson) {
     var payload = {}
@@ -40,12 +45,15 @@ Item {
     var n = Math.floor(Number(payload.page))
     if (n >= 1 && n <= root.pages.length) root.page = n - 1
     root.fx = payload.fx !== "off"
+    root.confirm = payload.confirm && typeof payload.confirm === "object" ? payload.confirm : null
     root.opened = true
-    Qt.callLater(function() { keys.forceActiveFocus() })
+    if (root.confirm) Qt.callLater(function() { live.start(root.confirm) })
+    else Qt.callLater(function() { keys.forceActiveFocus() })
   }
 
   function close() {
     root.opened = false
+    root.confirm = null
   }
 
   function dismiss() {
@@ -75,6 +83,7 @@ Item {
 
     Ground {
       anchors.fill: parent
+      visible: !root.confirm
     }
 
     Item {
@@ -99,7 +108,7 @@ Item {
       // The labels below take their effects switch from here (Nc.fxOf).
       property bool fx: root.fx
 
-      visible: !root.calibration
+      visible: !root.calibration && !root.confirm
       x: panel.margin
       y: Nc.px(Tokens.shape.controlHeight)
       spacing: Nc.px(Tokens.shape.controlHeight)
@@ -129,7 +138,7 @@ Item {
     }
 
     NcLabel {
-      visible: !root.calibration
+      visible: !root.calibration && !root.confirm
       anchors.right: parent.right
       anchors.rightMargin: panel.margin
       anchors.baseline: header.baseline
@@ -142,7 +151,7 @@ Item {
     NcRule {
       id: rule
 
-      visible: !root.calibration
+      visible: !root.calibration && !root.confirm
       x: panel.margin
       y: Nc.px(Tokens.shape.barRule.y)
       width: parent.width - panel.margin * 2
@@ -159,6 +168,7 @@ Item {
       y: root.calibration ? 0 : rule.y + Nc.px(Tokens.shape.rowPitch / 2)
       width: parent.width - x * 2
       height: root.calibration ? parent.height : parent.height - y - Nc.px(Tokens.shape.rowPitch / 2)
+      visible: !root.confirm
       source: Qt.resolvedUrl(root.pageFiles[root.page])
       // Keys a focused control does not use still turn the page or close.
       Keys.forwardTo: [keys]
@@ -176,6 +186,38 @@ Item {
       property: "fx"
       value: root.fx
       when: sheet.status === Loader.Ready
+    }
+
+    LiveConfirm {
+      id: live
+
+      anchors.fill: parent
+      visible: !!root.confirm
+      strings: strings
+      fx: root.fx
+      onDone: root.dismiss()
+    }
+  }
+
+  Commons.ShellIpc {
+    target: "nc77.gallery"
+
+    // What is up, and for the live dialog where it is and how it was answered.
+    function state(): string {
+      const d = live.dialog
+      return JSON.stringify({
+        opened: root.opened,
+        page: root.page + 1,
+        confirm: {
+          shown: d.shown,
+          focus: d.current === 0 ? "confirm" : "cancel",
+          activeFocus: d.activeFocus,
+          result: live.last,
+          card: [d.cardRect.x, d.cardRect.y, d.cardRect.width, d.cardRect.height],
+          confirmAt: [Math.round(d.confirmAt.x), Math.round(d.confirmAt.y)],
+          cancelAt: [Math.round(d.cancelAt.x), Math.round(d.cancelAt.y)]
+        }
+      })
     }
   }
 }

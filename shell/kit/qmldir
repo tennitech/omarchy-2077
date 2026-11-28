@@ -25,6 +25,7 @@ NcTabStrip NcTabStrip.qml
 NcMenuItem NcMenuItem.qml
 NcListRow NcListRow.qml
 NcCard NcCard.qml
+NcConfirm NcConfirm.qml
 NcProgress NcProgress.qml
 NcPips NcPips.qml
 NcScrollbar NcScrollbar.qml
