@@ -14,7 +14,9 @@ import qs.Commons as Commons
 import "kit"
 import "Model.js" as Model
 
-PanelWindow {
+// The layer-shell window itself (Quickshell.Wayland), which PanelWindow
+// stands for on Wayland: qmllint reads PanelWindow as not creatable.
+WlrLayershell {
   id: win
 
   // The shared state (Bar.qml).
@@ -23,7 +25,7 @@ PanelWindow {
   readonly property bool atBottom: win.bar.position === "bottom"
   // Rows a camera cutout covers above the band.
   readonly property real cutout: win.bar.cutoutFor(win.screen)
-  readonly property real band: Nc.px(Tokens.shape.hubBar.height)
+  readonly property real band: Nc.px(Tokens.shape.hubBar.h)
   readonly property int thickness: win.bar.thicknessFor(win.screen)
   readonly property real edge: Nc.px(Tokens.shape.hubBar.edge)
   readonly property real inset: Nc.px(Tokens.shape.hubBar.edge + Tokens.shape.hubBar.pad)
@@ -133,9 +135,9 @@ PanelWindow {
   exclusiveZone: win.bar.barHidden ? 0 : win.thickness
   color: "transparent"
   visible: !win.bar.barHidden
-  WlrLayershell.namespace: "nc77-bar"
-  WlrLayershell.layer: WlrLayer.Top
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+  namespace: "nc77-bar"
+  layer: WlrLayer.Top
+  keyboardFocus: WlrKeyboardFocus.None
   // Input on the band and rule only: the wash below passes clicks through.
   mask: Region { item: ground }
 
@@ -366,7 +368,7 @@ PanelWindow {
         Column {
           // Weekday over date, together as tall as the clock's capitals.
           x: clockSlot.textRight + Nc.px(Tokens.shape.hubBar.dateGap)
-          y: clockSlot.baseline - height + Nc.line(Tokens.shape.strokeStrong)
+          y: clockSlot.valueLine - height + Nc.line(Tokens.shape.strokeStrong)
 
           NcLabel {
             text: Qt.formatDate(win.bar.now, "ddd").toUpperCase()
@@ -534,7 +536,7 @@ PanelWindow {
     property color labelInk: Tokens.color.red
     property bool marquee: false
     property real extra: 0
-    readonly property real baseline: Nc.px(Tokens.shape.hubBar.resourceBaseline)
+    readonly property real valueLine: Nc.px(Tokens.shape.hubBar.resourceBaseline)
     readonly property real textRight: textBox.x + textBox.width
     readonly property bool hot: area.containsMouse
 
@@ -550,7 +552,7 @@ PanelWindow {
       id: glyph
 
       visible: slot.icon !== ""
-      y: slot.baseline - height
+      y: slot.valueLine - height
       source: slot.icon !== "" ? Qt.resolvedUrl("kit/icons/" + slot.icon + ".svg") : ""
       color: slot.hot && Nc.lit(slot.iconInk) ? Tokens.color.redHot : slot.iconInk
       size: Nc.px(slot.style === "resource" ? Tokens.shape.iconSize : Tokens.shape.tabIconSize)
@@ -569,7 +571,7 @@ PanelWindow {
       NcLabel {
         id: value
 
-        y: slot.baseline - baselineOffset
+        y: slot.valueLine - baselineOffset
         text: slot.label
         style: slot.style
         color: slot.hot ? Tokens.color.redHot : slot.labelInk

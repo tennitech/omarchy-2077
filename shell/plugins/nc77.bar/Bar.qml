@@ -44,7 +44,7 @@ Item {
   readonly property bool vertical: false
   readonly property string fontFamily: Tokens.font.family.ui
   // The band and the rule under it: what windows keep clear of.
-  readonly property int barSize: Math.ceil(Nc.px(Tokens.shape.hubBar.height) + root.ruleRoom)
+  readonly property int barSize: Math.ceil(Nc.px(Tokens.shape.hubBar.h) + root.ruleRoom)
   readonly property real ruleRoom: Nc.line(Tokens.shape.barRule.thickness) * 3 + Nc.px(Tokens.shape.barRule.sagitta)
   // Each screen's thickness, by name: more where a camera cutout needs it.
   readonly property var screenBarSizes: {
@@ -83,7 +83,7 @@ Item {
 
   // ---- effects: ~/.config/omarchy-2077/fx.json, level off, subtle or full ----
 
-  property string fxLevel: Tokens.fx.default
+  property string fxLevel: Tokens.fx.initial
   readonly property bool fx: root.fxLevel !== "off"
 
   FileView {
@@ -93,12 +93,12 @@ Item {
     onFileChanged: reload()
     onLoaded: {
       try {
-        root.fxLevel = String(JSON.parse(text() || "{}").level || Tokens.fx.default)
+        root.fxLevel = String(JSON.parse(text() || "{}").level || Tokens.fx.initial)
       } catch (e) {
-        root.fxLevel = Tokens.fx.default
+        root.fxLevel = Tokens.fx.initial
       }
     }
-    onLoadFailed: root.fxLevel = Tokens.fx.default
+    onLoadFailed: root.fxLevel = Tokens.fx.initial
   }
 
   // ---- camera cutouts (docs/omarchy-shell.md: the platform describes them) ----
