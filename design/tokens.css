@@ -184,6 +184,8 @@
   --nc-shape-tab-gap: 19px;
   --nc-shape-tab-icon-size: 22px;
   --nc-shape-tab-drop: 5px;
+  --nc-shape-tab-drop-lens-tab: 0px;
+  --nc-shape-tab-drop-lens-hub-tab: 5px;
   --nc-shape-tab-icon-rise: 7px;
   --nc-shape-tab-icon-out: 4px;
   --nc-shape-control-width: 450px;
@@ -207,6 +209,12 @@
   --nc-shape-bar-rule-thickness: 2px;
   --nc-shape-bar-rule-y: 76px;
   --nc-shape-bar-rule-sagitta: 3px;
+  --nc-shape-lens-hub-sagitta: 4.3px;
+  --nc-shape-lens-hub-fringe: 0;
+  --nc-shape-lens-menu-sagitta: 22px;
+  --nc-shape-lens-menu-fringe: 0.0012;
+  --nc-shape-lens-dialog-sagitta: 49px;
+  --nc-shape-lens-dialog-fringe: 0.003;
   --nc-shape-scanline-period: 3px;
   --nc-shape-scanline-alpha: 0.1;
   --nc-shape-scanline-grain-alpha: 0.02;

@@ -4,6 +4,7 @@ NcCutRect NcCutRect.qml
 NcFrame NcFrame.qml
 NcBrackets NcBrackets.qml
 NcRule NcRule.qml
+NcTilt NcTilt.qml
 NcScan NcScan.qml
 NcGlass NcGlass.qml
 NcGlow NcGlow.qml

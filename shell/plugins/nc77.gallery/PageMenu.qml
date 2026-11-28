@@ -48,69 +48,97 @@ Sheet {
     }
   }
 
-  NcRule {
+  // The column sits left of the screen centre and below it, so the curved
+  // screen (Tokens.shape.lens.menu) has its lines climb to the right. Each
+  // line is its own block: the slope grows with the distance from the centre.
+  NcTilt {
     x: Nc.px(root.ref.version.x)
     y: Nc.px(root.ref.version.rule)
     width: Nc.px(root.ref.version.w)
-    thickness: Nc.line(Tokens.shape.strokeStrong)
-    color: Tokens.color.redRow
+    lens: Tokens.shape.lens.menu
+
+    NcRule {
+      width: parent.width
+      thickness: Nc.line(Tokens.shape.strokeStrong)
+      color: Tokens.color.redRow
+    }
   }
 
-  NcLabel {
+  NcTilt {
     x: Nc.px(root.ref.version.x)
-    y: Nc.px(root.ref.version.text) - baselineOffset
-    text: root.t("menu.version")
-    style: "body"
-    color: Tokens.color.redMid
+    y: Nc.px(root.ref.version.text) - version.baselineOffset
+    lens: Tokens.shape.lens.menu
+
+    NcLabel {
+      id: version
+
+      text: root.t("menu.version")
+      style: "body"
+      color: Tokens.color.redMid
+    }
   }
 
-  NcLabel {
+  NcTilt {
     x: Nc.px(root.ref.version.x)
-    y: Nc.px(root.ref.version.code) - baselineOffset
-    text: root.t("menu.code")
-    style: "microLabel"
-    color: Tokens.color.redRow
+    y: Nc.px(root.ref.version.code) - code.baselineOffset
+    lens: Tokens.shape.lens.menu
+
+    NcLabel {
+      id: code
+
+      text: root.t("menu.code")
+      style: "microLabel"
+      color: Tokens.color.redRow
+    }
   }
 
   // The first block is two lines, the second one line in four groups.
-  Column {
+  NcTilt {
     x: Nc.px(root.ref.micro[0].x)
     y: Nc.px(root.ref.micro[0].y)
+    lens: Tokens.shape.lens.menu
 
-    Repeater {
-      model: root.ref.micro[0].chars
+    Column {
+      Repeater {
+        model: root.ref.micro[0].chars
 
-      NcMicro {
-        required property int modelData
-        required property int index
+        NcMicro {
+          required property int modelData
+          required property int index
 
-        seed: "menu-a" + index
-        lines: 1
-        chars: modelData
-        color: Tokens.color.redRow
+          seed: "menu-a" + index
+          lines: 1
+          chars: modelData
+          color: Tokens.color.redRow
+        }
       }
     }
   }
 
-  Row {
+  NcTilt {
     x: Nc.px(root.ref.micro[1].x)
     y: Nc.px(root.ref.micro[1].y)
-    spacing: Nc.px(Tokens.shape.microPitch)
+    lens: Tokens.shape.lens.menu
 
-    Repeater {
-      model: root.ref.micro[1].chars
+    Row {
+      spacing: Nc.px(Tokens.shape.microPitch)
 
-      NcMicro {
-        required property int modelData
-        required property int index
+      Repeater {
+        model: root.ref.micro[1].chars
 
-        seed: "menu-b" + index
-        lines: 1
-        chars: modelData
+        NcMicro {
+          required property int modelData
+          required property int index
+
+          seed: "menu-b" + index
+          lines: 1
+          chars: modelData
+        }
       }
     }
   }
 
+  // The reference's footer hint is level: it is not on the curved layer.
   NcHintBar {
     x: Nc.px(root.ref.hints.right) - width
     y: Nc.px(root.ref.hints.y) - height / 2

@@ -12,7 +12,9 @@ Sheet {
   // Reference positions, not design values: where the screenshot has each
   // element. A line the token lint reads as a size says so.
   readonly property var ref: ({
-    tabs: { x: 436, y: 45 },  // nc77-lint: allow reference position
+    // The strip's centre line where it crosses the middle of the screen: the
+    // lens lifts its ends (capitals from y 42 at VIDEO, 38 at SOUND; chips 30).
+    tabs: { x: 436, y: 51 },  // nc77-lint: allow reference position
     rows: [162, 210, 314, 361, 409, 456, 503, 551, 655, 702, 750, 796],
     labelBaseline: 21,
     bands: [260, 600],
@@ -20,6 +22,7 @@ Sheet {
     scrollbar: { x: 1442, y: 169, h: 661 },
     side: { x: 1489, y: [466, 539], w: 256 },
     defaults: { x: 860, y: 918, w: 200 },
+    topRule: { x: 40, y: 70, w: 1840 },  // nc77-lint: allow reference position
     hints: { right: 1828, y: 998 },  // nc77-lint: allow reference position
     micro: [{ x: 40, y: 70 }, { x: 50, y: 1000 }]  // nc77-lint: allow reference position
   })
@@ -47,15 +50,30 @@ Sheet {
     return strings ? strings.t(key) : ""
   }
 
-  NcMicro {
+  // The screen is curved (Tokens.shape.lens.menu): the rule across the top
+  // bows, and what sits towards the corners slopes.
+  NcRule {
+    x: Nc.px(root.ref.topRule.x)
+    y: Nc.px(root.ref.topRule.y)
+    width: Nc.px(root.ref.topRule.w)
+    lens: Tokens.shape.lens.menu
+    color: Tokens.color.redDark
+  }
+
+  NcTilt {
     x: Nc.px(root.ref.micro[0].x)
     y: Nc.px(root.ref.micro[0].y)
-    seed: "settings"
-    lines: 4
-    bars: 12
+    lens: Tokens.shape.lens.menu
+
+    NcMicro {
+      seed: "settings"
+      lines: 4
+      bars: 12
+    }
   }
 
   NcTabStrip {
+    lens: Tokens.shape.lens.menu
     x: Nc.px(root.ref.tabs.x)
     y: Nc.px(root.ref.tabs.y) - height / 2
     model: [0, 1, 2, 3, 4, 5, 6, 7].map(function(n) { return root.t("settings.tab." + n) })
@@ -159,16 +177,23 @@ Sheet {
   Repeater {
     model: root.ref.side.y
 
-    NcSideButton {
+    NcTilt {
+      id: side
+
       required property int modelData
       required property int index
 
       x: Nc.px(root.ref.side.x)
       y: Nc.px(modelData)
       width: Nc.px(root.ref.side.w)
-      text: root.t("settings.side." + index)
-      keyLabel: index === 0 ? "Z" : "X"
-      fx: root.fx
+      lens: Tokens.shape.lens.menu
+
+      NcSideButton {
+        width: side.width
+        text: root.t("settings.side." + side.index)
+        keyLabel: side.index === 0 ? "Z" : "X"
+        fx: root.fx
+      }
     }
   }
 
@@ -180,15 +205,20 @@ Sheet {
     fx: root.fx
   }
 
-  NcMicro {
+  NcTilt {
     x: Nc.px(root.ref.micro[1].x)
     y: Nc.px(root.ref.micro[1].y)
-    seed: "settings footer"
-    lines: 3
-    chars: 96
+    lens: Tokens.shape.lens.menu
+
+    NcMicro {
+      seed: "settings footer"
+      lines: 3
+      chars: 96
+    }
   }
 
   NcHintBar {
+    lens: Tokens.shape.lens.menu
     x: Nc.px(root.ref.hints.right) - width
     y: Nc.px(root.ref.hints.y) - height / 2
     fx: root.fx

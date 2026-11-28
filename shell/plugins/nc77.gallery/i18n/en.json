@@ -9,6 +9,7 @@
   "page.menu": "Menu",
   "page.hub": "Hub",
   "page.dialog": "Dialog",
+  "page.curvature": "Curvature",
   "hint": "Left / Right: page    Tab: controls    F: effects    Esc: close",
   "fx.on": "FX on",
   "fx.off": "FX off",
@@ -138,5 +139,17 @@
   "hub.row.sub.2": "Status: queued",
   "dialog.title": "Save layout",
   "dialog.ask": "Replace this layout with the new one?\nThe saved layout cannot be brought back.",
-  "dialog.hint.remove": "Remove Entry"
+  "dialog.hint.remove": "Remove Entry",
+  "curvature.head.0": "Bowed rules",
+  "curvature.head.1": "Tilted columns and corner widgets",
+  "curvature.head.2": "Edge lean",
+  "curvature.view.0": "Hub: top rule",
+  "curvature.view.1": "Settings: top rule and tab strip",
+  "curvature.view.2": "Dialog: title rule",
+  "curvature.view.3": "Menu: foot of the column",
+  "curvature.view.4": "Settings: key hints",
+  "curvature.view.5": "Dialog: key hints",
+  "curvature.view.6": "Settings: side buttons",
+  "curvature.view.7": "Settings: top left corner",
+  "curvature.view.8": "Settings: bottom left corner"
 }

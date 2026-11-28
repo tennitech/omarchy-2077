@@ -1,6 +1,7 @@
 // Kit gallery: every kit component on a 1920x1080 sheet, one page at a time.
-// The last four pages are calibration pages: they fill the screen with one
-// reference screen's layout and the gallery's own header steps aside.
+// The pages after the first five are calibration pages: they fill the screen
+// with one reference screen's layout (the last with the curved parts of all
+// four) and the gallery's own header steps aside.
 // omarchy-shell shell summon nc77.gallery '{"page":3,"fx":"off"}'
 pragma ComponentBehavior: Bound
 import Quickshell
@@ -20,8 +21,8 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml"]
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml"]
   readonly property int specimenPages: 5
   readonly property bool calibration: page >= specimenPages
 
@@ -68,28 +69,8 @@ Item {
 
     readonly property real margin: Nc.px(Tokens.shape.rowPitch)
 
-    // The ground: a red wash from the top down to washEnd, then on to bgDeep.
-    NcCutRect {
-      id: wash
-
-      width: parent.width
-      height: Nc.px(Tokens.shape.washEnd)
-      chamfer: 0
-      outlineWidth: 0
-      fill: Tokens.color.bgRedTop
-      fillEnd: Tokens.color.bg
-      fillVertical: true
-    }
-
-    NcCutRect {
-      anchors.top: wash.bottom
-      width: parent.width
-      height: parent.height - wash.height
-      chamfer: 0
-      outlineWidth: 0
-      fill: Tokens.color.bg
-      fillEnd: Tokens.color.bgDeep
-      fillVertical: true
+    Ground {
+      anchors.fill: parent
     }
 
     Item {

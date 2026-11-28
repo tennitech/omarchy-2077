@@ -17,6 +17,9 @@ Item {
   // The soft halo of bright text, in its own colour: on for bright colours
   // while effects are on.
   property bool bloom: fx && Nc.lit(color)
+  // Inside a sheared NcTilt the glyphs are drawn as outlines, which stay
+  // smooth under the shear; level text keeps hinted native glyphs.
+  property bool sheared: Nc.shearOf(root)
   property int horizontalAlignment: Text.AlignLeft
   property int elide: Text.ElideNone
   property int wrapMode: Text.NoWrap
@@ -56,7 +59,7 @@ Item {
     anchors.fill: parent
     text: root.text
     textFormat: Text.PlainText
-    renderType: Text.NativeRendering
+    renderType: root.sheared ? Text.QtRendering : Text.NativeRendering
     color: root.color
     font.family: root.spec.family
     font.pixelSize: root.pixelSize
