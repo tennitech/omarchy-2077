@@ -190,16 +190,18 @@ HubTab {
       label: t("graphics.side.wallpapers", "Wallpapers"), key: "Z",
       run: function() {
         if (!tab.hub) return
-        tab.hub.dismiss()
+        // Run first: hiding the hub unloads it.
         tab.hub.run(["omarchy-shell", "shell", "summon", "omarchy.image-picker", "{\"source\":\"backgrounds\"}"])
+        tab.hub.dismiss()
       }
     },
     {
       label: t("graphics.side.theme", "Theme"), key: "X",
       run: function() {
         if (!tab.hub) return
-        tab.hub.dismiss()
+        // Run first: hiding the hub unloads it.
         tab.hub.run(["omarchy-shell", "shell", "summon", "omarchy.menu", "{\"menu\":\"theme\"}"])
+        tab.hub.dismiss()
       }
     }
   ]

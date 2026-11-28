@@ -103,6 +103,7 @@ Item {
   // cursor (KEY BINDINGS' filter), once the row exists.
   function settleFocus() {
     Qt.callLater(function() {
+      if (!root.opened) return
       let row = column.currentRow
       if (!(root.cursorShown && row && row.takeKeys())) keys.forceActiveFocus()
     })
@@ -228,7 +229,12 @@ Item {
         let k = event.key
         let shown = root.cursorShown
         root.cursorShown = true
-        if (k === Qt.Key_Escape) root.dismiss()
+        if (k === Qt.Key_Escape) {
+          // Hiding the hub unloads it: nothing may run after.
+          event.accepted = true
+          root.dismiss()
+          return
+        }
         else if (k === Qt.Key_1) root.step(-1)
         else if (k === Qt.Key_3) root.step(1)
         else if (k === Qt.Key_F1) root.restoreDefaults()

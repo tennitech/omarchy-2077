@@ -300,8 +300,9 @@ HubTab {
       label: t("power.side.screensaver", "Screensaver"), key: "Z",
       run: function() {
         if (!tab.hub) return
-        tab.hub.dismiss()
+        // Run first: hiding the hub unloads it.
         tab.hub.run(["omarchy-launch-screensaver", "force"])
+        tab.hub.dismiss()
       }
     }
   ]

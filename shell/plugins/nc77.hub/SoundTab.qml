@@ -238,8 +238,9 @@ HubTab {
       label: t("sound.side.restart", "Restart Audio"), key: "X",
       run: function() {
         if (!tab.hub) return
-        tab.hub.dismiss()
+        // Run first: hiding the hub unloads it.
         tab.hub.run(["omarchy-launch-floating-terminal-with-presentation", "omarchy-restart-audio"])
+        tab.hub.dismiss()
       }
     }
   ]

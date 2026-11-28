@@ -25,7 +25,15 @@ ZOOM=480,150,940,420
 failures=0
 say() { echo "hub-power: $*" >&2; }
 expect() { # expect <what> <got> <wanted>
-  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); fi
+  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); (( failures == 1 )) && diag; fi
+}
+# On the first failure: is the hub there, what does it answer, what did the
+# shell log.
+diag() {
+  say "diag: layer $(vm_sh "hyprctl layers -j | jq -c '[.. | objects | select(.namespace? == \"nc77-hub\")] | length'")"
+  say "diag: state $(vm_sh 'omarchy-shell nc77.hub state 2>&1 | head -c 300')"
+  say "diag: plugins $(vm_sh 'jq -c "[.plugins[]?.id]" ~/.config/omarchy/shell.json 2>&1')"
+  vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null | tail -25' | sed "s/^/$(basename "${BASH_SOURCE[0]}" .sh): diag log: /" >&2 || true
 }
 hub_state() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null'; }
 row() { hub_state | jq -r --arg l "$1" --arg k "${2:-value}" '[.rows[] | select(.label == $l)] | if length == 0 then "missing" else (.[0][$k] | tostring) end'; }
@@ -50,7 +58,7 @@ summon() {
 }
 idle_key() { vm_sh "jq -r '.idle.$1' ~/.config/omarchy/shell.json 2>/dev/null"; }
 idle_live() { vm_sh "omarchy-shell idle status 2>/dev/null | jq -r '.$1'"; }
-commit_idle() { vm_sh "bash -c 'source omarchy-shell-config && commit \".idle.$1 = $2\"' >/dev/null 2>&1"; }
+commit_idle() { vm_sh "bash -c 'source omarchy-shell-config && commit \".idle.$1 = $2\"' >/dev/null 2>&1" || say "commit idle.$1 failed"; }
 stay_flag() { vm_sh '[[ -f ~/.local/state/omarchy/indicators/stay-awake ]] && echo true || echo false'; }
 
 setup() {
@@ -87,7 +95,7 @@ setup() {
     expect "the hub lists the daemon's profiles" "$(hub_state | jq -r '.info.profiles | join(" ")')" "$profiles"
     local first second
     read -r first second _ <<<"$profiles"
-    vm_sh "powerprofilesctl set $first"; sleep 1
+    vm_sh "powerprofilesctl set $first 2>&1" >&2 || say "powerprofilesctl set $first failed"; sleep 1
     expect "a profile set with powerprofilesctl shows" "$(hub_state | jq -r .info.profile)" "$first"
     to_stop "$(stop_of "Power Profile")"
     key right; sleep 1
@@ -100,29 +108,40 @@ setup() {
     expect "the profile row says profiles are not available" "$(row "Power profiles are not available" control)" note
   fi
 
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
+
   # Idle times: elsewhere -> hub.
   commit_idle screensaver 600; sleep 1
   expect "idle.screensaver 600 shows as 10 min" "$(row "Screensaver After" text)" "10 min"
   commit_idle lock 300; sleep 1
   expect "idle.lock 300 shows as 5 min" "$(row "Lock After" text)" "5 min"
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
+
   # Hub -> shell.json and the idle service.
   to_stop "$(stop_of "Screensaver After")"
   key right; sleep 1.5
   expect "Right on Screensaver After writes 900" "$(idle_key screensaver)" 900
   expect "the idle service takes it" "$(idle_live screensaver)" 900
-  key down; key left; sleep 1.5
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
+  to_stop "$(stop_of "Lock After")"
+  key left; sleep 1.5
   expect "Left on Lock After writes 150" "$(idle_key lock)" 150
   expect "the idle service takes it" "$(idle_live lock)" 150
   expect "the selector shows it" "$(row "Lock After" text)" "2.5 min"
 
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
+
   # Stay Awake.
-  vm_sh 'omarchy-toggle-idle allow-idle >/dev/null'; sleep 0.5
+  vm_sh 'omarchy-toggle-idle allow-idle >/dev/null' || say "command failed"; sleep 0.5
   expect "Stay Awake off elsewhere shows" "$(row "Stay Awake")" false
-  key down; key right; sleep 1
+  to_stop "$(stop_of "Stay Awake")"
+  key right; sleep 1
   expect "Right on Stay Awake sets the flag" "$(stay_flag)" true
   expect "the idle service stays awake" "$(idle_live stayAwake)" true
-  vm_sh 'omarchy-toggle-idle allow-idle >/dev/null'; sleep 0.5
+  vm_sh 'omarchy-toggle-idle allow-idle >/dev/null' || say "command failed"; sleep 0.5
   expect "allow-idle elsewhere shows on the row" "$(row "Stay Awake")" false
+
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
 
   # F1: the defaults of the idle rows (Omarchy's 150 / 300, Stay Awake off).
   key f1; sleep 1.5

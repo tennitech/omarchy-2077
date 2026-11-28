@@ -22,7 +22,15 @@ ZOOM=480,150,940,420
 failures=0
 say() { echo "hub-interface: $*" >&2; }
 expect() { # expect <what> <got> <wanted>
-  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); fi
+  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); (( failures == 1 )) && diag; fi
+}
+# On the first failure: is the hub there, what does it answer, what did the
+# shell log.
+diag() {
+  say "diag: layer $(vm_sh "hyprctl layers -j | jq -c '[.. | objects | select(.namespace? == \"nc77-hub\")] | length'")"
+  say "diag: state $(vm_sh 'omarchy-shell nc77.hub state 2>&1 | head -c 300')"
+  say "diag: plugins $(vm_sh 'jq -c "[.plugins[]?.id]" ~/.config/omarchy/shell.json 2>&1')"
+  vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null | tail -25' | sed "s/^/$(basename "${BASH_SOURCE[0]}" .sh): diag log: /" >&2 || true
 }
 hub_state() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null'; }
 row() { hub_state | jq -r --arg l "$1" --arg k "${2:-value}" '[.rows[] | select(.label == $l)] | if length == 0 then "missing" else (.[0][$k] | tostring) end'; }
@@ -66,7 +74,7 @@ setup() {
   expect "opens on the tab asked for" "$(hub_state | jq -r .tab)" interface
 
   # Bar position, elsewhere -> hub, then hub -> shell.json and the bar.
-  vm_sh 'omarchy-bar position bottom >/dev/null 2>&1'; sleep 1
+  vm_sh 'omarchy-bar position bottom >/dev/null 2>&1' || say "command failed"; sleep 1
   expect "omarchy bar position bottom shows" "$(row "Bar Position" text)" Bottom
   to_stop "$(stop_of "Bar Position")"
   key left; sleep 1.5
@@ -75,16 +83,20 @@ setup() {
   key right; sleep 1.5
   expect "Right writes bottom" "$(bar_position)" bottom
   expect "our bar moves to the bottom" "$(vm_sh 'omarchy-shell nc77.bar state 2>/dev/null | jq -r .position')" bottom
-  vm_sh 'omarchy-bar position top >/dev/null 2>&1'; sleep 1
+  vm_sh 'omarchy-bar position top >/dev/null 2>&1' || say "command failed"; sleep 1
   expect "and back to the top elsewhere shows" "$(row "Bar Position" text)" Top
 
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
+
   # Text size.
-  vm_sh 'omarchy-display-text-size 14 >/dev/null 2>&1'; sleep 1
+  vm_sh 'omarchy-display-text-size 14 >/dev/null 2>&1' || say "command failed"; sleep 1
   expect "text size 14 set elsewhere shows" "$(row "Text Size" text)" 14
   to_stop "$(stop_of "Text Size")"
   key right; sleep 2
   expect "Right on Text Size makes text 15 px" "$(text_size)" 15
   expect "the selector shows it" "$(row "Text Size" text)" 15
+
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
 
   # HUD widgets: hub -> hud.json, and hud.json -> hub.
   to_stop "$(stop_of "Minimap")"
@@ -93,17 +105,21 @@ setup() {
   to_stop "$(stop_of "Show HUD")"
   key right; sleep 0.5
   expect "Right on Show HUD writes always" "$(ours hud show)" always
-  vm_sh 'echo "{\"show\":\"off\",\"tickers\":false}" >~/.config/omarchy-2077/hud.json'; sleep 0.5
+  vm_sh 'echo "{\"show\":\"off\",\"tickers\":false}" >~/.config/omarchy-2077/hud.json' || say "command failed"; sleep 0.5
   expect "hud.json show off shows" "$(row "Show HUD" text)" Off
   expect "and dims the widget rows" "$(row "System Tickers" enabled)" false
   expect "hud.json tickers false shows" "$(row "System Tickers")" false
+
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
 
   # Cursor style.
   to_stop "$(stop_of "Cursor Style")"
   key right; sleep 0.5
   expect "Right on Cursor Style writes square" "$(ours cursor variant)" square
-  vm_sh 'echo "{\"variant\":\"arrow\"}" >~/.config/omarchy-2077/cursor.json'; sleep 0.5
+  vm_sh 'echo "{\"variant\":\"arrow\"}" >~/.config/omarchy-2077/cursor.json' || say "command failed"; sleep 0.5
   expect "cursor.json arrow shows" "$(row "Cursor Style" text)" Arrow
+
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
 
   # Safe mode: the side button stores the wish.
   expect "the side button reads Safe Mode" "$(hub_state | jq -r '.side[0]')" "Safe Mode"
@@ -112,6 +128,8 @@ setup() {
   expect "the side button now offers to leave it" "$(hub_state | jq -r '.side[0]')" "Leave Safe Mode"
   key z; sleep 0.5
   expect "Z again stores it off" "$(ours safe-mode enabled)" false
+
+  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
 
   # F1: every row of the tab back to its default.
   key f1; sleep 2.5

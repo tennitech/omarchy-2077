@@ -181,21 +181,27 @@ HubTab {
 
   info: ({ position: position, textSize: textSize, hud: hud.content, cursor: cursorVariant, safeMode: safeMode })
 
+  // As the reference's Interface tab: the general rows first, with no band,
+  // then the HUD under its own.
   rows: {
     let out = [
-      { band: t("interface.bar", "Bar") },
       {
         label: t("interface.bar.position", "Bar Position"), control: "selector", reset: 0,
         options: positions.map(function(p) { return tab.t("interface.bar." + p, p.charAt(0).toUpperCase() + p.slice(1)) }),
         get: function() { return Math.max(0, tab.positions.indexOf(tab.position)) },
         set: tab.setPosition
       },
-      { band: t("interface.text", "Text") },
       {
         label: t("interface.text.size", "Text Size"), control: "selector", reset: sizes.indexOf(defaultSize),
         options: sizes.map(function(s) { return s === tab.defaultSize ? tab.t("interface.text.default", "%1 (Default)").replace("%1", s) : String(s) }),
         get: function() { return Math.max(0, tab.sizes.indexOf(tab.textSize)) },
         set: tab.setSize
+      },
+      {
+        label: t("interface.cursor.variant", "Cursor Style"), control: "selector", reset: 0,
+        options: [t("interface.cursor.arrow", "Arrow"), t("interface.cursor.square", "Square Frame")],
+        get: function() { return tab.variants.indexOf(tab.cursorVariant) },
+        set: function(index) { cursor.update({ variant: tab.variants[index] }) }
       },
       { band: t("interface.hud", "HUD Widgets") },
       {
@@ -213,15 +219,6 @@ HubTab {
         enabled: function() { return tab.hudShow !== "off" }
       })
     })
-    out.push(
-      { band: t("interface.cursor", "Pointer") },
-      {
-        label: t("interface.cursor.variant", "Cursor Style"), control: "selector", reset: 0,
-        options: [t("interface.cursor.arrow", "Arrow"), t("interface.cursor.square", "Square Frame")],
-        get: function() { return tab.variants.indexOf(tab.cursorVariant) },
-        set: function(index) { cursor.update({ variant: tab.variants[index] }) }
-      }
-    )
     return out
   }
 

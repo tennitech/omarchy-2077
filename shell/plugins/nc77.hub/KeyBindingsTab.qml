@@ -8,7 +8,7 @@
 // menu's order). The groups are the files Omarchy declares them in
 // ($OMARCHY_PATH/default/hypr/bindings/<group>.lua, and the user's
 // ~/.config/hypr/bindings.lua): a binding goes under the file whose o.bind
-// carries its description. It is read once when the tab opens; the side
+// carries its description; the groups follow Omarchy's own order. It is read once when the tab opens; the side
 // button opens the user's bindings file in the editor.
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -36,6 +36,7 @@ HubTab {
     return n
   }
 
+  readonly property var groupOrder: ["applications.lua", "tiling.lua", "utilities.lua", "media.lua", "clipboard.lua", "input-method.lua", "dictation.lua", "jis.lua"]
   readonly property url mouse: Qt.resolvedUrl("kit/icons/mouse.svg")
   // Hyprland's names for the media keys, as the keycaps print them.
   readonly property var keyNames: ({
@@ -114,8 +115,13 @@ HubTab {
       }
       byFile[file].push({ action: action, chords: tab.chordsOf(keys), text: (action + " " + keys).toLowerCase() })
     })
-    // Other last.
-    order.sort(function(a, b) { return (a === "") - (b === "") })
+    // Omarchy's groups in the order of its manual (apps, windows, the
+    // rest), any other file after them, then the user's, then Other.
+    let rank = function(f) {
+      let i = tab.groupOrder.indexOf(f)
+      return i >= 0 ? i : f === "user" ? tab.groupOrder.length + 1 : f === "" ? tab.groupOrder.length + 2 : tab.groupOrder.length
+    }
+    order.sort(function(a, b) { return rank(a) - rank(b) })
     groups = order.map(function(f) { return { name: tab.groupName(f), items: byFile[f] } })
     read = true
   }
@@ -169,8 +175,9 @@ HubTab {
       label: t("keys.side.edit", "Edit Bindings"), key: "Z",
       run: function() {
         if (!tab.hub) return
-        tab.hub.dismiss()
+        // Run first: hiding the hub unloads it.
         tab.hub.run(["omarchy-launch-config-editor", tab.userFile])
+        tab.hub.dismiss()
       }
     }
   ]
