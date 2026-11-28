@@ -13,8 +13,8 @@ NcControl {
   readonly property bool lit: look === "focus" || look === "pressed" || look === "selected"
   readonly property real inset: Nc.line(Tokens.shape.strokeStrong)
 
-  implicitWidth: Nc.px(Tokens.shape.thumb.width)
-  implicitHeight: Nc.px(Tokens.shape.thumb.height)
+  implicitWidth: Nc.px(Tokens.shape.thumb.w)
+  implicitHeight: Nc.px(Tokens.shape.thumb.h)
 
   NcCutRect {
     anchors.fill: parent
