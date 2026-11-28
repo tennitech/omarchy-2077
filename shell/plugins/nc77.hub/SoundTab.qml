@@ -56,10 +56,13 @@ HubTab {
     return out
   }
 
+  // Assigns only what changed: a new list rebuilds the rows of the column.
   function snapshot() {
-    sinkRows = rowsOf(liveSinks)
-    sourceRows = rowsOf(liveSources)
-    streamRows = rowsOf(liveStreams)
+    const same = function(a, b) { return JSON.stringify(a) === JSON.stringify(b) }
+    const sinks = rowsOf(liveSinks), sources = rowsOf(liveSources), streams = rowsOf(liveStreams)
+    if (!same(sinks, sinkRows)) sinkRows = sinks
+    if (!same(sources, sourceRows)) sourceRows = sources
+    if (!same(streams, streamRows)) streamRows = streams
   }
 
   function nodeFor(row) {
@@ -76,8 +79,8 @@ HubTab {
   }
 
   function isShell(node) {
-    let p = props(node)
-    return /quickshell/i.test(String(p["application.process.binary"] || p["application.name"] || ""))
+    const p = props(node)
+    return /quickshell/i.test(String(node.name || "") + " " + String(p["application.process.binary"] || p["application.name"] || ""))
   }
 
   function deviceLabel(row) {
