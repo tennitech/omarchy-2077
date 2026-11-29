@@ -206,6 +206,16 @@ HubTab {
     if (hub) hub.run(["bash", "-lc", "exec \"$@\"", "nc77-journal"].concat(argv))
   }
 
+  // Every key the service still keeps, hidden here or not: marks for rows it
+  // has let go are dropped, the others kept.
+  function storedKeys(): var {
+    let out = {}
+    let rows = (Array.isArray(liveFile.content) ? liveFile.content : []).concat(Array.isArray(historyFile.content) ? historyFile.content : [])
+    for (let i = 0; i < rows.length; i++)
+      if (rows[i] && typeof rows[i].key === "string") out[rows[i].key] = true
+    return out
+  }
+
   function remember(change: var) {
     journalFile.update(change)
   }
@@ -213,8 +223,7 @@ HubTab {
   // The read mark goes on once the selection leaves a row.
   function markSeen(key: string) {
     if (key === "" || key.indexOf("g:") === 0 || tab.seenKeys.indexOf(key) >= 0) return
-    let known = {}
-    for (let i = 0; i < entries.length; i++) known[entries[i].key] = true
+    let known = tab.storedKeys()
     remember({ seen: tab.seenKeys.filter(function(k) { return known[k] === true }).concat([key]) })
   }
 
@@ -273,8 +282,7 @@ HubTab {
     if (list.length === 0) return
     for (let i = 0; i < list.length; i++)
       if (list[i].live) Commons.IpcRegistry.call("notifications", "dismiss", [list[i].summary])
-    let known = {}
-    for (let i = 0; i < entries.length; i++) known[entries[i].key] = true
+    let known = tab.storedKeys()
     let gone = list.map(function(e) { return e.key })
     remember({ hidden: tab.hiddenKeys.filter(function(k) { return known[k] === true }).concat(gone) })
     if (hub) hub.sfx("confirm")
@@ -411,11 +419,35 @@ HubTab {
             height: Nc.px(tab.j.itemH)
             activeFocusOnTab: false
             selected: cell.index === tab.currentIndex
-            text: cell.header ? cell.modelData.group.name + "  " + cell.modelData.group.entries.length : cell.modelData.entry.summary
-            tag: !cell.header && cell.modelData.entry.unread ? tab.t("journal.new", "New") : ""
+            // The title is drawn here, cyan at rest as in messages-2, with
+            // a header's count set smaller after the name.
+            text: ""
+            tag: !cell.header && cell.modelData.entry.unread ? tab.t("journal.new", "New").toUpperCase() : ""
             onActivated: {
               if (cell.header) tab.toggle(cell.modelData.group)
               else tab.select(cell.index)
+            }
+
+            NcLabel {
+              id: name
+
+              x: Nc.px(Tokens.shape.selectedEdgeBar + Tokens.shape.strokeStrong * 2 + Tokens.shape.chamfer.lg)
+              y: Nc.snap((parent.height + Nc.px(Tokens.shape.strokeStrong * 2) - height) / 2)
+              width: Math.min(implicitWidth, parent.width - x - Nc.px(cell.header ? tab.j.chevronRight * 2 : Tokens.shape.rowPitch * 2))
+              elide: Text.ElideRight
+              text: cell.header ? cell.modelData.group.name : cell.modelData.entry.summary
+              style: "label"
+              color: cell.hovered && !cell.selected ? Tokens.color.cyanHot : Tokens.color.cyan
+            }
+
+            NcLabel {
+              visible: cell.header
+              anchors.left: name.right
+              anchors.leftMargin: Nc.px(Tokens.shape.chamfer.md)
+              anchors.baseline: name.baseline
+              text: cell.header ? String(cell.modelData.group.entries.length) : ""
+              style: "bodySm"
+              color: Tokens.color.cyan
             }
 
             NcIcon {
