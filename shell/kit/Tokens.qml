@@ -353,10 +353,10 @@ QtObject {
 
   component TypeTagTokens: QtObject {
     readonly property string family: "Chakra Petch"
-    readonly property int px: 22
+    readonly property int px: 25
     readonly property int weight: 400
     readonly property bool caps: true
-    readonly property real tracking: 0.4
+    readonly property real tracking: 0.3
     readonly property int line: 0
   }
 
