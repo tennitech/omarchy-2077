@@ -73,6 +73,10 @@ QtObject {
     readonly property color brightCyan: "#A6FBFF"
     readonly property color brightBlue: "#7FB4FF"
     readonly property color brightMagenta: "#FF6AC1"
+    readonly property color splashBackground: "#0E0E17"
+    readonly property color splashForeground: "#FF6159"
+    readonly property color splashAccent: "#5EF6FF"
+    readonly property color splashError: "#FFD741"
   }
 
   component FontFamilyTokens: QtObject {

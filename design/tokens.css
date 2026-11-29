@@ -60,6 +60,10 @@
   --nc-palette-bright_cyan: #A6FBFF;
   --nc-palette-bright_blue: #7FB4FF;
   --nc-palette-bright_magenta: #FF6AC1;
+  --nc-palette-splash_background: #0E0E17;
+  --nc-palette-splash_foreground: #FF6159;
+  --nc-palette-splash_accent: #5EF6FF;
+  --nc-palette-splash_error: #FFD741;
   --nc-font-family-ui: "Rajdhani";
   --nc-font-family-display: "Rajdhani";
   --nc-font-family-mono: "JetBrainsMono Nerd Font";

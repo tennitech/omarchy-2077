@@ -15,4 +15,8 @@ setup() {
 teardown() {
   vm_sh 'omarchy-shell lock hidePreview >/dev/null 2>&1 || true'
   layer_absent omarchy-lock-preview
+  # Evidence for S15: the colours omarchy-theme-set handed the boot splash and
+  # the login screen (splash_* in colors.toml). Logged, not checked: the write
+  # needs wheel and an ESP, which the test image may lack.
+  echo "lock scene: login colours: $(vm_sh 'tr "\n" " " </var/lib/omarchy/login/colors 2>/dev/null || echo none')" >&2
 }
