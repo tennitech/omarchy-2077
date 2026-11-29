@@ -22,7 +22,7 @@ ZOOM=480,150,940,420
 failures=0
 say() { echo "hub-interface: $*" >&2; }
 expect() { # expect <what> <got> <wanted>
-  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); (( failures == 1 )) && diag; fi
+  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); if (( failures == 1 )); then diag; fi; fi
 }
 # On the first failure: is the hub there, what does it answer, what did the
 # shell log.
@@ -54,6 +54,19 @@ summon() {
 }
 ours() { vm_sh "jq -r '.$2' ~/.config/omarchy-2077/$1.json 2>/dev/null"; }
 text_size() { vm_sh "omarchy-display-text-size 2>/dev/null | sed -n 's/^text size: \([0-9]*\).*/\1/p'"; }
+reopen() { hub_open || summon interface; }
+hub_open() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null | grep -q "\"opened\":true"'; }
+# After a change from the hub that reloads the shell's plugins, the hub opens
+# itself again on this tab (Hub.runAndReturn).
+comes_back() {
+  sleep 1.5
+  if wait_for 10 "omarchy-shell nc77.hub state 2>/dev/null | grep -q '\"opened\":true'"; then
+    expect "the hub is open on the tab after the change" "$(hub_state | jq -r .tab)" interface
+  else
+    expect "the hub is open on the tab after the change" closed interface
+    summon interface
+  fi
+}
 bar_position() { vm_sh "jq -r '.bar.position // \"top\"' ~/.config/omarchy/shell.json 2>/dev/null"; }
 
 setup() {
@@ -73,30 +86,37 @@ setup() {
   summon interface
   expect "opens on the tab asked for" "$(hub_state | jq -r .tab)" interface
 
-  # Bar position, elsewhere -> hub, then hub -> shell.json and the bar.
+  # Bar position, elsewhere -> hub, then hub -> shell.json and the bar. A
+  # shell.json change makes the shell reload its plugins, which closes the
+  # hub: after one made elsewhere it is opened again to read it; after one
+  # from the hub it opens itself again (Hub.runAndReturn).
   vm_sh 'omarchy-bar position bottom >/dev/null 2>&1' || say "command failed"; sleep 1
+  reopen
   expect "omarchy bar position bottom shows" "$(row "Bar Position" text)" Bottom
   to_stop "$(stop_of "Bar Position")"
-  key left; sleep 1.5
+  key left; sleep 1
   expect "Left on Bar Position writes top" "$(bar_position)" top
   expect "our bar is at the top" "$(vm_sh 'omarchy-shell nc77.bar state 2>/dev/null | jq -r .position')" top
-  key right; sleep 1.5
+  comes_back
+  expect "the selector shows it" "$(row "Bar Position" text)" Top
+  to_stop "$(stop_of "Bar Position")"
+  key right; sleep 1
   expect "Right writes bottom" "$(bar_position)" bottom
   expect "our bar moves to the bottom" "$(vm_sh 'omarchy-shell nc77.bar state 2>/dev/null | jq -r .position')" bottom
+  comes_back
   vm_sh 'omarchy-bar position top >/dev/null 2>&1' || say "command failed"; sleep 1
+  reopen
   expect "and back to the top elsewhere shows" "$(row "Bar Position" text)" Top
-
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
 
   # Text size.
   vm_sh 'omarchy-display-text-size 14 >/dev/null 2>&1' || say "command failed"; sleep 1
+  reopen
   expect "text size 14 set elsewhere shows" "$(row "Text Size" text)" 14
   to_stop "$(stop_of "Text Size")"
   key right; sleep 2
   expect "Right on Text Size makes text 15 px" "$(text_size)" 15
+  comes_back
   expect "the selector shows it" "$(row "Text Size" text)" 15
-
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
 
   # HUD widgets: hub -> hud.json, and hud.json -> hub.
   to_stop "$(stop_of "Minimap")"
@@ -110,16 +130,12 @@ setup() {
   expect "and dims the widget rows" "$(row "System Tickers" enabled)" false
   expect "hud.json tickers false shows" "$(row "System Tickers")" false
 
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
-
   # Cursor style.
   to_stop "$(stop_of "Cursor Style")"
   key right; sleep 0.5
   expect "Right on Cursor Style writes square" "$(ours cursor variant)" square
   vm_sh 'echo "{\"variant\":\"arrow\"}" >~/.config/omarchy-2077/cursor.json' || say "command failed"; sleep 0.5
   expect "cursor.json arrow shows" "$(row "Cursor Style" text)" Arrow
-
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
 
   # Safe mode: the side button stores the wish.
   expect "the side button reads Safe Mode" "$(hub_state | jq -r '.side[0]')" "Safe Mode"
@@ -129,10 +145,9 @@ setup() {
   key z; sleep 0.5
   expect "Z again stores it off" "$(ours safe-mode enabled)" false
 
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon interface; }
-
   # F1: every row of the tab back to its default.
   key f1; sleep 2.5
+  comes_back
   expect "F1 puts the text size back to 12" "$(text_size)" 12
   expect "F1 shows HUD on empty workspaces" "$(ours hud show)" empty
   expect "F1 puts the bar at the top" "$(bar_position)" top

@@ -19,7 +19,7 @@ ZOOM=480,150,940,300
 failures=0
 say() { echo "hub-keybindings: $*" >&2; }
 expect() { # expect <what> <got> <wanted>
-  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); (( failures == 1 )) && diag; fi
+  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); if (( failures == 1 )); then diag; fi; fi
 }
 # On the first failure: is the hub there, what does it answer, what did the
 # shell log.
@@ -88,7 +88,9 @@ setup() {
   key up
   key z; sleep 0.5
   layer_absent nc77-hub
-  if wait_for 30 "hyprctl clients -j | jq -e '[.[] | select(.title | test(\"bindings\"; \"i\"))] | length > 0'"; then
+  # The editor runs in a terminal titled by the terminal, so the file is
+  # looked for among the processes.
+  if wait_for 30 "pgrep -af 'hypr/bindings.lua' | grep -v pgrep"; then
     expect "Z opens bindings.lua in the editor" yes yes
   else
     say "windows: $(vm_sh 'hyprctl clients -j | jq -c "[.[] | {class, title}]"')"

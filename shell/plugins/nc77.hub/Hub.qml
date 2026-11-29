@@ -74,11 +74,15 @@ Item {
     root.opened = false
   }
 
+  // Hiding the hub unloads it, so the shell is asked once the key or click
+  // that closed it is done with the hub.
   function dismiss() {
     root.sfx("close")
     root.opened = false
-    if (root.shell && typeof root.shell.hide === "function")
-      root.shell.hide((root.manifest && root.manifest.id) || "nc77.hub")
+    let shell = root.shell, id = (root.manifest && root.manifest.id) || "nc77.hub"
+    Qt.callLater(function() {
+      if (shell && typeof shell.hide === "function") shell.hide(id)
+    })
   }
 
   function select(index) {
@@ -141,6 +145,17 @@ Item {
   // Runs a command detached from the shell.
   function run(argv) {
     Quickshell.execDetached(argv)
+  }
+
+  // Runs a command that changes the shell's own settings (shell.json,
+  // shell.toml). The shell reloads its plugins when those change, which
+  // unloads the hub; once the command is done the hub is opened again on the
+  // tab that ran it, if it went.
+  function runAndReturn(argv) {
+    let tab = tabs[current] ? tabs[current].id : ""
+    Quickshell.execDetached(["bash", "-c", "t=$1; shift; \"$@\"; sleep 1\n"
+      + "omarchy-shell nc77.hub state 2>/dev/null | grep -q '\"opened\":true' || omarchy-shell shell summon nc77.hub \"{\\\"tab\\\":\\\"$t\\\"}\"",
+      "nc77-hub", tab].concat(argv))
   }
 
   // Interface sounds, through the nc77.sfx service when it runs.
@@ -229,12 +244,7 @@ Item {
         let k = event.key
         let shown = root.cursorShown
         root.cursorShown = true
-        if (k === Qt.Key_Escape) {
-          // Hiding the hub unloads it: nothing may run after.
-          event.accepted = true
-          root.dismiss()
-          return
-        }
+        if (k === Qt.Key_Escape) root.dismiss()
         else if (k === Qt.Key_1) root.step(-1)
         else if (k === Qt.Key_3) root.step(1)
         else if (k === Qt.Key_F1) root.restoreDefaults()

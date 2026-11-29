@@ -87,11 +87,25 @@ HubTab {
   }
 
   // `choice` is an index into idleOptions(key), or { seconds } (DEFAULTS).
+  // Changes made together (DEFAULTS sets both) go in one commit.
   function setIdle(key, choice) {
     let list = idleOptions(key)
     let seconds = typeof choice === "object" && choice ? Number(choice.seconds) : list[choice]
     if (!(seconds >= 0)) return
-    run(["bash", "-c", "source omarchy-shell-config && commit \".idle.$1 = \\$v\" --argjson v \"$2\"", "omarchy-2077-hub", key, String(seconds)])
+    let next = Object.assign({}, pendingIdle)
+    next[key] = Math.floor(seconds)
+    pendingIdle = next
+    Qt.callLater(flushIdle)
+  }
+
+  property var pendingIdle: ({})
+
+  function flushIdle() {
+    let keys = Object.keys(pendingIdle)
+    if (keys.length === 0) return
+    let program = keys.map(function(k) { return ".idle." + k + " = " + tab.pendingIdle[k] }).join(" | ")
+    pendingIdle = {}
+    settle(["bash", "-c", "source omarchy-shell-config && commit \"$1\"", "omarchy-2077-hub", program])
   }
 
   function duration(seconds) {
@@ -110,6 +124,13 @@ HubTab {
     if (s === UPowerDeviceState.FullyCharged) return t("power.battery.full", "Fully Charged")
     if (s === UPowerDeviceState.PendingCharge) return t("power.battery.holding", "Holding Charge")
     return t("power.battery.idle", "Plugged In")
+  }
+
+  // A command that changes shell.json: the shell reloads its plugins, so
+  // the hub opens itself again afterwards (Hub.runAndReturn).
+  function settle(argv) {
+    if (hub) hub.runAndReturn(argv)
+    else run(argv)
   }
 
   function run(argv) {

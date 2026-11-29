@@ -25,7 +25,7 @@ ZOOM=480,150,940,420
 failures=0
 say() { echo "hub-power: $*" >&2; }
 expect() { # expect <what> <got> <wanted>
-  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); (( failures == 1 )) && diag; fi
+  if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); if (( failures == 1 )); then diag; fi; fi
 }
 # On the first failure: is the hub there, what does it answer, what did the
 # shell log.
@@ -59,6 +59,22 @@ summon() {
 idle_key() { vm_sh "jq -r '.idle.$1' ~/.config/omarchy/shell.json 2>/dev/null"; }
 idle_live() { vm_sh "omarchy-shell idle status 2>/dev/null | jq -r '.$1'"; }
 commit_idle() { vm_sh "bash -c 'source omarchy-shell-config && commit \".idle.$1 = $2\"' >/dev/null 2>&1" || say "commit idle.$1 failed"; }
+# Runs a command inside the graphical session (Hyprland starts it).
+in_session() { vm_sh "hyprctl dispatch 'hl.dsp.exec_cmd(\"$1\")' >/dev/null" || say "could not run '$1' in the session"; }
+# The hub after a change elsewhere closed it: opened again.
+reopen() { hub_open || summon power; }
+hub_open() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null | grep -q "\"opened\":true"'; }
+# After a change from the hub that reloads the shell's plugins, the hub opens
+# itself again on this tab (Hub.runAndReturn).
+comes_back() {
+  sleep 1.5
+  if wait_for 10 "omarchy-shell nc77.hub state 2>/dev/null | grep -q '\"opened\":true'"; then
+    expect "the hub is open on the tab after the change" "$(hub_state | jq -r .tab)" power
+  else
+    expect "the hub is open on the tab after the change" closed power
+    summon power
+  fi
+}
 stay_flag() { vm_sh '[[ -f ~/.local/state/omarchy/indicators/stay-awake ]] && echo true || echo false'; }
 
 setup() {
@@ -87,7 +103,8 @@ setup() {
     expect "and no battery read-outs" "$(row Charge control)" missing
   fi
 
-  # Power profile.
+  # Power profile. powerprofilesctl from ssh is refused (not the active
+  # session), so the change made elsewhere runs inside the session.
   local profiles
   profiles=$(vm_sh 'omarchy-powerprofiles-list 2>/dev/null | paste -sd " "')
   say "profiles: '$profiles'"
@@ -95,41 +112,42 @@ setup() {
     expect "the hub lists the daemon's profiles" "$(hub_state | jq -r '.info.profiles | join(" ")')" "$profiles"
     local first second
     read -r first second _ <<<"$profiles"
-    vm_sh "powerprofilesctl set $first 2>&1" >&2 || say "powerprofilesctl set $first failed"; sleep 1
-    expect "a profile set with powerprofilesctl shows" "$(hub_state | jq -r .info.profile)" "$first"
+    in_session "powerprofilesctl set $first"; sleep 1.5
+    expect "powerprofilesctl set $first (in the session) took" "$(vm_sh 'powerprofilesctl get')" "$first"
+    expect "the hub shows it" "$(hub_state | jq -r .info.profile)" "$first"
     to_stop "$(stop_of "Power Profile")"
-    key right; sleep 1
+    key right; sleep 1.5
     expect "Right on Power Profile sets the next profile" "$(vm_sh 'powerprofilesctl get')" "$second"
-    expect "the selector shows it" "$(hub_state | jq -r .info.profile)" "$second"
-    key left; sleep 1
+    expect "the selector shows it" "$(row "Power Profile" text)" "$(sed 's/-/ /g; s/\b\(.\)/\u\1/g' <<<"$second")"
+    key left; sleep 1.5
     expect "Left goes back" "$(vm_sh 'powerprofilesctl get')" "$first"
+    expect "omarchy-powerprofiles-set remembers it for AC" "$(vm_sh 'cat ~/.local/state/omarchy/powerprofiles/ac 2>/dev/null')" "$first"
   else
     say "skipped profile checks: power-profiles-daemon offers '$profiles'"
     expect "the profile row says profiles are not available" "$(row "Power profiles are not available" control)" note
   fi
 
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
-
-  # Idle times: elsewhere -> hub.
-  commit_idle screensaver 600; sleep 1
-  expect "idle.screensaver 600 shows as 10 min" "$(row "Screensaver After" text)" "10 min"
+  # Idle times: elsewhere -> hub. A shell.json change makes the shell reload
+  # its plugins, which closes the hub; it is opened again to read it.
+  commit_idle screensaver 600
   commit_idle lock 300; sleep 1
+  reopen
+  expect "idle.screensaver 600 shows as 10 min" "$(row "Screensaver After" text)" "10 min"
   expect "idle.lock 300 shows as 5 min" "$(row "Lock After" text)" "5 min"
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
 
-  # Hub -> shell.json and the idle service.
+  # Hub -> shell.json and the idle service; the hub comes back by itself.
   to_stop "$(stop_of "Screensaver After")"
-  key right; sleep 1.5
+  key right; sleep 1
   expect "Right on Screensaver After writes 900" "$(idle_key screensaver)" 900
   expect "the idle service takes it" "$(idle_live screensaver)" 900
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
+  comes_back
+  expect "the selector shows it" "$(row "Screensaver After" text)" "15 min"
   to_stop "$(stop_of "Lock After")"
-  key left; sleep 1.5
+  key left; sleep 1
   expect "Left on Lock After writes 150" "$(idle_key lock)" 150
   expect "the idle service takes it" "$(idle_live lock)" 150
+  comes_back
   expect "the selector shows it" "$(row "Lock After" text)" "2.5 min"
-
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
 
   # Stay Awake.
   vm_sh 'omarchy-toggle-idle allow-idle >/dev/null' || say "command failed"; sleep 0.5
@@ -141,12 +159,11 @@ setup() {
   vm_sh 'omarchy-toggle-idle allow-idle >/dev/null' || say "command failed"; sleep 0.5
   expect "allow-idle elsewhere shows on the row" "$(row "Stay Awake")" false
 
-  layer_present nc77-hub 2 || { say "the hub closed; summoning it again"; summon power; }
-
-  # F1: the defaults of the idle rows (Omarchy's 150 / 300, Stay Awake off).
+  # F1: the defaults of the idle rows (Omarchy's, in one commit).
   key f1; sleep 1.5
   expect "F1 puts Screensaver After back to Omarchy's default" "$(idle_key screensaver)" "$(vm_sh 'jq -r .idle.screensaver "$OMARCHY_PATH/config/omarchy/shell.json"')"
   expect "and Lock After" "$(idle_key lock)" "$(vm_sh 'jq -r .idle.lock "$OMARCHY_PATH/config/omarchy/shell.json"')"
+  comes_back
 
   key esc
   layer_absent nc77-hub

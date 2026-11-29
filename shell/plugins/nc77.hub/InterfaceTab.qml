@@ -83,16 +83,23 @@ HubTab {
   function setSize(index) {
     if (index < 0 || index >= sizes.length) return
     textSize = sizes[index]
-    run(["omarchy-display-text-size", sizes[index] === defaultSize ? "reset" : String(sizes[index])])
+    settle(["omarchy-display-text-size", sizes[index] === defaultSize ? "reset" : String(sizes[index])])
   }
 
   function setPosition(index) {
     if (index < 0 || index >= positions.length) return
-    run(["omarchy-bar", "position", positions[index]])
+    settle(["omarchy-bar", "position", positions[index]])
   }
 
   // Commands asked for while one runs, run in turn.
   property var queued: []
+
+  // A command that changes shell.json or shell.toml: the shell reloads its
+  // plugins, so the hub opens itself again afterwards (Hub.runAndReturn).
+  function settle(argv) {
+    if (hub) hub.runAndReturn(argv)
+    else run(argv)
+  }
 
   function run(argv) {
     queued = queued.concat([argv])
