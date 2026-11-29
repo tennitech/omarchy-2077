@@ -1,13 +1,12 @@
 # Shared by the fx-off, fx-subtle and fx-full scenes (T14), host side.
 #
 # The same desktop at each FX level: the settings hub on GRAPHICS, against
-# the game's Graphics screen. Newer Hyprland leaves its screen shader out of
-# screencopy, so grim (what tools/shots captures) may not show it: these
-# scenes capture through QEMU's own screendump instead, which reads the
+# the game's Graphics screen. To be sure of seeing what the output shows,
+# these scenes capture through QEMU's own screendump instead, which reads the
 # output the guest scans out, and put that in place of the grim capture
 # (out/scenes/<name>.png, out/sxs/<name>.png). The grim capture is kept as
 # out/fx/<name>-grim.png: next to the screendump it shows whether
-# screenshots carry the shader (the Omarchy 4.5 image's Hyprland: they do).
+# screenshots carry the shader (with Hyprland 0.56.2 they do).
 #
 # Before the capture each scene checks and prints, as "<name>: ok|FAILED ...":
 #   - the level is set by `omarchy-2077 fx <level>` and read back from
