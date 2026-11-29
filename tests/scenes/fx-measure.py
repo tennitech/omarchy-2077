@@ -32,7 +32,7 @@ def find(img, px, py):
     x0, y0 = max(0, px - SEARCH), max(0, py - SEARCH)
     x1, y1 = min(img.width, px + SEARCH + 1), min(img.height, py + SEARCH + 1)
     win = img.crop((x0, y0, x1, y1))
-    data = list(win.getdata())
+    data = list(win.tobytes())
     w = win.width
     peak = max(data)
     if peak < 40:
@@ -78,7 +78,7 @@ def rows(path, box, period):
     img = Image.open(path).convert("L").crop((x, y, x + w, y + h))
     period = int(period)
     sums, counts = [0.0] * period, [0] * period
-    data = list(img.getdata())
+    data = list(img.tobytes())
     for r in range(img.height):
         line = data[r * img.width:(r + 1) * img.width]
         sums[(y + r) % period] += sum(line) / len(line)

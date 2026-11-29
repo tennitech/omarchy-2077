@@ -19,7 +19,8 @@
 #
 # The effective level drops to off, with no shader loaded, in safe mode
 # (~/.config/omarchy-2077/safe-mode.json "enabled", T21), while Omarchy's
-# animations are off (its toggle, or a session that renders on the CPU) or
+# animations are off (Hyprland's animations:enabled, which its toggle and a
+# session that renders on the CPU both clear) or
 # the power profile is power-saver. Hyprland itself leaves the screen shader
 # out of screencopy and portal capture, so Omarchy's screenshots and
 # wf-recorder or portal recordings never show it, whatever "capture" says.
@@ -53,7 +54,8 @@ level_of() {
 held_by() {
   if [[ $(jq -r '.enabled // false' "$(dirname "$config")/safe-mode.json" 2>/dev/null || true) == true ]]; then
     echo "safe mode is on"
-  elif command -v omarchy-hyprland-animations-off >/dev/null && omarchy-hyprland-animations-off 2>/dev/null; then
+  elif [[ $(hyprctl -j getoption animations:enabled 2>/dev/null |
+    jq -r 'if has("bool") then .bool else (.int != 0) end' 2>/dev/null || true) == false ]]; then
     echo "animations are off"
   elif [[ $(powerprofilesctl get 2>/dev/null || true) == power-saver ]]; then
     echo "the power profile is power-saver"

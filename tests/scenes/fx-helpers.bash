@@ -37,6 +37,12 @@ expect() { # expect <what> <got> <wanted>
   if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; fx_failures=$((fx_failures + 1)); fi
 }
 park_pointer() { vm_sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'; }
+# Every guest command is bounded, so a stuck one shows in the log as a gap
+# and a timeout instead of eating the scenes job's time limit.
+vm_sh() { timeout "${FX_TIMEOUT:-90}" "$NC77_ROOT/tools/vm" sh "$@"; }
+# Hyprland's animations:enabled, "true" or "false" (Omarchy's toggle and a
+# CPU-rendered session both clear it).
+animations() { vm_sh 'hyprctl -j getoption animations:enabled | jq -r "if has(\"bool\") then .bool else (.int != 0) end"'; }
 measure() { python3 "$NC77_ROOT/tests/scenes/fx-measure.py" "$@"; }
 
 # The screen shader Hyprland has, as a file name ("none" for none).
@@ -76,12 +82,16 @@ fx_setup() {
   park_pointer
   # Put back in teardown: fx.json, and Omarchy's animations switch.
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f $f ]]; then cp "$f" /tmp/nc77-fx-saved.json; else rm -f /tmp/nc77-fx-saved.json; fi
-    echo on >/tmp/nc77-fx-anim; if omarchy-hyprland-animations-off; then echo off >/tmp/nc77-fx-anim; fi'
+    true'
+  [[ $(animations) == true ]] && vm_sh 'echo on >/tmp/nc77-fx-anim' || vm_sh 'echo off >/tmp/nc77-fx-anim'
   # Level off needs no animations; the others are held off without them.
   if [[ $level != off ]]; then
-    vm_sh 'if omarchy-hyprland-animations-off; then timeout 30 omarchy-toggle-animations on >/dev/null 2>&1 || true; fi'
-    wait_for 20 '! omarchy-hyprland-animations-off' || say "animations did not come on"
-    sleep 1
+    if [[ $(animations) != true ]]; then
+      say "turning animations on"
+      vm_sh 'timeout 60 omarchy-toggle-animations on >/dev/null 2>&1 || true'
+      sleep 2
+    fi
+    expect "animations on for the run" "$(animations)" true
   fi
   vm_sh 'omarchy-shell notifications dismissAll >/dev/null 2>&1 || true'
 
@@ -113,6 +123,7 @@ fx_setup() {
     expect "level $level again" "$(readback)" "$want"
   fi
 
+  say "pattern"
   # Pointer mapping: the test pattern, captured both ways.
   vm_sh 'systemctl --user stop nc77-fx-grid >/dev/null 2>&1; systemd-run --user --quiet --collect --unit nc77-fx-grid quickshell -p ~/omarchy-2077/tests/fixtures/fx-grid.qml'
   if layer_present fx-grid-test 20; then
@@ -122,18 +133,21 @@ fx_setup() {
     measure dots "$fx_dir/$fx_name-grid-grim.png" "$fx_name: grim (no shader)" >&2
     measure dots "$fx_dir/$fx_name-grid.png" "$fx_name: screen" >&2
     measure crop "$fx_dir/$fx_name-grid.png" "$fx_dir/$fx_name-grid-corner.png" 0,0,240,160 4
+    say "pattern measured"
   else
     say "FAILED  the test pattern did not show"; fx_failures=$((fx_failures + 1))
   fi
   vm_sh 'systemctl --user stop nc77-fx-grid >/dev/null 2>&1 || true'
   layer_absent fx-grid-test 10 || true
 
+  say "hub"
   # The surface, as it is captured.
   vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"graphics\"}' >/dev/null 2>&1"
   layer_present nc77-hub || { say "FAILED  the hub did not open"; fx_failures=$((fx_failures + 1)); }
   park_pointer
   sleep 2
 
+  say "overlay"
   # Frame time: Hyprland's overlay (it redraws itself every frame).
   vm_sh 'hyprctl eval "hl.config({ debug = { overlay = true } })" >/dev/null'
   sleep 2
@@ -143,6 +157,7 @@ fx_setup() {
   vm_sh "$fx_cli apply"
   sleep 2
 
+  say "capture"
   screendump "$fx_dir/$fx_name-screen.png"
   measure rows "$fx_dir/$fx_name-screen.png" 1150,560,560,40 3 | sed "s/^/$fx_name: ours, /" >&2
   measure rows "$NC77_ROOT/reference/screenshots/graphics.png" 1150,560,560,40 3 | sed "s/^/$fx_name: reference, /" >&2
@@ -165,7 +180,7 @@ fx_teardown() {
   layer_absent nc77-hub || true
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f /tmp/nc77-fx-saved.json ]]; then cp /tmp/nc77-fx-saved.json "$f"; else rm -f "$f"; fi
     ~/omarchy-2077/bin/omarchy-2077 fx apply >/dev/null 2>&1 || true
-    if [[ $(cat /tmp/nc77-fx-anim 2>/dev/null) == off ]] && ! omarchy-hyprland-animations-off; then timeout 30 omarchy-toggle-animations off >/dev/null 2>&1 || true; fi
+    if [[ $(cat /tmp/nc77-fx-anim 2>/dev/null) == off ]]; then timeout 60 omarchy-toggle-animations off >/dev/null 2>&1 || true; fi
     true'
   sleep 2
   vm_sh 'omarchy-shell notifications dismissAll >/dev/null 2>&1 || true'
