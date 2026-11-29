@@ -41,6 +41,8 @@ Item {
     box.detail = root.field(p, "detail", "")
     box.kind = root.field(p, "kind", "destructive")
     box.icon = root.field(p, "icon", "")
+    box.input = root.field(p, "input", "")
+    box.placeholder = root.field(p, "placeholder", "")
     box.confirmText = root.field(p, "confirmText", root.t("sample.confirm"))
     box.cancelText = root.field(p, "cancelText", root.t("sample.cancel"))
     box.open()

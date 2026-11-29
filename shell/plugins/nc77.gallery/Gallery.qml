@@ -26,11 +26,11 @@ Item {
   property bool opened: false
   property int page: 0
   property bool fx: true
-  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature", "holo", "motion", "glyphs"]
-  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml", "PageHolo.qml", "PageMotion.qml", "PageGlyphs.qml"]
+  readonly property var pages: ["type", "colour", "primitives", "controls", "cards", "settings", "menu", "hub", "dialog", "curvature", "holo", "motion", "glyphs", "network"]
+  readonly property var pageFiles: ["PageType.qml", "PageColour.qml", "PagePrimitives.qml", "PageControls.qml", "PageCards.qml", "PageSettings.qml", "PageMenu.qml", "PageHub.qml", "PageDialog.qml", "PageCurvature.qml", "PageHolo.qml", "PageMotion.qml", "PageGlyphs.qml", "PageNetwork.qml"]
   readonly property int specimenPages: 5
   // Specimen pages added after the calibration pages, so their numbers stay put.
-  readonly property var laterSpecimens: ["holo", "motion", "glyphs"]
+  readonly property var laterSpecimens: ["holo", "motion", "glyphs", "network"]
   readonly property bool calibration: page >= specimenPages && laterSpecimens.indexOf(pages[page]) < 0
   // The payload's "confirm" while the live dialog is up, else null.
   property var confirm: null

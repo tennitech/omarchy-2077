@@ -10,6 +10,11 @@
 // Esc or a click on the backdrop cancels, Left, Right and Tab move between
 // the two. The answer is signalled at once; the dialog then closes and
 // closed() follows when nothing of it is left on screen.
+//
+// With `input` set the card asks for a line of text under the question (a
+// network password): the field has the keyboard first, Enter in it confirms,
+// Tab goes to the buttons. Read `inputText` in onConfirmed; the field is
+// emptied when the dialog closes, so a secret is not kept.
 pragma ComponentBehavior: Bound
 import QtQuick
 
@@ -23,6 +28,10 @@ FocusScope {
   property string kind: "destructive"
   // An NcHoloIcon object; empty takes the kind's own.
   property string icon: ""
+  // "" (a question only), "text" or "password" (typed characters hidden).
+  property string input: ""
+  property string placeholder: ""
+  readonly property string inputText: entry.text
   property string confirmText: "Confirm"
   property string cancelText: "Cancel"
   property bool fx: Nc.fxOf(root)
@@ -54,9 +63,11 @@ FocusScope {
   function open() {
     root.result = ""
     root.current = root.kind === "destructive" ? 1 : 0
+    entry.text = ""
     root.shown = true
     unfolding.open()
-    root.focusCurrent()
+    if (root.input !== "") entry.focusInput()
+    else root.focusCurrent()
   }
 
   function close() {
@@ -97,6 +108,7 @@ FocusScope {
 
     onClosed: {
       root.shown = false
+      entry.text = ""
       root.closed()
     }
   }
@@ -165,9 +177,24 @@ FocusScope {
       x: Nc.px(Tokens.shape.dialog.text.x)
       y: Nc.px(Tokens.shape.dialog.text.baseline) - baselineOffset
       width: Nc.px(Tokens.shape.dialog.text.w)
-      text: root.detail !== "" ? root.text + "\n" + root.detail : root.text
+      text: root.detail !== "" && root.input === "" ? root.text + "\n" + root.detail : root.text
       style: "message"
       wrapMode: Text.WordWrap
+    }
+
+    // The line to fill in, in the detail's place, its foot on the well's.
+    NcTextField {
+      id: entry
+
+      x: Nc.px(Tokens.shape.dialog.text.x)
+      y: Nc.px(Tokens.shape.dialog.well.y + Tokens.shape.dialog.well.h - Tokens.shape.controlHeight)
+      width: Nc.px(Tokens.shape.dialog.text.w)
+      visible: root.input !== ""
+      enabled: root.shown && root.input !== ""
+      echoMode: root.input === "password" ? TextInput.Password : TextInput.Normal
+      placeholder: root.placeholder
+      fx: root.fx
+      onAccepted: root.answer(true)
     }
   }
 

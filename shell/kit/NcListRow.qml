@@ -1,6 +1,8 @@
 // List row: a framed row with a raised tab, an edge bar on the left, a title
 // at the top, an optional subtitle at the bottom, an icon before them and a
-// tag at the right. Selected it fills red and the title turns cyan.
+// tag at the right. At the right end of the title line it can carry a value,
+// a lock mark and strength bars (a network). Selected it fills red and the
+// title turns cyan.
 import QtQuick
 import qs.Commons as Commons
 
@@ -12,6 +14,13 @@ NcControl {
   // Small outlined tag at the right end: "NEW".
   property string tag: ""
   property url icon
+  // Right end of the title line, left to right: a value ("Connected"), a
+  // lock mark, strength bars (0 to Tokens.shape.strength.bars lit; -1 none).
+  property string value: ""
+  property bool locked: false
+  property int bars: -1
+  // The value is live (a connection that is up): cyan, as a value is.
+  property bool active: false
 
   readonly property bool marked: look === "focus" || look === "pressed"
   readonly property bool lit: enabled && (selected || marked)
@@ -96,7 +105,7 @@ NcControl {
       id: title
 
       y: root.subtitle !== "" ? Nc.px(Tokens.shape.chamfer.lg + Tokens.shape.strokeStrong * 4) - baselineOffset : Nc.snap((parent.height + plate.tabDepth - height) / 2)
-      width: parent.width - (badge.visible && root.subtitle === "" ? badge.width + root.pad : 0)
+      width: parent.width - (badge.visible && root.subtitle === "" ? badge.width + root.pad : 0) - (trail.width > 0 ? trail.width + root.pad : 0)
       text: root.text
       style: "label"
       elide: Text.ElideRight
@@ -135,6 +144,43 @@ NcControl {
       text: root.tag
       style: "bodyMin"
       color: root.enabled ? Tokens.color.gold : Tokens.color.redDark
+    }
+  }
+
+  Row {
+    id: trail
+
+    readonly property color ink: !root.enabled ? Tokens.color.redDark : root.marked || root.selected ? Tokens.color.cyan : root.hovered ? Tokens.color.redHot : Tokens.color.red
+
+    anchors.right: badge.visible && root.subtitle === "" ? badge.left : parent.right
+    anchors.rightMargin: root.pad
+    y: root.subtitle !== "" ? Nc.px(Tokens.shape.chamfer.lg + Tokens.shape.strokeStrong * 4) - valueText.baselineOffset : Nc.snap((parent.height + plate.tabDepth - height) / 2)
+    spacing: root.pad
+    visible: root.value !== "" || root.locked || root.bars >= 0
+
+    NcLabel {
+      id: valueText
+
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.value !== ""
+      text: root.value
+      style: "control"
+      color: !root.enabled ? Tokens.color.redDark : root.active || root.lit ? Tokens.color.cyan : Tokens.color.redMid
+    }
+
+    NcIcon {
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.locked
+      source: Qt.resolvedUrl("icons/lock.svg")
+      size: Nc.px(Tokens.shape.strength.h)
+      color: trail.ink
+    }
+
+    NcSignal {
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.bars >= 0
+      level: Math.max(0, root.bars)
+      color: trail.ink
     }
   }
 }
