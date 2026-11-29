@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.hub",
+  "name": "Omarchy 2077 settings hub",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "The full-screen settings screen: sound, graphics and the other tabs. Summon with: omarchy-shell shell summon nc77.hub '{\"tab\":\"sound\"}'.",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Hub.qml"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "about": "Copy to <dir>/import-map.json and edit, or use as is: for each event, the file names `omarchy-2077 sfx import <dir>` looks for anywhere under <dir> (first match wins, case-insensitive). The names below are the reference UI event names from docs/RESEARCH.md, for owners importing files they extracted themselves; imported files stay in ~/.local/share/omarchy-2077/sounds and are never committed.",
+  "events": {
+    "hover": ["ui_menu_hover.wav", "ui_menu_hover.ogg", "ui_menu_hover.wem"],
+    "select": ["ui_menu_onpress.wav", "ui_menu_onpress.ogg", "ui_menu_onpress.wem"],
+    "back": ["ui_menu_mouse_click.wav", "ui_menu_mouse_click.ogg", "ui_menu_mouse_click.wem"],
+    "open": ["ui_menu_tutorial_open.wav", "ui_menu_tutorial_open.ogg", "ui_menu_tutorial_open.wem"],
+    "close": ["ui_menu_tutorial_close.wav", "ui_menu_tutorial_close.ogg", "ui_menu_tutorial_close.wem"],
+    "tab": ["tab.wav"],
+    "toggle-on": ["toggle-on.wav"],
+    "toggle-off": ["toggle-off.wav"],
+    "slider-tick": ["slider-tick.wav"],
+    "notify": ["ui_phone_sms.wav", "ui_phone_sms.ogg", "ui_phone_sms.wem"],
+    "notify-urgent": ["notify-urgent.wav"],
+    "error": ["ui_hacking_access_denied.wav", "ui_terminal_negative.wav", "ui_hacking_access_denied.ogg", "ui_terminal_negative.ogg"],
+    "confirm": ["ui_terminal_positive.wav", "ui_terminal_positive.ogg", "ui_terminal_positive.wem"],
+    "boot": ["boot.wav"],
+    "unlock": ["ui_hacking_access_granted.wav", "ui_hacking_access_granted.ogg", "ui_hacking_access_granted.wem"],
+    "screenshot": ["screenshot.wav"]
+  }
+}

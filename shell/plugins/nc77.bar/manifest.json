@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.bar",
+  "name": "Omarchy 2077 bar",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "The hub top bar: workspace stats on the left, workspaces as hub tabs in the middle, memory, battery, volume, network and the clock on the right, over a bowed red rule. Clicks open the Omarchy 2077 hub.",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Bar.qml"
+  }
+}

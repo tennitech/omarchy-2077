@@ -4,6 +4,8 @@
 #   omarchy-2077 install [--dev]   theme, fonts, plugins and app configs into the home directory, then switch to the theme
 #   omarchy-2077 uninstall         undo every recorded change and go back to the previous theme
 #   omarchy-2077 status            what is installed, and whether it still matches the record
+#   omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]
+#                                  interface sounds: switch, level, pick or import a pack
 #
 # Writes only under ~/.config, ~/.local/share and ~/.local/state/omarchy-2077
 # (docs/ARCHITECTURE.md). Every change is recorded in
@@ -25,19 +27,32 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077
 manifest=$state/manifest.json
 backups=$state/backup
+sounds=$data/omarchy-2077/sounds
+sfx_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/sfx.json
+# Set when install puts new or different font files in place.
+fonts_changed=0
 
-# Plugins to install, one "<id> [enable]" per line. A plugin's own task adds
+# Plugins to install, one "<id> [enable|bar]" per line. A plugin's own task adds
 # its line; <id> is a directory under shell/plugins/. "enable" turns it on at
-# install (and off again at uninstall); without it the plugin is only copied.
+# install (and off again at uninstall); "bar" makes it the bar in use, and
+# uninstall puts back the bar that was in use before; without either the
+# plugin is only copied.
 plugins=(
   "nc77.gallery enable"
+  "nc77.sfx enable"
+  "nc77.bar bar"
+  "nc77.hub enable"
+  "nc77.menu enable"
+  "nc77.osd enable"
+  "nc77.toasts enable"
 )
 
 die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
-# The manifest: { version, mode, source, previous_theme, entries: [ { path,
-# kind, backup } ] }. kind is theme, background, fonts, plugin or dir (a parent directory
+# The manifest: { version, mode, source, previous_theme, previous_bar, entries:
+# [ { path, kind, backup } ] }. previous_bar is shell.json's bar.id before the
+# first install ("" for the built-in bar). kind is theme, background, fonts, sounds, plugin or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
 # Each change is written to the manifest before it is made, so an interrupted
 # install or uninstall can be run again without losing a backup.
@@ -123,13 +138,28 @@ keep_background() {
   cp -- "$current" "$target"
 }
 
+# Checksum of the installed font files, that of no input when there are none
+# (without the redirect, cat with no file would read the terminal).
+fonts_sum() { cat -- "$data/fonts/$theme"/* </dev/null 2>/dev/null | sha256sum; }
+
 install_fonts() {
-  local target=$data/fonts/$theme files=("$root"/fonts/*.ttf "$root"/fonts/*.otf "$root"/fonts/*/*.ttf "$root"/fonts/*/*.otf)
+  local target=$data/fonts/$theme files=("$root"/fonts/*.ttf "$root"/fonts/*.otf "$root"/fonts/*/*.ttf "$root"/fonts/*/*.otf) before
   (( ${#files[@]} )) || { log "no fonts in $root/fonts yet; skipping"; return; }
+  before=$(fonts_sum)
   claim "$target" fonts
   mkdir "$target"
   cp -- "${files[@]}" "$target/"
   fc-cache -f "$data/fonts" >/dev/null 2>&1 || true
+  [[ $(fonts_sum) == "$before" ]] || fonts_changed=1
+}
+
+# A running shell keeps the font list it started with, so text set in a font
+# that arrived later is drawn in a fallback until the shell restarts.
+reload_fonts() {
+  (( fonts_changed )) || return 0
+  omarchy-shell shell ping >/dev/null 2>&1 || return 0
+  log "restarting the shell so it loads the new fonts"
+  omarchy-restart-shell >/dev/null || log "warning: could not restart the shell; run: omarchy restart shell"
 }
 
 # The screensaver and About art (Omarchy's branding files); the user's own are backed up.
@@ -156,7 +186,8 @@ install_plugins() {
       mkdir "$target/kit"
       (cd "$root/shell/kit" && tar cf - .) | tar xf - -C "$target/kit"
     fi
-    if [[ $enable == enable ]]; then
+    if [[ $enable == enable || $enable == bar ]]; then
+      [[ $enable == bar ]] && remember_bar
       # The shell knows a new plugin directory only after a scan, which
       # rescanPlugins starts without waiting for it to finish.
       omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
@@ -164,9 +195,47 @@ install_plugins() {
         omarchy-shell shell listPlugins 2>/dev/null | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
         sleep 0.25
       done
+      # For a bar, enabling it makes it the bar in use (bar.id in shell.json).
       omarchy-plugin-enable "$id" >/dev/null || log "warning: could not enable $id"
     fi
   done
+}
+
+# The bar in use, as shell.json's bar.id: "" for the built-in omarchy.bar.
+current_bar() {
+  local id
+  id=$(omarchy-shell shell listShellConfig 2>/dev/null | jq -r '.bar.id // ""' 2>/dev/null) ||
+    id=$(jq -r '.bar.id // ""' "$config/shell.json" 2>/dev/null) || id=""
+  [[ $id == omarchy.bar ]] && id=""
+  echo "$id"
+}
+
+# Records the bar in use before the first install; a reinstall keeps it.
+remember_bar() {
+  jq -e 'has("previous_bar")' "$manifest" >/dev/null && return 0
+  edit_manifest --arg bar "$(current_bar)" '.previous_bar = $bar'
+}
+
+# Puts back the bar that was in use before install. Runs before our bar's
+# files go: a shell.json naming a bar that is gone would fall back to the
+# stock bar by itself, but keep naming ours.
+restore_bar() {
+  local prev
+  prev=$(jq -r '.previous_bar // ""' "$manifest")
+  [[ -z $prev || -d $config/plugins/$prev || $prev == omarchy.* ]] || prev=""
+  [[ -n $prev ]] || prev=omarchy.bar
+  if command -v omarchy-bar >/dev/null; then
+    omarchy-bar use "$prev" >/dev/null 2>&1 && return 0
+  fi
+  omarchy-plugin-enable "$prev" >/dev/null 2>&1 || log "warning: could not switch the bar back to $prev; run: omarchy bar use $prev"
+}
+
+# The generated pack from sounds/default; packs the user imports sit beside it
+# and are theirs, so uninstall leaves them.
+install_sounds() {
+  claim "$sounds/default" sounds
+  mkdir "$sounds/default"
+  cp -- "$root"/sounds/default/*.wav "$root/sounds/default/pack.json" "$sounds/default/"
 }
 
 # App configs that live outside the theme directory (apps/, T15): the Starship
@@ -206,6 +275,53 @@ ghostty_fx() {
   fi
 }
 
+# The settings hub's keybinding and menu entry (T07): a marked block in the
+# user's Hyprland bindings and one at the top of the Omarchy menu extension.
+# A file that was not there is created and recorded as ours; in one that was,
+# only the block is ours, recorded as kind "block" and cut out at uninstall.
+block_begin="omarchy-2077 begin"
+block_end="omarchy-2077 end"
+
+drop_block() {
+  [[ -f $1 ]] || return 0
+  grep -q "$block_begin" "$1" || return 0
+  sed -i "/$block_begin/,/$block_end/d" "$1"
+  [[ $1 == *.lua ]] && { hyprctl reload >/dev/null 2>&1 || true; }
+  return 0
+}
+
+# put_block <file> <comment> <end|open> <text>: "open" goes right after the
+# line holding only "{" (a JSONC object), "end" at the end of the file.
+put_block() {
+  local file=$1 comment=$2 where=$3 block
+  block=$(printf '%s %s\n%s\n%s %s' "$comment" "$block_begin" "$4" "$comment" "$block_end")
+  if [[ ! -e $file ]] || { recorded "$file" && [[ $(jq -r --arg p "$file" 'first(.entries[] | select(.path == $p) | .kind)' "$manifest") != block ]]; }; then
+    claim "$file" app
+    if [[ $where == open ]]; then printf '{\n%s\n}\n' "$block" >"$file"; else printf '%s\n' "$block" >"$file"; fi
+    return
+  fi
+  if [[ $where == open ]] && ! grep -qE '^[[:space:]]*\{[[:space:]]*$' "$file"; then
+    log "warning: $file has no line holding only '{'; not adding the settings hub entry"
+    return
+  fi
+  record "$file" block
+  drop_block "$file"
+  if [[ $where == open ]]; then
+    BLOCK=$block awk '!done && /^[[:space:]]*\{[[:space:]]*$/ { print; print ENVIRON["BLOCK"]; done = 1; next } { print }' "$file" >"$file.tmp"
+    mv "$file.tmp" "$file"
+  else
+    printf '%s\n' "$block" >>"$file"
+  fi
+}
+
+install_hub() {
+  local summon="omarchy-shell shell toggle nc77.hub '{\\\"tab\\\":\\\"sound\\\"}'"
+  put_block "$HOME/.config/hypr/bindings.lua" "--" end \
+    "o.bind(\"SUPER + CTRL + ALT + S\", \"Settings hub\", \"$summon\")"
+  put_block "$config/extensions/omarchy-menu.jsonc" "//" open \
+    "  \"setup.settings-hub\": {\"icon\":\"\\uf013\",\"label\":\"Settings Hub\",\"description\":\"Sound, graphics and the other settings\",\"action\":\"$summon\"},"
+}
+
 current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
 
 install() {
@@ -231,10 +347,13 @@ install() {
   keep_background
   install_fonts
   install_branding
+  install_sounds
   install_plugins
   install_apps
+  install_hub
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
+  reload_fonts
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
 }
 
@@ -257,11 +376,15 @@ uninstall() {
 
   for line in "${plugins[@]}"; do
     read -r id enable <<<"$line"
-    [[ $enable == enable ]] && { omarchy-plugin-disable "$id" >/dev/null 2>&1 || true; }
+    case $enable in
+      enable) omarchy-plugin-disable "$id" >/dev/null 2>&1 || true ;;
+      bar) restore_bar ;;
+    esac
   done
 
   # Newest first, so directories we created are empty by the time we reach them.
   while IFS=$'\t' read -r path kind backup; do
+    [[ $kind == block ]] && { drop_block "$path"; continue; }
     if [[ $kind == dir ]]; then
       rmdir "$path" 2>/dev/null || true
       continue
@@ -283,6 +406,11 @@ uninstall() {
     rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
   fi
 
+  rm -f "$sfx_config"
+  rmdir "$(dirname "$sfx_config")" 2>/dev/null || true
+  local own=("$sounds"/*/)
+  (( ${#own[@]} == 0 )) || log "kept the imported sound packs in $sounds"
+
   rm -f "$manifest"
   rmdir "$backups" 2>/dev/null || true
   rmdir "$state" 2>/dev/null || true
@@ -297,6 +425,9 @@ status() {
   fi
   echo "installed: $(jq -r .mode "$manifest") from $(jq -r .source "$manifest")"
   echo "theme: $(current_theme) (before install: $(jq -r '.previous_theme | if . == "" then "unknown" else . end' "$manifest"))"
+  local bar
+  bar=$(current_bar)
+  echo "bar: ${bar:-omarchy.bar} (before install: $(jq -r '.previous_bar // "" | if . == "" then "omarchy.bar" else . end' "$manifest"))"
   while IFS=$'\t' read -r path kind; do
     [[ $kind == dir ]] && continue
     if [[ -e $path ]]; then echo "ok       $kind  $path"; else echo "missing  $kind  $path"; bad=1; fi
@@ -305,10 +436,97 @@ status() {
   (( bad == 0 )) || return 2
 }
 
+# Settings the nc77.sfx service watches; the reload makes a running shell pick
+# them up even where the file did not exist yet.
+sfx_set() {
+  local current='{}'
+  command -v jq >/dev/null || die "jq is required"
+  [[ -f $sfx_config ]] && current=$(<"$sfx_config")
+  mkdir -p "$(dirname "$sfx_config")"
+  jq "$@" <<<"$current" >"$sfx_config.tmp" || { rm -f "$sfx_config.tmp"; die "could not update $sfx_config"; }
+  mv "$sfx_config.tmp" "$sfx_config"
+  omarchy-shell nc77.sfx reload >/dev/null 2>&1 || true
+}
+
+valid_pack_name() { [[ $1 =~ ^[A-Za-z0-9._-]+$ && $1 != "." && $1 != ".." ]]; }
+
+# Copies the user's own files into $sounds/<name>/<event>.wav, picking each
+# event's file (events from the default pack's pack.json, never from the map)
+# by the names listed for it in <dir>/import-map.json, or else in
+# sounds/import-map.example.json. Files that are not WAV are converted with
+# ffmpeg to 48 kHz 16-bit mono. Events with no file link to the default pack's.
+sfx_import() {
+  local dir=${1:-} name=${2:-imported} map event target staging found file count=0
+  [[ -n $dir && -d $dir ]] || die "usage: omarchy-2077 sfx import <dir> [name]"
+  if ! valid_pack_name "$name" || [[ $name == "default" ]]; then
+    die "pack name must be letters, digits, '.', '_' or '-', and not 'default'"
+  fi
+  command -v jq >/dev/null || die "jq is required"
+  map=$dir/import-map.json
+  [[ -f $map ]] || map=$root/sounds/import-map.example.json
+  jq -e '.events | type == "object"' "$map" >/dev/null 2>&1 || die "$map has no events object"
+  target=$sounds/$name
+  mkdir -p "$sounds"
+  staging=$(mktemp -d "$sounds/.import-XXXXXX")
+  while IFS= read -r event; do
+    found=""
+    while IFS= read -r file; do
+      [[ -z $file || $file == */* ]] && continue
+      found=$(find "$dir" -type f -iname "$file" -print -quit)
+      [[ -n $found ]] && break
+    done < <(jq -r --arg e "$event" '.events[$e] // [] | if type == "string" then [.] else . end | .[]' "$map")
+    [[ -n $found ]] || continue
+    if [[ ${found,,} == *.wav ]]; then
+      cp -- "$found" "$staging/$event.wav"
+    else
+      ffmpeg -loglevel error -nostdin -y -i "$found" -ac 1 -ar 48000 -c:a pcm_s16le "$staging/$event.wav" \
+        || { log "warning: could not convert $found"; continue; }
+    fi
+    count=$((count + 1))
+  done < <(jq -r '.events[]' "$root/sounds/default/pack.json")
+  if (( count == 0 )); then
+    rm -rf "$staging"
+    die "no file in $dir matched $map"
+  fi
+  for file in "$root"/sounds/default/*.wav; do
+    [[ -e $staging/${file##*/} ]] || ln -s "../default/${file##*/}" "$staging/${file##*/}"
+  done
+  rm -rf "$target"
+  mv "$staging" "$target"
+  # Same file names as before, so a running player would keep the old clips.
+  omarchy-shell nc77.sfx reloadPack >/dev/null 2>&1 || true
+  log "imported $count sounds into $target; events without one use the default pack"
+  log "use it with: omarchy-2077 sfx pack $name"
+}
+
+sfx() {
+  case ${1:-} in
+    on) sfx_set '.enabled = true' ;;
+    off) sfx_set '.enabled = false' ;;
+    volume)
+      if [[ ! ${2:-} =~ ^[0-9]{1,3}$ ]] || (( 10#$2 > 100 )); then
+        die "usage: omarchy-2077 sfx volume <0-100>"
+      fi
+      sfx_set --argjson v "$((10#$2))" '.volume = $v'
+      ;;
+    pack)
+      valid_pack_name "${2:-}" || die "usage: omarchy-2077 sfx pack <name>"
+      [[ -d $sounds/$2 ]] || die "no sound pack $2 in $sounds"
+      sfx_set --arg p "$2" '.pack = $p'
+      ;;
+    import) shift; sfx_import "$@" ;;
+    "")
+      if [[ -f $sfx_config ]]; then cat "$sfx_config"; else echo '{}'; fi
+      ;;
+    *) die "usage: omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]" ;;
+  esac
+}
+
 cmd=${1:-}; shift || true
 case $cmd in
   install) install "$@" ;;
   uninstall) uninstall ;;
   status) status ;;
-  *) sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  sfx) sfx "$@" ;;
+  *) sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

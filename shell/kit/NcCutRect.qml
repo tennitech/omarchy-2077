@@ -36,9 +36,15 @@ Item {
   // Scanline overlay over the fill, clipped to the cut shape.
   property bool scan: false
 
+  // Effects switch, taken from the nearest ancestor that has one.
+  property bool fx: Nc.fxOf(root)
+  // The soft halo of a bright outline: on for bright colours while effects
+  // are on.
+  property bool bloom: fx && outlineWidth > 0 && Nc.lit(outline)
+
   readonly property bool filled: fill.a > 0 || fillEnd.a > 0
   readonly property var fillPoints: Cut.points(width, height, topLeft, topRight, bottomRight, bottomLeft, 0, tabWidth, tabDepth, notchLength, notchDepth)
-  readonly property var outlinePoints: Cut.points(width, height, topLeft, topRight, bottomRight, bottomLeft, outlineWidth / 2, tabWidth, tabDepth, notchLength, notchDepth)
+  readonly property var innerPoints: Cut.points(width, height, topLeft, topRight, bottomRight, bottomLeft, outlineWidth, tabWidth, tabDepth, notchLength, notchDepth)
 
   Shape {
     anchors.fill: parent
@@ -74,22 +80,39 @@ Item {
     }
   }
 
+  Loader {
+    anchors.fill: parent
+    z: 1
+    active: root.bloom
+    sourceComponent: NcGlow {
+      target: edge
+      color: root.outline
+      soft: true
+    }
+  }
+
   Shape {
+    id: edge
+
     anchors.fill: parent
     // Above the children: a lip fill or scanlines never cover the outline.
     z: 1
     visible: root.outlineWidth > 0 && root.outline.a > 0
     preferredRendererType: Shape.CurveRenderer
 
+    // The line is the band between the item's edge and the same shape inset
+    // by the line width, filled: a filled band covers its pixels whole, where
+    // a stroke of two or more pixels comes out a few percent short of its colour.
     ShapePath {
-      strokeWidth: root.outlineWidth
-      strokeColor: root.outline
-      fillColor: "transparent"
-      joinStyle: ShapePath.MiterJoin
-      capStyle: ShapePath.FlatCap
-      startX: root.outlinePoints[0].x
-      startY: root.outlinePoints[0].y
-      PathPolyline { path: root.outlinePoints }
+      strokeWidth: -1
+      strokeColor: "transparent"
+      fillColor: root.outline
+      fillRule: ShapePath.OddEvenFill
+      startX: root.fillPoints[0].x
+      startY: root.fillPoints[0].y
+      PathPolyline { path: root.fillPoints }
+      PathMove { x: root.innerPoints[0].x; y: root.innerPoints[0].y }
+      PathPolyline { path: root.innerPoints }
     }
   }
 }
