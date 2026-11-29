@@ -73,7 +73,11 @@ Item {
     Canvas {
       id: paint
 
-      anchors.fill: parent
+      // A whole number of rows and one to spare: the painter's surface has
+      // whole pixels, and a rule 1.4px thick on a whole-pixel bow would
+      // lose its lowest part-row exactly where the bow is deepest.
+      width: parent.width
+      height: Math.ceil(parent.height) + 1
       onPaint: {
         const ctx = paint.getContext("2d")
         const p = root.bandPoints
