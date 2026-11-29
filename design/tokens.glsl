@@ -72,6 +72,7 @@ const float NC_SHAPE_BRACKET_ARM = 8.0;
 const float NC_SHAPE_BRACKET_THICKNESS = 3.0;
 const float NC_SHAPE_RULE_NOTCH = 16.0;
 const float NC_SHAPE_RULE_FADE_LENGTH = 120.0;
+const float NC_SHAPE_RULE_HAIR = 1.4;
 const float NC_SHAPE_BAR_RULE_THICKNESS = 2.0;
 const float NC_SHAPE_BAR_RULE_Y = 76.0;
 const float NC_SHAPE_BAR_RULE_SAGITTA = 3.0;
