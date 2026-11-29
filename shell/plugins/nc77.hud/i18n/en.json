@@ -1,0 +1,6 @@
+{
+  "tracker.playing": "Now Playing",
+  "ticker.cpu": "CPU",
+  "ticker.mem": "MEM",
+  "ticker.net": "NET"
+}

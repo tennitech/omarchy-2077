@@ -34,9 +34,9 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | in progress: draft #93, branch `t09-hub-journal` |
 | T10 | Notification toasts | P0 | 2 | Normal | done (#87): `nc77.toasts`, five templates (info, message, success, critical, progress) and the stack; six toast scenes green. Follow-ups in #96 (card backing, banner text, emblems; motion not exercised) |
 | T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu `nc77.power` on the kit's new `NcMenuColumn`, shared with `nc77.menu`; Super+Escape, the power key and a System submenu row; scenes power-menu, power-confirm, commands checked through a test hook, never run) in review, draft #86 |
-| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | in progress: draft #90, branch `t12-title-lock-boot`; lock screen is tokens only (authentication is off limits) |
+| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | done (#90, #106): `nc77.title` splash and boot strip, shown once per login through the post-boot hook, `omarchy-2077 title on|off`, a Title Screen row on GRAPHICS; lock and boot by theme tokens only (ADR-009). Follow-ups in #104 (lock-failed scene, art haze, parallax, large PNGs) |
 | — | **Gate B: scenes review** | | | human | pending |
-| T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |
+| T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | partial: slice 1 done (#97): `nc77.hud` minimap, tracker, tickers, identity mark; scenes hud-empty, hud-with-windows. Window ornaments and later slices in #112 |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
 | T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a done (terminal); b, c todo |
 | T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | in review: #44, fix list in #45 |
@@ -44,7 +44,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T18 | Cursor theme | P1 | 3 | Fusion | in review: #30, fix list in #31 |
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI merged (#29); kit and surface wiring to follow |
 | T20 | Motion pass | P1 | 3 | Normal | partial: measured index (#64), timing tokens and kit motion parts (#69) merged; frame timing not verified (the test VM delivers about 2 distinct frames a second), surfaces adopt the parts as they are built |
-| T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | in progress: draft #94, branch `t21-installer-doctor`; owns `bin/omarchy-2077` |
+| T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | done (#94): doctor, safe mode, hooks, preflight, `update`, `install.sh`; `install` workflow with 117 checks (uninstall leaves the home byte-identical, kill at every step converges). Follow-ups in #103 (real machine, trace of writes) |
 | T22 | Upstream watch | P0 | 4 | Fusion | done (#91): `tools/upstream-watch` and a daily report-only workflow that keeps one `Upstream drift` issue; no VM and no pin-bump PR on schedule by design. Opening and closing the issue is verified only after the first run on main |
 | T23 | Polish, docs, public export, release | P0 | 4 | Normal | todo |
 | — | **Gate C: real machine** | | | human | pending |

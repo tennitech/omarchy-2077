@@ -4,6 +4,8 @@
 #   - fx.json written elsewhere shows in the hub within 100 ms;
 #   - keys in the hub write fx.json (level and a switch) and flip Omarchy's
 #     background intro switch (its toggle file);
+#   - the Title Screen row writes title.json and shows a change made by
+#     omarchy-2077 title on|off;
 #   - the Animations row follows Omarchy's own switch both ways
 #     (omarchy-toggle-animations, read back as Hyprland's animations:enabled);
 #     what it changed is put back.
@@ -48,6 +50,7 @@ setup() {
   # What we change is put back in teardown.
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f $f ]]; then cp "$f" /tmp/nc77-fx.json; else rm -f /tmp/nc77-fx.json; fi
     t=~/.local/state/omarchy/toggles/background-intros-off; if [[ -f $t ]]; then touch /tmp/nc77-intro-off; else rm -f /tmp/nc77-intro-off; fi
+    f=~/.config/omarchy-2077/title.json; if [[ -f $f ]]; then cp "$f" /tmp/nc77-title.json; else rm -f /tmp/nc77-title.json; fi
     hyprctl -j getoption animations:enabled | jq -r "if has(\"bool\") then .bool else (.int != 0) end" >/tmp/nc77-anim'
   say "before: fx.json $(vm_sh 'cat ~/.config/omarchy-2077/fx.json 2>/dev/null | tr -d "\n " || echo none'), animations $(vm_sh 'cat /tmp/nc77-anim')"
 
@@ -83,6 +86,18 @@ setup() {
   vm_sh 'omarchy-theme-bg-intro enable >/dev/null 2>&1'; sleep 0.5
   expect "and enabled again" "$(row "Login Intro")" true
 
+  # Title Screen: our title.json, both ways.
+  vm_sh 'rm -f ~/.config/omarchy-2077/title.json'; sleep 0.3
+  expect "Title Screen is on without title.json" "$(row "Title Screen")" true
+  n=$(hub_state | jq '[.rows[] | select(.band == null and .control != "note" and .enabled != false)] | map(.label) | index("Title Screen")')
+  to_row "$n"; key left; sleep 0.5
+  expect "Left on Title Screen writes enabled false" "$(vm_sh "jq -r '.enabled' ~/.config/omarchy-2077/title.json 2>/dev/null")" false
+  vm_sh '"$HOME"/omarchy-2077/bin/omarchy-2077 title on'; sleep 0.5
+  expect "omarchy-2077 title on shows on the row" "$(row "Title Screen")" true
+  vm_sh '"$HOME"/omarchy-2077/bin/omarchy-2077 title off'; sleep 0.5
+  expect "omarchy-2077 title off shows on the row" "$(row "Title Screen")" false
+  vm_sh 'rm -f ~/.config/omarchy-2077/title.json'
+
   # Animations: Omarchy's switch, both ways.
   local was
   was=$(vm_sh 'cat /tmp/nc77-anim')
@@ -116,6 +131,7 @@ teardown() {
   layer_absent nc77-hub || true
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f /tmp/nc77-fx.json ]]; then cp /tmp/nc77-fx.json "$f"; else rm -f "$f"; fi
     t=~/.local/state/omarchy/toggles/background-intros-off; if [[ -f /tmp/nc77-intro-off ]]; then mkdir -p "${t%/*}"; touch "$t"; else rm -f "$t"; fi
+    f=~/.config/omarchy-2077/title.json; if [[ -f /tmp/nc77-title.json ]]; then cp /tmp/nc77-title.json "$f"; else rm -f "$f"; fi
     true'
   reset_desktop
   (( failures == 0 )) || exit 1

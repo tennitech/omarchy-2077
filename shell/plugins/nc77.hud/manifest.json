@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.hud",
+  "name": "Omarchy 2077 desktop HUD",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "An in-world HUD on the empty desktop, under every window: a minimap of this workspace's windows with the clock, a tracker for the track playing, CPU, memory and network tickers, the focused window's title as a marquee, and the host's mark. Settings in the hub's INTERFACE tab.",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Hud.qml"
+  }
+}
