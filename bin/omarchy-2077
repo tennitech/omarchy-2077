@@ -428,7 +428,8 @@ preflight() {
          die "Omarchy $version is older than $min, the oldest this mod supports (compat/range); run omarchy update first" ;;
   esac
   # What is copied (twice over, for the backups and the font cache), in KiB.
-  need=$(du -skc "$root/theme" "$root/fonts" "$root/sounds" "$root/apps" "$root/shell" 2>/dev/null | tail -n 1 | cut -f1)
+  need=$({ du -skc "$root/theme" "$root/fonts" "$root/sounds" "$root/apps" "$root/shell" 2>/dev/null || true; } | tail -n 1 | cut -f1)
+  [[ $need =~ ^[0-9]+$ ]] || need=0
   need=$(( need * 2 + 10240 ))
   avail=$(df -Pk "$HOME" | awk 'NR == 2 { print $4 }')
   (( avail >= need )) || die "not enough free space in $HOME: $(( avail / 1024 )) MB free, $(( need / 1024 )) MB needed"
@@ -462,7 +463,7 @@ summary() {
       echo "  app      $path"
     fi
   done
-  echo "  hooks    $config/hooks/{${hook_types[*]// /,}}.d/$theme"
+  echo "  hooks    $config/hooks/<type>.d/$theme for ${hook_types[*]}"
   echo "  menu     a block in $config/extensions/omarchy-menu.jsonc and $HOME/.config/hypr/bindings.lua"
   echo "Every change is recorded in $manifest; omarchy-2077 uninstall reverses it."
 }
