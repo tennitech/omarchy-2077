@@ -120,7 +120,7 @@ Item {
 
   function open(payloadJson) {
     root.cursor = -1
-    root.asking = ""
+    root.dropQuestion()
     // Loaded once and kept (manifest keepLoaded): what changes between
     // opens is read again on each.
     if (!root.opened) {
@@ -133,8 +133,19 @@ Item {
     Qt.callLater(function() { keys.forceActiveFocus() })
   }
 
+  // Kept loaded, so a question left up when the menu was hidden would greet
+  // the next open: it goes with the menu, unanswered.
   function close() {
     root.opened = false
+    root.dropQuestion()
+  }
+
+  function dropQuestion() {
+    if (question.shown) {
+      question.result = "dropped"
+      question.close()
+    }
+    root.asking = ""
   }
 
   // The shell is asked to hide it once the key or click that closed it is
@@ -143,6 +154,7 @@ Item {
     if (!root.opened) return
     root.sfx("close")
     root.opened = false
+    root.dropQuestion()
     const shell = root.shell, id = (root.manifest && root.manifest.id) || "nc77.power"
     Qt.callLater(function() {
       if (shell && typeof shell.hide === "function") shell.hide(id)

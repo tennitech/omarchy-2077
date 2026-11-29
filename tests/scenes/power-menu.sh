@@ -34,8 +34,10 @@ setup() {
   reset_desktop
   park_pointer
   power_hook_on
+  power_close
 
   # By its binding, then Esc.
+  pcheck "no question is left over from an earlier open" power_is '.confirm.shown == false and .asking == ""' 5
   vm key meta_l-esc
   pcheck "Super+Escape opens the session menu" layer_present nc77-power 10
   pcheck "it opens with nothing selected" power_is '.opened and .cursor == -1' 10
@@ -87,8 +89,8 @@ setup() {
   pcheck "hover selects RESUME" power_is ".cursor == 0"
   # shellcheck disable=SC2086
   [[ -n $at ]] && click_at $at
-  pcheck "a click on RESUME closes and leaves no layer" layer_absent nc77-power 5 ||
-    power_log "after the click: $(power_state | jq -c '{opened, cursor, asking, focus}')"
+  layer_absent nc77-power 5 || power_log "after the click: $(power_state | jq -c '{opened, cursor, asking, focus, confirm: .confirm.shown}')"
+  pcheck "a click on RESUME closes and leaves no layer" layer_absent nc77-power 1
   pcheck "RESUME issued nothing" nothing_issued
   park_pointer
 
