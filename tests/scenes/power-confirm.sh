@@ -57,8 +57,8 @@ setup() {
       vm key ret
       pcheck "Enter on CANCEL cancels $id and returns" back_in_menu "$id"
       pcheck "CANCEL issued nothing" nothing_issued
-      vm key down
       vm key up
+      vm key down
       pcheck "the menu has the keys again" power_is ".cursor == $(power_row "$id")"
       vm key ret
       power_is '.confirm.shown' 5 || true

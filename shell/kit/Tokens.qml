@@ -482,7 +482,7 @@ QtObject {
     readonly property int infoY: 1004
     readonly property int edgeX: 37
     readonly property int edgeY: 664
-    readonly property int edgeChars: 34
+    readonly property int edgeChars: 56
     readonly property int hintRight: 1830
     readonly property int hintY: 1010
     readonly property int dialogY: 299

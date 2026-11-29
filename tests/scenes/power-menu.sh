@@ -142,9 +142,15 @@ setup() {
 
   # The installed keys and the menu row.
   power_log "binds: $(vm_sh "hyprctl binds -j | jq -c '[.[] | select((.key | ascii_downcase) == \"escape\" and .modmask == 64 or .key == \"XF86PowerOff\") | {key, modmask, arg}]'" 2>/dev/null)"
-  pcheck "Super+Escape runs nc77.power" wait_for 3 "hyprctl binds -j | jq -e '[.[] | select((.key | ascii_downcase) == \"escape\" and .modmask == 64)] | length == 1 and (.[0] | tostring | test(\"nc77.power\"))'"
-  pcheck "XF86PowerOff runs nc77.power" wait_for 3 "hyprctl binds -j | jq -e '[.[] | select(.key == \"XF86PowerOff\")] | length == 1 and (.[0] | tostring | test(\"nc77.power\"))'"
-  pcheck "the bindings sit in the installer's marked block" wait_for 3 "sed -n '/omarchy-2077 begin/,/omarchy-2077 end/p' ~/.config/hypr/bindings.lua | grep -c 'nc77.power' | grep -qx 2"
+  # Hyprland reports a Lua bind's dispatcher as a function id, not a command,
+  # so what each key runs is read from the marked block; that Super+Escape
+  # reaches nc77.power was checked by pressing it above. One bind per key
+  # means o.rebind took the stock one off.
+  pcheck "Super+Escape has one bind (the stock one is gone)" wait_for 3 "hyprctl binds -j | jq -e '[.[] | select((.key | ascii_downcase) == \"escape\" and .modmask == 64)] | length == 1'"
+  pcheck "XF86PowerOff has one bind (the stock one is gone)" wait_for 3 "hyprctl binds -j | jq -e '[.[] | select(.key == \"XF86PowerOff\")] | length == 1'"
+  pcheck "the block rebinds Super+Escape to nc77.power" wait_for 3 "grep -qxF 'o.rebind(\"SUPER + ESCAPE\", \"System menu\", \"omarchy-shell shell toggle nc77.power\")' ~/.config/hypr/bindings.lua"
+  pcheck "the block rebinds XF86PowerOff to nc77.power, locked as the stock one" wait_for 3 "grep -qxF 'o.rebind(\"XF86PowerOff\", \"Power menu\", \"omarchy-shell shell toggle nc77.power\", { locked = true })' ~/.config/hypr/bindings.lua"
+  pcheck "both bindings sit in the installer's marked block" wait_for 3 "sed -n '/omarchy-2077 begin/,/omarchy-2077 end/p' ~/.config/hypr/bindings.lua | grep -c 'nc77.power' | grep -qxF 2"
   pcheck "uninstall's cut leaves no nc77.power binding (on a copy)" wait_for 3 "! sed '/omarchy-2077 begin/,/omarchy-2077 end/d' ~/.config/hypr/bindings.lua | grep -q 'nc77.power'"
   pcheck "uninstall's cut leaves no session menu row (on a copy)" wait_for 3 "! sed '/omarchy-2077 begin/,/omarchy-2077 end/d' ~/.config/omarchy/extensions/omarchy-menu.jsonc | grep -q 'nc77.power'"
   menu_open system || true
