@@ -27,13 +27,13 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T03 | Tokens generator, theme base, installer skeleton | P0 | 1 | Fusion | done |
 | T04 | UI kit and gallery | P0 | 1 | Normal (Ultra only for a retry after a failed Gate A) | done: slices a (#23), b (#47) and c (#48) merged |
 | — | **Gate A: kit review** | | | human | passed 2026-11-24 with a required fix list ([review 1](../docs/gates/gate-a-review-1.md)): its items 1 to 4 merged in #55; the owner's additions #51 (curved-screen geometry) and #50 (3D object icons) merged in #62 and #66 |
-| T05 | Top bar | P0 | 2 | Normal | in review: draft #72 (bar built and installed; scenes bar, bar-plain, bar-click, bar-survive, bar-multi green; not done: bottom position and notch floor unverified, multi-monitor scale wrong (kit `Nc.s` follows the focused monitor), tray drawer not exercised, hub routing only via the stock fallback) |
-| T06 | Menu and launcher | P0 | 2 | Normal | todo |
-| T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | in review (#71): frame, SOUND and GRAPHICS built, scenes `hub-sound` and `hub-graphics` green with their state checks; kit additions NcEdges, NcThumb and an NcTabStrip fix; not verified: 2560x1440 / scale 2, motion, real audio hardware |
-| T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | slice A (POWER, INTERFACE, KEY BINDINGS) in progress, branch `t08-hub-tabs-a`; slice B (NETWORK, DISPLAY) waits for the confirm dialog (T11) |
+| T05 | Top bar | P0 | 2 | Normal | done (#72): bar built and installed; scenes bar, bar-plain, bar-click, bar-survive, bar-multi green. Follow-ups in #73 (crowded strip off-centre, multi-monitor scale with #41, uninstall unverified, glyphs) |
+| T06 | Menu and launcher | P0 | 2 | Normal | done (#74): nc77.menu clone of omarchy.menu with the main-menu view, and the launcher grid; scenes menu-root, menu-sub, menu-filter, menu-mouse, menu-extension, launcher green. Follow-ups in #83 (glass, scrollbar, wordmark size, launcher slots) |
+| T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | done (#71): frame, SOUND and GRAPHICS; scenes hub-sound and hub-graphics green with their state checks. Follow-ups in #75 |
+| T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | partial: slice A (POWER, INTERFACE, KEY BINDINGS) done (#77), follow-ups in #80; slice B (NETWORK, DISPLAY) in review, draft #79 |
 | T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | todo |
 | T10 | Notification toasts | P0 | 2 | Normal | todo |
-| T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: draft #76 has slices 1 (`NcConfirm` in the kit; gallery Dialog page drawn with it; scene confirm-dialog checks keys and pointer) and 2 (`nc77.osd`, a clone of `omarchy.osd`, installed in its place; scenes osd-volume, osd-mute, osd-brightness); not done: slice 3, the session menu `nc77.power` and scenes power-menu, power-confirm (waits for T06); backdrop blur and the open/collapse motion unverified (the test VM has no blur or animations); OSD on a second monitor not exercised |
+| T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) todo |
 | T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | todo |
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |

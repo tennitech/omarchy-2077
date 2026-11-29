@@ -180,5 +180,9 @@
   "network.connected": "Connected",
   "network.ask": "Enter the password for Office 5G",
   "network.password": "Password",
-  "network.connect": "Connect"
+  "network.connect": "Connect",
+  "menu.tag": "Glassy bar",
+  "tag.on": "On",
+  "state.tag.rest": "Tag",
+  "state.tag.selected": "Tag, selected"
 }

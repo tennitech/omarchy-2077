@@ -42,6 +42,7 @@ plugins=(
   "nc77.sfx enable"
   "nc77.bar bar"
   "nc77.hub enable"
+  "nc77.menu enable"
   "nc77.osd enable"
 )
 

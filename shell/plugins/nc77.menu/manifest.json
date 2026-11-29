@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.menu",
+  "name": "Omarchy 2077 menu",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "The Omarchy menu as the main menu of the game's interface: a glass column with the brush wordmark and a caps list, driven by Omarchy's own menu definition. A clone of omarchy.menu: Super+Space, omarchy menu and omarchy-menu-select all open it.",
+  "kinds": [
+    "menu",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "menu": "Menu.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Omarchy 2077 menu",
+    "description": "Launches the Omarchy menu",
+    "category": "Compositor",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.menu"
+  }
+}
