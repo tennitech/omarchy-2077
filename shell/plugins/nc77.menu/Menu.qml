@@ -1517,7 +1517,7 @@ Item {
   // stale when the model is rebuilt). layoutSerial changes on every rebuild.
   readonly property var currentRow: root.rowAt(root.selectedIndex, root.cursorActive, root.layoutSerial)
 
-  function rowAt(index, active, _serial) {
+  function rowAt(index: int, active: bool, _serial: int): var {
     if (!active || index < 0 || index >= displayModel.count) return null
     var row = displayModel.get(index)
     return {
@@ -1531,24 +1531,24 @@ Item {
   // draws the mark as a tag instead.
   readonly property string checkMark: " ✓"
 
-  function plainLabel(label) {
+  function plainLabel(label: var): string {
     var text = String(label || "")
     return text.endsWith(root.checkMark) ? text.slice(0, text.length - root.checkMark.length) : text
   }
 
-  function rowChecked(row) {
-    if (!row) return false
-    if (row.kind === "dmenu") return row.icon === "✓"
-    return !row.disabled && String(row.label || "").endsWith(root.checkMark)
+  function rowChecked(entry: var): bool {
+    if (!entry) return false
+    if (entry.kind === "dmenu") return entry.icon === "✓"
+    return !entry.disabled && String(entry.label || "").endsWith(root.checkMark)
   }
 
   // Keybindings by what they run, from the records upstream already keeps
   // warm for SUPER+K: "<chord> → <description>\t<dispatcher>\t<arg>".
   readonly property var chords: root.chordMap(root.keybindingsEntries)
 
-  function chordMap(entries) {
+  function chordMap(entries: var): var {
     var map = ({})
-    for (var i = 0; i < entries.length; i++) {
+    for (let i = 0; i < entries.length; i++) {
       var entry = entries[i]
       var chord = String(entry.label || "").split("→")[0].split(" / ")[0].trim()
       var arg = String(entry.arg || "").trim().replace(/^uwsm-app\s+--\s+/, "")
@@ -1561,10 +1561,10 @@ Item {
     return map
   }
 
-  function chordFor(row) {
-    if (!row) return ""
-    if (row.kind === "menu" || row.kind === "link") return root.chords["menu:" + (row.target || row.itemId)] || ""
-    return row.action ? (root.chords[row.action] || "") : ""
+  function chordFor(entry: var): string {
+    if (!entry) return ""
+    if (entry.kind === "menu" || entry.kind === "link") return root.chords["menu:" + (entry.target || entry.itemId)] || ""
+    return entry.action ? (root.chords[entry.action] || "") : ""
   }
 
   readonly property string currentChord: root.chordFor(root.currentRow)
@@ -1587,7 +1587,7 @@ Item {
   // (its action wins over its provider); ADR-002 makes the launcher this page.
   readonly property bool appsGrid: !root.dmenuActive && root.activeMenu === "apps"
 
-  function openRow(index, fromPointer) {
+  function openRow(index: int, fromPointer: var) {
     if (!root.dmenuActive && root.rowSelectable(index)) {
       var row = displayModel.get(index)
       if (row.provider === "apps" && row.kind !== "app") {
@@ -1612,13 +1612,13 @@ Item {
     if (!root.appLibrary) return
     var rows = root.appLibrary.sortedEntries("")
     var out = ({})
-    for (var i = 0; i < rows.length; i++) {
+    for (let i = 0; i < rows.length; i++) {
       var entry = rows[i].entry
       var id = String(entry.id || "")
       if (!id) continue
       var group = "other"
       var cats = entry.categories || []
-      for (var c = 0; c < cats.length; c++) {
+      for (let c = 0; c < cats.length; c++) {
         if (root.groupOf[cats[c]]) { group = root.groupOf[cats[c]]; break }
       }
       out[id] = group
@@ -1628,17 +1628,17 @@ Item {
 
   readonly property var appGroupList: {
     var seen = ({})
-    for (var id in root.appGroups) seen[root.appGroups[id]] = true
+    for (let id in root.appGroups) seen[root.appGroups[id]] = true
     return ["all"].concat(root.groupOrder.filter(function(group) { return seen[group] === true }))
   }
 
   // displayModel indexes of the app rows the current tab shows.
   readonly property var gridIndices: root.gridRows(root.layoutSerial, root.appGroup, root.appGroups, root.appsGrid)
 
-  function gridRows(_serial, group, groups, on) {
+  function gridRows(_serial: int, group: string, groups: var, on: bool): var {
     var out = []
     if (!on) return out
-    for (var i = 0; i < displayModel.count; i++) {
+    for (let i = 0; i < displayModel.count; i++) {
       var row = displayModel.get(i)
       if (row.kind !== "app") continue
       if (group !== "all" && (groups[row.appId] || "other") !== group) continue
@@ -1663,14 +1663,14 @@ Item {
 
   onAppGroupChanged: groupTabs.currentIndex = Math.max(0, root.appGroupList.indexOf(root.appGroup))
 
-  function gridRow(index, _serial) {
+  function gridRow(index: int, _serial: int): var {
     if (index < 0 || index >= displayModel.count) return ({ label: "", appIcon: "" })
     var row = displayModel.get(index)
     return { label: row.label, appIcon: row.appIcon }
   }
 
   // Arrow keys in the grid: across by one, down by a row.
-  function gridStep(by) {
+  function gridStep(by: int) {
     var list = root.gridIndices
     if (list.length === 0) return
     var at = list.indexOf(root.selectedIndex)
@@ -1681,7 +1681,7 @@ Item {
     appGrid.positionViewAtIndex(at, GridView.Contain)
   }
 
-  function stepGroup(by) {
+  function stepGroup(by: int) {
     var list = root.appGroupList
     var at = list.indexOf(root.appGroup)
     root.appGroup = list[(((at + by) % list.length) + list.length) % list.length]
@@ -1740,13 +1740,13 @@ Item {
 
     function state(): string {
       var rows = []
-      for (var i = 0; i < displayModel.count; i++) {
-        var row = displayModel.get(i)
-        var item = resultList.itemAtIndex(i)
-        var at = item ? item.mapToItem(null, 0, 0) : null
+      for (let i = 0; i < displayModel.count; i++) {
+        var shown = displayModel.get(i)
+        var view = resultList.itemAtIndex(i)
+        var at = view ? view.mapToItem(null, 0, 0) : null
         rows.push({
-          id: row.itemId, label: root.plainLabel(row.label), kind: row.kind, on: root.rowChecked(row), disabled: row.disabled,
-          rect: at ? [Math.round(at.x), Math.round(at.y), Math.round(item.width), Math.round(item.height)] : null
+          id: shown.itemId, label: root.plainLabel(shown.label), kind: shown.kind, on: root.rowChecked(shown), disabled: shown.disabled,
+          rect: at ? [Math.round(at.x), Math.round(at.y), Math.round(view.width), Math.round(view.height)] : null
         })
       }
       // The footer hints in order, each with where it is on screen.
@@ -1754,13 +1754,13 @@ Item {
       var hintRects = []
       // The first visible launcher slots, with where they are.
       var tiles = []
-      for (var t = 0; root.appsGrid && t < Math.min(root.gridIndices.length, Tokens.shape.launcher.columns * 2); t++) {
-        var slot = appGrid.itemAtIndex(t)
-        var sp = slot ? slot.mapToItem(null, 0, 0) : null
-        tiles.push({ id: displayModel.get(root.gridIndices[t]).itemId, rect: sp ? [Math.round(sp.x), Math.round(sp.y), Math.round(slot.width), Math.round(slot.height)] : null })
+      for (let t = 0; root.appsGrid && t < Math.min(root.gridIndices.length, Tokens.shape.launcher.columns * 2); t++) {
+        var place = appGrid.itemAtIndex(t)
+        var sp = place ? place.mapToItem(null, 0, 0) : null
+        tiles.push({ id: displayModel.get(root.gridIndices[t]).itemId, rect: sp ? [Math.round(sp.x), Math.round(sp.y), Math.round(place.width), Math.round(place.height)] : null })
       }
       var n = 0
-      for (var h = 0; h < hintBar.children.length; h++) {
+      for (let h = 0; h < hintBar.children.length; h++) {
         var child = hintBar.children[h]
         if (child instanceof Repeater || child.width <= 0 || n >= hintBar.model.length) continue
         var p = child.mapToItem(null, 0, 0)
@@ -2073,19 +2073,19 @@ Item {
           // The reference's pitch is 55.5: rows alternate whole pixels.
           height: Nc.px(Tokens.shape.menuColumn.itemPitch * (slot.index + 1)) - Nc.px(Tokens.shape.menuColumn.itemPitch * slot.index)
 
-          onCurrentChanged: if (slot.current) root.cursorRow = row
-          Component.onCompleted: if (slot.current) root.cursorRow = row
-          Component.onDestruction: if (root.cursorRow === row) root.cursorRow = null
+          onCurrentChanged: if (slot.current) root.cursorRow = menuItem
+          Component.onCompleted: if (slot.current) root.cursorRow = menuItem
+          Component.onDestruction: if (root.cursorRow === menuItem) root.cursorRow = null
 
           NcMenuItem {
-            id: row
+            id: menuItem
 
             width: parent.width
             text: root.plainLabel(slot.stand ? root.labelFor(slot.stand) : slot.label)
             tag: root.rowChecked({ kind: slot.kind, icon: slot.icon, label: slot.label, disabled: slot.disabled }) ? strings.t("tag.on") : ""
             enabled: !slot.disabled
             // The selected look swaps in once the brackets have arrived.
-            selected: mover.settled !== null ? mover.settled === row : slot.current
+            selected: mover.settled !== null ? mover.settled === menuItem : slot.current
             tappable: false
             fx: root.fx
           }
@@ -2093,7 +2093,7 @@ Item {
           MouseArea {
             id: mouseArea
 
-            anchors.fill: row
+            anchors.fill: menuItem
             hoverEnabled: true
             cursorShape: slot.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor
             onEntered: root.selectFromPointer(slot.index, slot, { x: mouseArea.mouseX, y: mouseArea.mouseY })
@@ -2203,7 +2203,7 @@ Item {
 
           required property int modelData
           required property int index
-          readonly property var row: root.gridRow(cell.modelData, root.layoutSerial)
+          readonly property var app: root.gridRow(cell.modelData, root.layoutSerial)
 
           width: appGrid.cellWidth
           height: appGrid.cellHeight
@@ -2211,8 +2211,8 @@ Item {
           NcTile {
             id: tile
 
-            image: root.appLibrary ? root.appLibrary.iconSource(cell.row.appIcon) : ""
-            text: cell.row.label
+            image: root.appLibrary ? root.appLibrary.iconSource(cell.app.appIcon) : ""
+            text: cell.app.label
             selected: root.cursorActive && cell.modelData === root.selectedIndex
             tappable: false
             fx: root.fx

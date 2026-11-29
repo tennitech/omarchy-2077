@@ -10,7 +10,6 @@ source "$NC77_ROOT/tests/scenes/menu-helpers.bash"
 setup() {
   reset_desktop
   menu_plugins
-  menu_lint
   menu_open root
   menu_close
   menu_timing

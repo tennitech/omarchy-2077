@@ -126,34 +126,3 @@ menu_timing() {
     menu_is '.opened == false' 10 || true
   fi
 }
-
-# qmllint inside the VM on the installed plugin against upstream's shell at
-# compat/pin (as tools/check's image has it), with its exit status, and on
-# copies of Menu.qml with one of this branch's constructs taken out each:
-# tools/check's qmllint fails on this branch with no output at all.
-menu_lint() {
-  local pin
-  pin=$(cat "$NC77_ROOT/compat/pin")
-  # shellcheck disable=SC2016
-  vm_sh 'pin='"$pin"'
-    ql=$(command -v qmllint || ls /usr/lib/qt6/bin/qmllint 2>/dev/null)
-    [[ -n $ql ]] || { echo "menu scene: no qmllint in the VM"; exit 0; }
-    if [[ ! -d /tmp/nc77-qml/qs ]]; then
-      mkdir -p /tmp/nc77-qml /tmp/nc77-up
-      curl -fsSL --retry 3 "https://codeload.github.com/basecamp/omarchy/tar.gz/$pin" | tar -xz -C /tmp/nc77-up &&
-        mv "/tmp/nc77-up/omarchy-$pin/shell" /tmp/nc77-qml/qs || ln -sfn "$OMARCHY_PATH/shell" /tmp/nc77-qml/qs
-    fi
-    echo "menu scene: qmllint $("$ql" --version 2>&1 | head -n1), qs from $(readlink -f /tmp/nc77-qml/qs)"
-    lint() { local out rc; out=$("$ql" -I /tmp/nc77-qml -W 0 "$1" 2>&1); rc=$?
-      echo "menu scene: qmllint $2 exit $rc, $(printf "%s" "$out" | grep -c .) lines"
-      printf "%s\n" "$out" | grep -v "hoisted to function scope" | head -n 10 | sed "s/^/menu scene:   /"; }
-    # A copy: files appearing in the installed plugin would hot-reload it.
-    rm -rf /tmp/nc77-lint && cp -r ~/.config/omarchy/plugins/nc77.menu /tmp/nc77-lint && cd /tmp/nc77-lint || exit 0
-    for f in Menu.qml BarWidget.qml kit/NcMenuItem.qml kit/NcMicro.qml; do lint "$PWD/$f" "$f"; done
-    v() { sed "$1" Menu.qml > "Menu-$2.qml"; lint "$PWD/Menu-$2.qml" "Menu.qml without $2"; rm -f "Menu-$2.qml"; }
-    v "s/x: card.x + card.width - width - Nc.px(Tokens.shape.chamfer.lg)/x: listBox.x + listBox.width/" scrollbar-x
-    v "/^  Commons.ShellIpc {/,/^  }/d" state-ipc
-    v "/^      Keys.onPressed: function(event) {/,/^      }/d" key-handler
-    v "s/^          NcMenuItem {/          NcControl {/" menu-item
-    v "s/^          NcTile {/          NcControl {/" tile' >&2 || true
-}
