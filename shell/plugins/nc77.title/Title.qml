@@ -366,7 +366,7 @@ Item {
             x: Nc.px(root.geo.promptGap)
             seed: "title-legal"
             lines: 2
-            chars: 64
+            chars: 48
             color: Tokens.color.redMid
           }
         }
@@ -392,7 +392,7 @@ Item {
           x: box.x
           y: box.y - Nc.px(root.geo.bootRowGap) - height
           text: root.t("system")
-          style: "bootSmall"
+          style: "microLabel"
           color: Tokens.color.red
         }
 
@@ -400,7 +400,7 @@ Item {
           x: box.x + box.width - width
           y: box.y - Nc.px(root.geo.bootRowGap) - height
           text: root.t("name")
-          style: "bootSmall"
+          style: "microLabel"
           color: Tokens.color.red
         }
 
