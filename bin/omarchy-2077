@@ -1,11 +1,17 @@
 #!/bin/bash
 # Omarchy 2077: installs the mod on top of stock Omarchy and takes it off again.
 #
-#   omarchy-2077 install [--dev]   theme, fonts, plugins and app configs into the home directory, then switch to the theme
-#   omarchy-2077 uninstall         undo every recorded change and go back to the previous theme
+#   omarchy-2077 install [--dev] [--yes]   theme, fonts, plugins, app configs, hooks and menu entries
+#                                  into the home directory, then switch to the theme
+#   omarchy-2077 uninstall [--yes] undo every recorded change and go back to the previous theme
+#   omarchy-2077 update            git pull this copy, install again, then doctor --fix
 #   omarchy-2077 status            what is installed, and whether it still matches the record
+#   omarchy-2077 doctor [--quiet] [--fix]
+#                                  check the install; only reads, unless --fix (safe mode on a failed plugin)
+#   omarchy-2077 safe [on|off]     safe mode: the stock bar and menu, none of our plugins, the theme kept
 #   omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]
 #                                  interface sounds: switch, level, pick or import a pack
+#   omarchy-2077 title [on|off]    the title screen once per login (nc77.title), on or off
 #
 # Writes only under ~/.config, ~/.local/share and ~/.local/state/omarchy-2077
 # (docs/ARCHITECTURE.md). Every change is recorded in
@@ -15,6 +21,9 @@
 #
 # --dev links the theme to this working copy instead of copying it. Plugins
 # are always copied, with shell/kit copied in as kit/ (ADR-001).
+#
+# doctor exits 0 when everything is fine, 1 with warnings only, 2 when a check
+# failed (a plugin that did not load among them), 3 when the mod is not installed.
 set -euo pipefail
 shopt -s inherit_errexit nullglob
 
@@ -29,8 +38,20 @@ manifest=$state/manifest.json
 backups=$state/backup
 sounds=$data/omarchy-2077/sounds
 sfx_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/sfx.json
+# The title screen's switch ({"enabled": false} turns it off), read by
+# shell/plugins/nc77.title/post-boot.sh and the hub's GRAPHICS tab.
+title_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/title.json
 # Set when install puts new or different font files in place.
 fonts_changed=0
+# Safe mode (omarchy-2077 safe): its record, and where our plugin directories
+# wait meanwhile so that the shell cannot load them.
+safe_file=$state/safe.json
+parked=$state/parked
+# Our own settings: bar_follows_theme (default false) hands the bar back to
+# stock while another theme is in use.
+settings=$HOME/.config/omarchy-2077/settings.json
+# Hooks installed from hooks/<type> into ~/.config/omarchy/hooks/<type>.d/omarchy-2077.
+hook_types=(post-update post-boot theme-set)
 
 # Plugins to install, one "<id> [enable|bar]" per line. A plugin's own task adds
 # its line; <id> is a directory under shell/plugins/. "enable" turns it on at
@@ -44,7 +65,15 @@ plugins=(
   "nc77.hub enable"
   "nc77.menu enable"
   "nc77.osd enable"
+  "nc77.title enable"
   "nc77.toasts enable"
+  "nc77.hud enable"
+)
+
+# Plugins the desktop can do without: when one of these fails to load, doctor
+# reports it but does not switch to safe mode. One id per line.
+noncritical=(
+  "nc77.gallery"
 )
 
 die() { echo "omarchy-2077: $*" >&2; exit 1; }
@@ -154,11 +183,22 @@ install_fonts() {
 }
 
 # A running shell keeps the font list it started with, so text set in a font
-# that arrived later is drawn in a fallback until the shell restarts.
-reload_fonts() {
-  (( fonts_changed )) || return 0
-  omarchy-shell shell ping >/dev/null 2>&1 || return 0
-  log "restarting the shell so it loads the new fonts"
+# that arrived later is drawn in a fallback until the shell restarts. It also
+# keeps a QML file that failed to load in its cache, so a plugin this install
+# repaired would go on failing (and doctor on reporting it) until then.
+reload_shell() {
+  local why="" line id enable pid
+  shell_up || return 0
+  (( fonts_changed )) && why="it loads the new fonts"
+  pid=$(shell_pid)
+  if [[ -z $why && -n $pid ]]; then
+    for line in "${plugins[@]}"; do
+      read -r id enable <<<"$line"
+      [[ -n $(plugin_errors "$id" "$pid" all) ]] && { why="$id, which failed to load before, loads the new files"; break; }
+    done
+  fi
+  [[ -n $why ]] || return 0
+  log "restarting the shell so $why"
   omarchy-restart-shell >/dev/null || log "warning: could not restart the shell; run: omarchy restart shell"
 }
 
@@ -177,18 +217,50 @@ install_plugins() {
     fi
     if [[ $enable == enable || $enable == bar ]]; then
       [[ $enable == bar ]] && remember_bar
-      # The shell knows a new plugin directory only after a scan, which
-      # rescanPlugins starts without waiting for it to finish.
-      omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
-      for _ in {1..20}; do
-        omarchy-shell shell listPlugins 2>/dev/null | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
-        sleep 0.25
-      done
-      # For a bar, enabling it makes it the bar in use (bar.id in shell.json).
-      omarchy-plugin-enable "$id" >/dev/null || log "warning: could not enable $id"
+      enable_plugin "$id"
     fi
   done
 }
+
+enable_plugin() {
+  local id=$1
+  # Right after a restart or a rescan the shell can be too busy to answer.
+  for _ in {1..60}; do shell_up && break; sleep 0.5; done
+  # The shell knows a new plugin directory only after a scan, which
+  # rescanPlugins starts without waiting for it to finish.
+  omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+  for _ in {1..20}; do
+    omarchy-shell shell listPlugins 2>/dev/null | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
+    sleep 0.25
+  done
+  # For a bar, enabling it makes it the bar in use (bar.id in shell.json).
+  for _ in 1 2 3; do
+    omarchy-plugin-enable "$id" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  log "warning: could not enable $id; run: omarchy plugin enable $id"
+}
+
+# The id of our bar in the plugin list, if there is one.
+our_bar() {
+  local line id enable
+  for line in "${plugins[@]}"; do
+    read -r id enable <<<"$line"
+    [[ $enable == bar ]] && { echo "$id"; return; }
+  done
+  return 0
+}
+
+# Makes <id> the bar in use, with Omarchy's own command where there is one.
+use_bar() {
+  if command -v omarchy-bar >/dev/null; then
+    omarchy-bar use "$1" >/dev/null 2>&1 && return 0
+  fi
+  omarchy-plugin-enable "$1" >/dev/null 2>&1 || log "warning: could not switch the bar to $1; run: omarchy bar use $1"
+}
+
+shell_up() { omarchy-shell shell ping >/dev/null 2>&1; }
+shell_pid() { pgrep -u "$(id -u)" -x quickshell -n 2>/dev/null || true; }
 
 # The bar in use, as shell.json's bar.id: "" for the built-in omarchy.bar.
 current_bar() {
@@ -244,7 +316,7 @@ install_apps() {
   target=$data/$theme/apps
   claim "$target" app
   mkdir "$target"
-  (cd "$root/apps" && tar cf - --exclude=./src --exclude=./starship.toml --exclude=./fastfetch .) | tar xf - -C "$target"
+  (cd "$root/apps" && tar cf - --exclude=./src --exclude=./starship.toml --exclude=./fastfetch --exclude=./menu-extension.jsonc .) | tar xf - -C "$target"
   ghostty_fx
 }
 
@@ -308,21 +380,142 @@ install_hub() {
   put_block "$HOME/.config/hypr/bindings.lua" "--" end \
     "o.bind(\"SUPER + CTRL + ALT + S\", \"Settings hub\", \"$summon\")"
   put_block "$config/extensions/omarchy-menu.jsonc" "//" open \
-    "  \"setup.settings-hub\": {\"icon\":\"\\uf013\",\"label\":\"Settings Hub\",\"description\":\"Sound, graphics and the other settings\",\"action\":\"$summon\"},"
+    "  \"setup.settings-hub\": {\"icon\":\"\\uf013\",\"label\":\"Settings Hub\",\"description\":\"Sound, graphics and the other settings\",\"action\":\"$summon\"},$(menu_entries)"
+}
+
+# The Omarchy 2077 submenu (apps/menu-extension.jsonc): the lines between its
+# braces, comments left out, @BIN@ replaced by this script's path. Each line
+# is printed after a newline, to follow the line before it in the block.
+menu_entries() {
+  local self=$root/bin/omarchy-2077 line
+  if [[ $self == *[\'\"\\]* ]]; then
+    log "warning: $self holds a quote or a backslash; not adding the Omarchy 2077 submenu"
+    return 0
+  fi
+  while IFS= read -r line; do
+    printf '\n%s' "${line//@BIN@/$self}"
+  done < <(sed -e '1,/^[[:space:]]*{[[:space:]]*$/d' -e '/^[[:space:]]*}[[:space:]]*$/,$d' \
+    -e '/^[[:space:]]*\/\//d' "$root/apps/menu-extension.jsonc")
+}
+
+# The hooks (hooks/<type>) with @BIN@ replaced by this script's path, put in
+# place with omarchy hook install and recorded like any other file of ours.
+hook_text() {
+  local text
+  text=$(<"$root/hooks/$1")
+  printf '%s\n' "${text//@BIN@/$(printf %q "$root/bin/omarchy-2077")}"
+}
+
+install_hooks() {
+  local type target tmp
+  tmp=$(mktemp -d)
+  for type in "${hook_types[@]}"; do
+    target=$config/hooks/$type.d/$theme
+    claim "$target" hook
+    hook_text "$type" >"$tmp/$theme"
+    if command -v omarchy-hook-install >/dev/null; then
+      omarchy-hook-install "$type" "$tmp/$theme" >/dev/null || { rm -rf "$tmp"; die "omarchy-hook-install $type failed"; }
+    else
+      cp -- "$tmp/$theme" "$target"
+      chmod 755 "$target"
+    fi
+  done
+  rm -rf "$tmp"
 }
 
 current_theme() { cat "$omarchy_state/current/theme.name" 2>/dev/null || true; }
 
-install() {
-  local mode=copy
-  case ${1:-} in
-    --dev) mode=dev ;;
-    "") ;;
-    *) die "unknown option $1 (usage: omarchy-2077 install [--dev])" ;;
-  esac
+# The installed Omarchy version ("4.5.0-3", "dev (abc1234)"), or "".
+omarchy_version() { omarchy-version 2>/dev/null || true; }
+# The oldest Omarchy this mod supports: the first version in compat/range.
+min_version() { sed -n '/^[0-9]/{p;q}' "$root/compat/range"; }
+# version_at_least <installed> <minimum>, ignoring the package release (-3).
+version_at_least() {
+  local have=${1%%-*}
+  [[ $(printf '%s\n%s\n' "$2" "$have" | sort -V | head -n 1) == "$2" ]]
+}
+
+# Is this an Omarchy we can install on: its commands, a supported version
+# and architecture, and room for the files.
+preflight() {
+  local arch version min need avail
   command -v omarchy-theme-set >/dev/null || die "this is not an Omarchy session: omarchy-theme-set is not on PATH"
   command -v jq >/dev/null || die "jq is required"
   [[ -f $root/theme/colors.toml ]] || die "$root/theme is incomplete; run tools/gen-tokens"
+  arch=$(uname -m)
+  [[ $arch == x86_64 || $arch == aarch64 ]] || die "unsupported architecture $arch (x86_64 and aarch64 only)"
+  min=$(min_version)
+  version=$(omarchy_version)
+  case $version in
+    "") log "warning: could not read the Omarchy version; going on" ;;
+    dev*) log "warning: Omarchy runs from a development checkout ($version); compat/range ($min) is not checked" ;;
+    *) version_at_least "$version" "$min" ||
+         die "Omarchy $version is older than $min, the oldest this mod supports (compat/range); run omarchy update first" ;;
+  esac
+  # What is copied (twice over, for the backups and the font cache), in KiB.
+  need=$({ du -skc "$root/theme" "$root/fonts" "$root/sounds" "$root/apps" "$root/shell" 2>/dev/null || true; } | tail -n 1 | cut -f1)
+  [[ $need =~ ^[0-9]+$ ]] || need=0
+  need=$(( need * 2 + 10240 ))
+  avail=$(df -Pk "$HOME" | awk 'NR == 2 { print $4 }')
+  (( avail >= need )) || die "not enough free space in $HOME: $(( avail / 1024 )) MB free, $(( need / 1024 )) MB needed"
+}
+
+# Asks before going on, when someone is there to answer. --yes, or no
+# terminal (scripts, ssh without -t), goes on.
+confirm() {
+  local answer
+  (( ${yes:-0} )) && return 0
+  [[ -t 0 && -t 1 ]] || return 0
+  read -r -p "$1 [y/N] " answer
+  [[ $answer == [yY]* ]] || die "nothing was changed"
+}
+
+summary() {
+  local line id enable path
+  echo "Omarchy 2077 will be installed from $root ($1):"
+  echo "  theme    $config/themes/$theme, then: omarchy theme set $theme"
+  for line in "${plugins[@]}"; do
+    read -r id enable <<<"$line"
+    echo "  plugin   $config/plugins/$id${enable:+ ($enable)}"
+  done
+  echo "  fonts    $data/fonts/$theme"
+  echo "  sounds   $sounds/default"
+  for path in "$HOME/.config/starship.toml" "$root"/apps/fastfetch/*; do
+    [[ $path == "$root"/* ]] && path=$HOME/.config/fastfetch/${path##*/}
+    if [[ -e $path ]] && ! { [[ -f $manifest ]] && recorded "$path"; }; then
+      echo "  app      $path (yours is kept in $backups and put back at uninstall)"
+    else
+      echo "  app      $path"
+    fi
+  done
+  echo "  hooks    $config/hooks/<type>.d/$theme for ${hook_types[*]}"
+  echo "  menu     a block in $config/extensions/omarchy-menu.jsonc and $HOME/.config/hypr/bindings.lua"
+  echo "Every change is recorded in $manifest; omarchy-2077 uninstall reverses it."
+}
+
+# For tests/install: NC77_TEST_KILL_AFTER=<step> kills install right after
+# that step, as a power cut or a closed terminal would.
+stopped_after() {
+  [[ ${NC77_TEST_KILL_AFTER:-} == "$1" ]] && kill -KILL $$
+  return 0
+}
+
+install() {
+  local mode=copy arg yes=0
+  for arg; do
+    case $arg in
+      --dev) mode=dev ;;
+      --yes | -y) yes=1 ;;
+      *) die "unknown option $arg (usage: omarchy-2077 install [--dev] [--yes])" ;;
+    esac
+  done
+  preflight
+  if [[ -t 0 && -t 1 ]] && (( ! yes )); then
+    summary "$mode"
+    confirm "Install?"
+  fi
+  # Our own hooks stay quiet while we switch themes and plugins.
+  export NC77_INSTALLER=1
 
   mkdir -p "$state"
   if [[ -f $manifest ]]; then
@@ -331,23 +524,40 @@ install() {
   else
     new_manifest "$mode" "$(current_theme)"
   fi
+  # Installing again is the way out of safe mode after an update: the parked
+  # plugins go back first, so that what follows replaces them as usual.
+  unpark
+  stopped_after unpark
 
-  install_theme "$mode"
-  keep_background
-  install_fonts
-  install_sounds
-  install_plugins
-  install_apps
-  install_hub
+  install_theme "$mode"; stopped_after theme
+  keep_background; stopped_after background
+  install_fonts; stopped_after fonts
+  install_sounds; stopped_after sounds
+  install_plugins; stopped_after plugins
+  install_apps; stopped_after apps
+  install_hub; stopped_after hub
+  install_hooks; stopped_after hooks
+  rm -f "$safe_file" "$state/bar-handed-back"
+  # doctor reads the shell's log from here on.
+  edit_manifest --argjson t "$(date +%s)" '.installed_at = $t'
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
-  reload_fonts
+  stopped_after theme-set
+  reload_shell
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
 }
 
 uninstall() {
-  local prev active=0 path kind backup line id enable
+  local prev active=0 path kind backup line id enable arg yes=0
+  for arg; do
+    case $arg in
+      --yes | -y) yes=1 ;;
+      *) die "unknown option $arg (usage: omarchy-2077 uninstall [--yes])" ;;
+    esac
+  done
   [[ -f $manifest ]] || { log "not installed"; return 0; }
+  confirm "Remove Omarchy 2077 and put back what was there before?"
+  export NC77_INSTALLER=1
   rm -f "$manifest.tmp"
 
   # A theme of the same name that was active before install is restored below
@@ -369,6 +579,9 @@ uninstall() {
       bar) restore_bar ;;
     esac
   done
+  # Safe mode's copies of our plugins are ours too.
+  rm -rf "$parked"
+  rm -f "$safe_file" "$state/bar-handed-back"
 
   # Newest first, so directories we created are empty by the time we reach them.
   while IFS=$'\t' read -r path kind backup; do
@@ -394,7 +607,7 @@ uninstall() {
     rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
   fi
 
-  rm -f "$sfx_config"
+  rm -f "$sfx_config" "$title_config"
   rmdir "$(dirname "$sfx_config")" 2>/dev/null || true
   local own=("$sounds"/*/)
   (( ${#own[@]} == 0 )) || log "kept the imported sound packs in $sounds"
@@ -403,6 +616,23 @@ uninstall() {
   rmdir "$backups" 2>/dev/null || true
   rmdir "$state" 2>/dev/null || true
   log "uninstalled; theme: $(omarchy-theme-current 2>/dev/null || echo "${prev:-unknown}")"
+  [[ -d $root/.git && $root == "$data/$theme/source" ]] && log "the source is still in $root; remove it with: rm -rf $root"
+  return 0
+}
+
+# git pull, install again in the same mode, then doctor --fix.
+update() {
+  local args=(--yes)
+  [[ -f $manifest ]] || die "not installed; run: omarchy-2077 install"
+  [[ $(jq -r .mode "$manifest") == dev ]] && args+=(--dev)
+  if [[ -d $root/.git ]]; then
+    git -C "$root" pull --ff-only || die "git pull failed in $root; nothing was changed"
+  else
+    log "warning: $root is not a git clone; installing again from it as it is"
+  fi
+  # The new copy of this script, not the one bash is reading.
+  "$root/bin/omarchy-2077" install "${args[@]}"
+  "$root/bin/omarchy-2077" doctor --fix
 }
 
 status() {
@@ -416,12 +646,305 @@ status() {
   local bar
   bar=$(current_bar)
   echo "bar: ${bar:-omarchy.bar} (before install: $(jq -r '.previous_bar // "" | if . == "" then "omarchy.bar" else . end' "$manifest"))"
+  [[ -f $safe_file ]] && echo "safe mode: $(jq -r '"on since \(.since): \(.reason)"' "$safe_file")"
   while IFS=$'\t' read -r path kind; do
     [[ $kind == dir ]] && continue
-    if [[ -e $path ]]; then echo "ok       $kind  $path"; else echo "missing  $kind  $path"; bad=1; fi
+    if [[ -e $path ]]; then echo "ok       $kind  $path"
+    elif [[ $kind == plugin && -e $parked/${path##*/} ]]; then echo "parked   $kind  $path (safe mode)"
+    else echo "missing  $kind  $path"; bad=1; fi
   done < <(jq -r '.entries[] | [.path, .kind] | @tsv' "$manifest")
   if [[ $(current_theme) != "$theme" ]]; then echo "the current theme is not $theme"; bad=1; fi
   (( bad == 0 )) || return 2
+}
+
+# Safe mode: our bar gives way to the stock one, our plugins are disabled and
+# their directories moved out of the shell's reach (so a broken one cannot
+# load even after a restart), and the theme stays. The record keeps which of
+# them were on, so that safe off turns on only those.
+safe_on() {
+  local reason=$1 line id enable bar enabled
+  [[ -f $manifest ]] || die "not installed"
+  if [[ -f $safe_file ]]; then log "safe mode is already on"; return 0; fi
+  bar=$(current_bar)
+  enabled=$(omarchy-shell shell listPlugins 2>/dev/null | jq -c '[.[] | select(.enabled) | .id]' 2>/dev/null) || enabled=null
+  [[ -n $enabled ]] || enabled=null
+  jq -n --arg r "$reason" --arg t "$(date -Iseconds)" --arg bar "$bar" --argjson on "$enabled" \
+    '{since: $t, reason: $r, bar: $bar, enabled: $on}' >"$safe_file.tmp"
+  mv "$safe_file.tmp" "$safe_file"
+  # The stock bar first, while ours is still there to hand over from.
+  [[ -n $(our_bar) && $bar == "$(our_bar)" ]] && use_bar omarchy.bar
+  for line in "${plugins[@]}"; do
+    read -r id enable <<<"$line"
+    [[ $enable == enable ]] && { omarchy-plugin-disable "$id" >/dev/null 2>&1 || true; }
+    if recorded "$config/plugins/$id" && [[ -e $config/plugins/$id ]]; then
+      mkdir -p "$parked"
+      rm -rf "${parked:?}/$id"
+      mv "$config/plugins/$id" "$parked/$id"
+    fi
+  done
+  if shell_up; then
+    omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+  else
+    omarchy-restart-shell >/dev/null 2>&1 || log "warning: the shell did not come back; run: omarchy restart shell"
+  fi
+  log "safe mode is on: the stock bar and menu, theme kept. Leave it with: omarchy-2077 safe off"
+}
+
+# Moves the parked plugin directories back; one that install has meanwhile
+# put in place again wins over its parked copy.
+unpark() {
+  local line id enable
+  [[ -d $parked ]] || return 0
+  for line in "${plugins[@]}"; do
+    read -r id enable <<<"$line"
+    [[ -e $parked/$id ]] || continue
+    if [[ -e $config/plugins/$id ]]; then rm -rf "${parked:?}/$id"; else mv "$parked/$id" "$config/plugins/$id"; fi
+  done
+  rm -rf "$parked"
+}
+
+safe_off() {
+  local line id enable bar
+  if [[ ! -f $safe_file ]]; then log "safe mode is not on"; return 0; fi
+  unpark
+  bar=$(jq -r '.bar // ""' "$safe_file")
+  for line in "${plugins[@]}"; do
+    read -r id enable <<<"$line"
+    case $enable in
+      enable)
+        jq -e --arg id "$id" '.enabled == null or (.enabled | index($id))' "$safe_file" >/dev/null && enable_plugin "$id" ;;
+      bar)
+        [[ $bar == "$id" ]] && enable_plugin "$id" ;;
+    esac
+  done
+  rm -f "$safe_file"
+  log "safe mode is off"
+}
+
+safe() {
+  case ${1:-} in
+    on) safe_on "${2:-turned on with omarchy-2077 safe on}" ;;
+    off) safe_off ;;
+    "") if [[ -f $safe_file ]]; then jq -r '"on since \(.since): \(.reason)"' "$safe_file"; else echo "off"; fi ;;
+    *) die "usage: omarchy-2077 safe [on|off]" ;;
+  esac
+}
+
+# plugin_errors <id> <pid> [all]: load errors the running shell logged for
+# plugin <id> since the last install (or, with "all", since the shell
+# started): what upstream's loaders print when a component fails, and Qt's
+# own errors for a file of the plugin.
+plugin_errors() {
+  local id=$1 pid=$2 since installed
+  since=$(( $(date +%s) - $(ps -o etimes= -p "$pid" | tr -d ' ') ))
+  installed=$(jq -r '.installed_at // 0' "$manifest")
+  [[ ${3:-} != all ]] && (( installed > since )) && since=$installed
+  journalctl -q --no-pager -o cat _PID="$pid" --since "@$since" 2>/dev/null |
+    grep -E "(plugin|option|widget) ${id//./\\.}([. :][^ ]*)? (load )?failed|load failed for ${id//./\\.}|/plugins/${id//./\\.}/[^ ]*:.*(is not a type|unavailable|is not installed|[Ss]yntax error|Expected token|Unexpected token|No such file)" |
+    head -n 3 || true
+}
+
+# omarchy-2077 doctor [--quiet] [--fix] [--wait]: reads and reports; changes
+# nothing unless --fix, which turns safe mode on (with one notification) when
+# a plugin of ours that the desktop needs did not load. --quiet prints only
+# what is wrong; --wait gives a shell that is still starting a minute.
+doctor() {
+  local quiet=0 fix=0 wait=0 arg version min path kind missing=() line id enable listed pid errors broken=() type n
+  local doc_warns=0 doc_fails=0
+  for arg; do
+    case $arg in
+      --quiet | -q) quiet=1 ;;
+      --fix) fix=1 ;;
+      --wait) wait=1 ;;
+      *) die "usage: omarchy-2077 doctor [--quiet] [--fix]" ;;
+    esac
+  done
+  say() {
+    case $1 in
+      ok) (( quiet )) || printf 'ok    %-8s %s\n' "$2" "$3" ;;
+      warn) doc_warns=$((doc_warns + 1)); printf 'warn  %-8s %s\n' "$2" "$3" ;;
+      fail) doc_fails=$((doc_fails + 1)); printf 'FAIL  %-8s %s\n' "$2" "$3" ;;
+    esac
+  }
+  if [[ ! -f $manifest ]]; then
+    printf 'FAIL  %-8s %s\n' install "not installed (no $manifest); run: omarchy-2077 install"
+    return 3
+  fi
+  command -v jq >/dev/null || { echo "FAIL  jq is required"; return 2; }
+
+  min=$(min_version)
+  version=$(omarchy_version)
+  case $version in
+    "") say warn omarchy "could not read the Omarchy version" ;;
+    dev*) say warn omarchy "$version, a development checkout; not compared with compat/range ($min)" ;;
+    *) if version_at_least "$version" "$min"; then say ok omarchy "$version (supported from $min)"
+       else say fail omarchy "$version is older than $min (compat/range); run: omarchy update"; fi ;;
+  esac
+  case $(uname -m) in
+    x86_64 | aarch64) say ok arch "$(uname -m)" ;;
+    *) say fail arch "$(uname -m) is not supported" ;;
+  esac
+
+  while IFS=$'\t' read -r path kind; do
+    [[ $kind == dir || -e $path ]] && continue
+    [[ $kind == plugin && -f $safe_file && -e $parked/${path##*/} ]] && continue
+    missing+=("$path")
+  done < <(jq -r '.entries[] | [.path, .kind] | @tsv' "$manifest")
+  if (( ${#missing[@]} )); then say fail files "missing: ${missing[*]}; run: omarchy-2077 install"
+  else say ok files "$(jq '.entries | length' "$manifest") recorded entries in place"; fi
+
+  if [[ ! -e $config/themes/$theme ]]; then say fail theme "$config/themes/$theme is missing"
+  elif [[ $(current_theme) == "$theme" ]]; then say ok theme "$theme in use"
+  else say warn theme "the theme in use is '$(current_theme)', not $theme"; fi
+
+  if [[ -d $data/fonts/$theme ]]; then
+    if command -v fc-list >/dev/null; then
+      n=$(fc-list : file 2>/dev/null | grep -cF "$data/fonts/$theme/" || true)
+      if (( n > 0 )); then say ok fonts "$n faces from $data/fonts/$theme"
+      else say fail fonts "fontconfig does not list $data/fonts/$theme; run: fc-cache -f"; fi
+    else
+      say warn fonts "fc-list is not available; fonts not checked"
+    fi
+  fi
+
+  for type in "${hook_types[@]}"; do
+    path=$config/hooks/$type.d/$theme
+    if [[ ! -f $path ]]; then say fail hooks "$path is missing; run: omarchy-2077 install"
+    elif [[ $(<"$path") != "$(hook_text "$type")" ]]; then say warn hooks "$path differs from hooks/$type; run: omarchy-2077 install"
+    else say ok hooks "$type"; fi
+  done
+
+  path=$HOME/.config/omarchy-2077/fx.json
+  if [[ -f $path ]]; then
+    if jq -e --argjson levels "$(jq -c '.fx.levels' "$root/design/tokens.json")" \
+      'type == "object" and (.level == null or (.level as $l | $levels | index($l)))' "$path" >/dev/null 2>&1; then
+      say ok fx "$path"
+    else say fail fx "$path is not valid (level must be one of $(jq -r '.fx.levels | join(", ")' "$root/design/tokens.json"))"; fi
+  fi
+  if [[ -f $sfx_config ]]; then
+    if jq -e 'type == "object" and (.enabled == null or (.enabled | type) == "boolean")
+        and (.volume == null or ((.volume | type) == "number" and .volume >= 0 and .volume <= 100))
+        and (.pack == null or (.pack | type) == "string")' "$sfx_config" >/dev/null 2>&1; then
+      line=$(jq -r '.pack // "default"' "$sfx_config")
+      if [[ -d $sounds/$line ]]; then say ok sfx "$sfx_config"
+      else say fail sfx "$sfx_config names the pack '$line', which is not in $sounds"; fi
+    else say fail sfx "$sfx_config is not valid (enabled true/false, volume 0-100, pack a name)"; fi
+  fi
+
+  if (( wait )); then
+    for _ in {1..120}; do shell_up && break; sleep 0.5; done
+  fi
+  if [[ -f $safe_file ]]; then
+    say warn safe "safe mode is on since $(jq -r '"\(.since): \(.reason)"' "$safe_file"); leave it with: omarchy-2077 safe off"
+  elif ! shell_up; then
+    say fail shell "the shell does not answer; plugins not checked. Try: omarchy restart shell"
+  else
+    listed=$(omarchy-shell shell listPlugins 2>/dev/null || echo '[]')
+    pid=$(shell_pid)
+    if [[ -z $pid ]] || [[ -z $(journalctl -q --no-pager -o cat -n 1 _PID="$pid" 2>/dev/null) ]]; then
+      say warn log "the shell's log is not readable in the journal; load errors not checked"
+      pid=""
+    fi
+    for line in "${plugins[@]}"; do
+      read -r id enable <<<"$line"
+      errors=""
+      if ! jq -e --arg id "$id" 'any(.[]; .id == $id)' <<<"$listed" >/dev/null; then
+        errors="the shell does not list it (a bad manifest.json, or not installed)"
+      elif [[ -n $pid ]]; then
+        errors=$(plugin_errors "$id" "$pid" | tr '\n' ' ')
+      fi
+      if [[ -n $errors ]]; then
+        say fail plugin "$id did not load: $errors"
+        [[ " ${noncritical[*]} " == *" $id "* ]] || broken+=("$id")
+      elif [[ -n $enable ]] && ! jq -e --arg id "$id" 'any(.[]; .id == $id and .enabled)' <<<"$listed" >/dev/null; then
+        say warn plugin "$id is installed but not enabled (omarchy plugin enable $id)"
+      else
+        say ok plugin "$id"
+      fi
+    done
+  fi
+
+  if (( ${#broken[@]} )); then
+    if (( fix )); then
+      safe_on "doctor: ${broken[*]} did not load"
+      notify_safe "${broken[*]}"
+    else
+      echo "run omarchy-2077 doctor --fix to switch to safe mode (the stock bar and menu) until the mod is updated"
+    fi
+  fi
+  (( doc_fails == 0 )) || return 2
+  (( doc_warns == 0 )) || return 1
+  return 0
+}
+
+notify_safe() {
+  local head="Omarchy 2077 is in safe mode"
+  local body="$1 did not load, so the stock bar and menu are back. Update the mod with: omarchy-2077 update"
+  if command -v omarchy-notification-send >/dev/null; then
+    omarchy-notification-send -u critical "$head" "$body" >/dev/null 2>&1 || true
+  elif command -v notify-send >/dev/null; then
+    notify-send -u critical "$head" "$body" >/dev/null 2>&1 || true
+  fi
+}
+
+# theme-set hook with bar_follows_theme: the stock bar while another theme is
+# in use, ours again when ours is back (only if it was ours that gave way).
+theme_follow() {
+  local name=${1:-} bar
+  [[ -f $safe_file ]] && return 0
+  [[ $(jq -r '.bar_follows_theme // false' "$settings" 2>/dev/null) == true ]] || return 0
+  bar=$(our_bar)
+  [[ -n $bar ]] || return 0
+  if [[ $name != "$theme" ]]; then
+    [[ $(current_bar) == "$bar" ]] || return 0
+    : >"$state/bar-handed-back"
+    use_bar omarchy.bar
+  elif [[ -f $state/bar-handed-back ]]; then
+    rm -f "$state/bar-handed-back"
+    enable_plugin "$bar"
+  fi
+}
+
+# post-boot: the title screen, through the installed plugin's own script
+# (once per login, off by title.json; ADR-009). Not in safe mode, where our
+# plugins are parked, and not when the plugin is not installed.
+title_at_login() {
+  local script=$config/plugins/nc77.title/post-boot.sh
+  [[ -f $safe_file || ! -f $script ]] && return 0
+  bash "$script" || true
+}
+
+title() {
+  local current='{}'
+  case ${1:-} in
+    on | off)
+      command -v jq >/dev/null || die "jq is required"
+      [[ -f $title_config ]] && current=$(<"$title_config")
+      mkdir -p "$(dirname "$title_config")"
+      jq --argjson on "$([[ $1 == on ]] && echo true || echo false)" '.enabled = $on' <<<"$current" >"$title_config.tmp" ||
+        { rm -f "$title_config.tmp"; die "could not update $title_config"; }
+      mv "$title_config.tmp" "$title_config"
+      ;;
+    "") if [[ -f $title_config ]]; then cat "$title_config"; else echo '{}'; fi ;;
+    *) die "usage: omarchy-2077 title [on|off]" ;;
+  esac
+}
+
+# What the installed hooks run. Quiet while install or uninstall is running,
+# and once the mod is gone.
+run_hook() {
+  local name=${1:-}
+  shift || true
+  [[ -z ${NC77_INSTALLER:-} && -f $manifest ]] || return 0
+  case $name in
+    post-update) doctor --quiet --fix --wait || true ;;
+    post-boot)
+      doctor --quiet --fix --wait || true
+      title_at_login
+      ;;
+    theme-set) theme_follow "$@" ;;
+    *) die "unknown hook $name" ;;
+  esac
 }
 
 # Settings the nc77.sfx service watches; the reload makes a running shell pick
@@ -513,8 +1036,13 @@ sfx() {
 cmd=${1:-}; shift || true
 case $cmd in
   install) install "$@" ;;
-  uninstall) uninstall ;;
+  uninstall) uninstall "$@" ;;
+  update) update ;;
   status) status ;;
+  doctor) doctor "$@" ;;
+  safe) safe "$@" ;;
+  hook) run_hook "$@" ;;
   sfx) sfx "$@" ;;
-  *) sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  title) title "$@" ;;
+  *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

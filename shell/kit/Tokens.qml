@@ -73,6 +73,10 @@ QtObject {
     readonly property color brightCyan: "#A6FBFF"
     readonly property color brightBlue: "#7FB4FF"
     readonly property color brightMagenta: "#FF6AC1"
+    readonly property color splashBackground: "#0E0E17"
+    readonly property color splashForeground: "#FF6159"
+    readonly property color splashAccent: "#5EF6FF"
+    readonly property color splashError: "#FFD741"
   }
 
   component FontFamilyTokens: QtObject {
@@ -182,6 +186,51 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: -0.043
+    readonly property int line: 0
+  }
+
+  component TypeHudTitleTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 25
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.02
+    readonly property int line: 0
+  }
+
+  component TypeHudLineTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 25
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property real tracking: -0.02
+    readonly property int line: 0
+  }
+
+  component TypeHudTickerTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 23
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.02
+    readonly property int line: 0
+  }
+
+  component TypeHudSmallTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 13
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property int tracking: 0
+    readonly property int line: 0
+  }
+
+  component TypeHudClockTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 19
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.02
     readonly property int line: 0
   }
 
@@ -320,6 +369,42 @@ QtObject {
     readonly property int line: 0
   }
 
+  component TypePromptTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 30
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property int tracking: 0
+    readonly property int line: 0
+  }
+
+  component TypeBootTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 26
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.06
+    readonly property int line: 0
+  }
+
+  component TypeBootSmallTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 13
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.08
+    readonly property int line: 0
+  }
+
+  component TypeTagTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 25
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.3
+    readonly property int line: 0
+  }
+
   component TypeTokens: QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
     readonly property TypeMicroLabelTokens microLabel: TypeMicroLabelTokens {}
@@ -331,6 +416,11 @@ QtObject {
     readonly property TypeControlTokens control: TypeControlTokens {}
     readonly property TypeLabelTokens label: TypeLabelTokens {}
     readonly property TypeRowSubTokens rowSub: TypeRowSubTokens {}
+    readonly property TypeHudTitleTokens hudTitle: TypeHudTitleTokens {}
+    readonly property TypeHudLineTokens hudLine: TypeHudLineTokens {}
+    readonly property TypeHudTickerTokens hudTicker: TypeHudTickerTokens {}
+    readonly property TypeHudSmallTokens hudSmall: TypeHudSmallTokens {}
+    readonly property TypeHudClockTokens hudClock: TypeHudClockTokens {}
     readonly property TypeHubTabTokens hubTab: TypeHubTabTokens {}
     readonly property TypeHubTabOnTokens hubTabOn: TypeHubTabOnTokens {}
     readonly property TypeTabTokens tab: TypeTabTokens {}
@@ -346,6 +436,10 @@ QtObject {
     readonly property TypeToastLabelTokens toastLabel: TypeToastLabelTokens {}
     readonly property TypeToastTitleTokens toastTitle: TypeToastTitleTokens {}
     readonly property TypeToastNameTokens toastName: TypeToastNameTokens {}
+    readonly property TypePromptTokens prompt: TypePromptTokens {}
+    readonly property TypeBootTokens boot: TypeBootTokens {}
+    readonly property TypeBootSmallTokens bootSmall: TypeBootSmallTokens {}
+    readonly property TypeTagTokens tag: TypeTagTokens {}
   }
 
   component ShapeChamferTokens: QtObject {
@@ -567,6 +661,66 @@ QtObject {
     readonly property int controlTop: 34
   }
 
+  component ShapeHudMinimapTokens: QtObject {
+    readonly property int w: 226
+    readonly property int h: 236
+    readonly property int notchLength: 136
+    readonly property int notchDepth: 4
+    readonly property int grid: 46
+    readonly property int dash: 6
+    readonly property int pad: 10
+    readonly property int windowMin: 6
+    readonly property int arrow: 14
+    readonly property int ring: 22
+    readonly property int ringGap: 8
+    readonly property int microGap: 5
+    readonly property int timeGap: 4
+  }
+
+  component ShapeHudTrackerTokens: QtObject {
+    readonly property int gap: 100
+    readonly property int w: 330
+    readonly property int marker: 18
+    readonly property int indent: 22
+    readonly property int markerGap: 12
+    readonly property int lineGap: 34
+  }
+
+  component ShapeHudTickerTokens: QtObject {
+    readonly property int bottom: 200
+    readonly property int side: 70
+    readonly property int itemGap: 42
+    readonly property int arrow: 15
+    readonly property int arrowGap: 4
+    readonly property int deltaGap: 14
+    readonly property int microGap: 30
+  }
+
+  component ShapeHudMarqueeTokens: QtObject {
+    readonly property int w: 504
+    readonly property int header: 10
+    readonly property int rule: 16
+    readonly property int baseline: 39
+  }
+
+  component ShapeHudIdentityTokens: QtObject {
+    readonly property int x: 57
+    readonly property int y: 6
+    readonly property int wordmark: 168
+    readonly property int hostGap: 4
+  }
+
+  component ShapeHudTokens: QtObject {
+    readonly property int top: 12
+    readonly property int side: 64
+    readonly property real alpha: 0.9
+    readonly property ShapeHudMinimapTokens minimap: ShapeHudMinimapTokens {}
+    readonly property ShapeHudTrackerTokens tracker: ShapeHudTrackerTokens {}
+    readonly property ShapeHudTickerTokens ticker: ShapeHudTickerTokens {}
+    readonly property ShapeHudMarqueeTokens marquee: ShapeHudMarqueeTokens {}
+    readonly property ShapeHudIdentityTokens identity: ShapeHudIdentityTokens {}
+  }
+
   component ShapeThumbTokens: QtObject {
     readonly property int w: 155
     readonly property int h: 87
@@ -686,6 +840,36 @@ QtObject {
     readonly property real lipAlpha: 0.75
   }
 
+  component ShapeTitleTokens: QtObject {
+    readonly property int promptX: 803
+    readonly property int promptY: 855
+    readonly property int promptW: 312
+    readonly property int promptH: 48
+    readonly property int promptPad: 17
+    readonly property int promptGap: 8
+    readonly property int keyChip: 25
+    readonly property int captionGap: 3
+    readonly property int legalX: 845
+    readonly property int legalY: 920
+    readonly property int legalW: 229
+    readonly property int legalH: 21
+    readonly property int codeX: 853
+    readonly property int codeY: 946
+    readonly property int ruleX: 432
+    readonly property int ruleY: 965
+    readonly property int ruleW: 1077
+    readonly property int bootX: 866
+    readonly property int bootW: 186
+    readonly property int bootRowGap: 5
+    readonly property int tagX: 745
+    readonly property int tagY: 80
+    readonly property int markX: 1798
+    readonly property int markY: 198
+    readonly property int markSize: 30
+    readonly property real fillAlpha: 0.55
+    readonly property real tagTurn: 6.5
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -724,11 +908,13 @@ QtObject {
     readonly property ShapeLauncherTokens launcher: ShapeLauncherTokens {}
     readonly property ShapeDialogTokens dialog: ShapeDialogTokens {}
     readonly property ShapeOsdTokens osd: ShapeOsdTokens {}
+    readonly property ShapeHudTokens hud: ShapeHudTokens {}
     readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
     readonly property ShapeStrengthTokens strength: ShapeStrengthTokens {}
     readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
     readonly property ShapeJournalTokens journal: ShapeJournalTokens {}
     readonly property ShapeToastTokens toast: ShapeToastTokens {}
+    readonly property ShapeTitleTokens title: ShapeTitleTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {
@@ -850,6 +1036,20 @@ QtObject {
     readonly property int exitMs: 167
   }
 
+  component MotionHudTokens: QtObject {
+    readonly property int tickerMs: 5000
+    readonly property int settleMs: 120
+    readonly property int marqueePxPerSecond: 40
+    readonly property int marqueePauseMs: 1200
+  }
+
+  component MotionTitleTokens: QtObject {
+    readonly property int autoMs: 6000
+    readonly property int bootMs: 1500
+    readonly property int driftMs: 24000
+    readonly property int driftPx: 14
+  }
+
   component MotionTokens: QtObject {
     readonly property int fast: 90
     readonly property int base: 160
@@ -874,6 +1074,8 @@ QtObject {
     readonly property MotionIdleTokens idle: MotionIdleTokens {}
     readonly property MotionBarTokens bar: MotionBarTokens {}
     readonly property MotionOsdTokens osd: MotionOsdTokens {}
+    readonly property MotionHudTokens hud: MotionHudTokens {}
+    readonly property MotionTitleTokens title: MotionTitleTokens {}
   }
 
   component FxChromaticAberrationTokens: QtObject {
