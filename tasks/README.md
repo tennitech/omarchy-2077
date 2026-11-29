@@ -30,22 +30,22 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T05 | Top bar | P0 | 2 | Normal | done (#72): bar built and installed; scenes bar, bar-plain, bar-click, bar-survive, bar-multi green. Follow-ups in #73 (crowded strip off-centre, multi-monitor scale with #41, uninstall unverified, glyphs) |
 | T06 | Menu and launcher | P0 | 2 | Normal | done (#74): nc77.menu clone of omarchy.menu with the main-menu view, and the launcher grid; scenes menu-root, menu-sub, menu-filter, menu-mouse, menu-extension, launcher green. Follow-ups in #83 (glass, scrollbar, wordmark size, launcher slots) |
 | T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | done (#71): frame, SOUND and GRAPHICS; scenes hub-sound and hub-graphics green with their state checks. Follow-ups in #75 |
-| T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | partial: slice A (POWER, INTERFACE, KEY BINDINGS) done (#77), follow-ups in #80; slice B (NETWORK, DISPLAY) in review, draft #79 |
-| T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | todo |
-| T10 | Notification toasts | P0 | 2 | Normal | todo |
-| T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) todo |
-| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | todo |
+| T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | done (#77, #79): all five tabs. Follow-ups in #80 (POWER, INTERFACE, KEY BINDINGS) and #88 (NETWORK, DISPLAY; Wi-Fi and Bluetooth rows are only shown through the preview hook, the test VM has neither) |
+| T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | in progress: branch `t09-hub-journal`, see its draft PR |
+| T10 | Notification toasts | P0 | 2 | Normal | in review: draft #87, branch `t10-toasts` (`nc77.toasts`) |
+| T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) in review, draft #86 |
+| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | in progress: branch `t12-title-lock-boot`, see its draft PR; lock screen is tokens only (authentication is off limits) |
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
 | T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a done (terminal); b, c todo |
-| T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | todo |
+| T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | in review: #44, fix list in #45 |
 | T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27); UI glyphs in `shell/kit/icons/` to come after the kit |
-| T18 | Cursor theme | P1 | 3 | Fusion | todo |
+| T18 | Cursor theme | P1 | 3 | Fusion | in review: #30, fix list in #31 |
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI merged (#29); kit and surface wiring to follow |
 | T20 | Motion pass | P1 | 3 | Normal | partial: measured index (#64), timing tokens and kit motion parts (#69) merged; frame timing not verified (the test VM delivers about 2 distinct frames a second), surfaces adopt the parts as they are built |
-| T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | todo |
-| T22 | Upstream watch | P0 | 4 | Fusion | todo |
+| T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | in progress: branch `t21-installer-doctor`, see its draft PR; owns `bin/omarchy-2077` |
+| T22 | Upstream watch | P0 | 4 | Fusion | in progress: branch `t22-upstream-watch`, see its draft PR |
 | T23 | Polish, docs, public export, release | P0 | 4 | Normal | todo |
 | — | **Gate C: real machine** | | | human | pending |
 
