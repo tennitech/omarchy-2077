@@ -1,0 +1,12 @@
+{
+  "tag": "System init",
+  "press": "Press",
+  "continue": "to continue.",
+  "key.space": "␣",
+  "caption": "Shell line",
+  "booting": "Booting...",
+  "system": "System",
+  "name": "Omarchy",
+  "os": "Arch Linux",
+  "session": "Hyprland session"
+}

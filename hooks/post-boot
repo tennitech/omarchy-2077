@@ -1,0 +1,8 @@
+#!/bin/bash
+# Omarchy 2077, at the start of a session: the same check as after an update,
+# once the shell answers, so a mod broken by a change made while the machine
+# was off falls back to safe mode instead of leaving the user without a bar.
+# Installed by omarchy-2077 install; uninstall removes it.
+bin=@BIN@
+[[ -x $bin ]] || exit 0
+exec "$bin" hook post-boot "$@"

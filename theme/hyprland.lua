@@ -117,7 +117,7 @@ do
   end
 
   -- Safe mode (T21) turns every effect off.
-  local safe = (read(config:gsub("fx%.json$", "safe-mode.json")) or ""):match('"enabled"%s*:%s*true') ~= nil
+  local safe = read(state .. "/safe.json") ~= nil
   local held = safe or read(home .. "/.local/state/omarchy/toggles/hypr/no-animations.lua") ~= nil
     or (o ~= nil and o.software_rendering_defaults ~= nil and o.software_rendering_defaults())
   if held or (shader ~= "" and read(shader) == nil) then shader = "" end

@@ -186,7 +186,9 @@ def model(tokens):
     families = {k: v["family"] for k, v in font.items()}
     types = {}
     for name, s in sizes.items():
-        types[name] = {"family": families["deco" if name == "micro" else "ui"], "px": s["px"],
+        # A style names its face by role ("family": "diegetic"); else ui, or deco for micro.
+        role = s.get("family", "deco" if name == "micro" else "ui")
+        types[name] = {"family": families[role], "px": s["px"],
                        "weight": s["weight"], "caps": s.get("transform") == "uppercase",
                        "tracking": s.get("tracking", 0), "line": s.get("line", 0)}
     weights = {k: v["weights"] for k, v in font.items() if "weights" in v}

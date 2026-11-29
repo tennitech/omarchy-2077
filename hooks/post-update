@@ -1,0 +1,8 @@
+#!/bin/bash
+# Omarchy 2077, after omarchy update: checks that the mod still loads and, if
+# a plugin of ours does not, switches to safe mode with one notification
+# (omarchy-2077 doctor --quiet --fix). Installed by omarchy-2077 install as
+# ~/.config/omarchy/hooks/post-update.d/omarchy-2077; uninstall removes it.
+bin=@BIN@
+[[ -x $bin ]] || exit 0
+exec "$bin" hook post-update "$@"

@@ -18,7 +18,7 @@
 # the shell hears of a change.
 #
 # The effective level drops to off, with no shader loaded, in safe mode
-# (~/.config/omarchy-2077/safe-mode.json "enabled", T21), while Omarchy's
+# (~/.local/state/omarchy-2077/safe.json exists while it is on, T21), while Omarchy's
 # animations are off (Hyprland's animations:enabled, which its toggle and a
 # session that renders on the CPU both clear) or
 # the power profile is power-saver. Screenshots and recordings: upstream
@@ -54,7 +54,7 @@ level_of() {
 
 # Why effects are held off right now, or nothing.
 held_by() {
-  if [[ $(jq -r '.enabled // false' "$(dirname "$config")/safe-mode.json" 2>/dev/null || true) == true ]]; then
+  if [[ -f $(dirname "$shaders")/safe.json ]]; then
     echo "safe mode is on"
   elif [[ $(hyprctl -j getoption animations:enabled 2>/dev/null |
     jq -r 'if has("bool") then .bool else (.int != 0) end' 2>/dev/null || true) == false ]]; then

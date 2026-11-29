@@ -115,11 +115,12 @@ fx_setup() {
     vm_sh "$fx_cli $level"
   fi
   if [[ $level == subtle ]]; then
-    vm_sh 'mkdir -p ~/.config/omarchy-2077; [[ -f ~/.config/omarchy-2077/safe-mode.json ]] && cp ~/.config/omarchy-2077/safe-mode.json /tmp/nc77-safe.json
-      echo "{\"enabled\": true}" >~/.config/omarchy-2077/safe-mode.json'
+    # The record `omarchy-2077 safe on` keeps while safe mode is on (T21).
+    vm_sh 's=~/.local/state/omarchy-2077/safe.json; [[ -f $s ]] && cp "$s" /tmp/nc77-safe.json
+      [[ -f $s ]] || echo "{\"reason\": \"fx scene\"}" >"$s"'
     vm_sh "$fx_cli apply"
     expect "safe mode loads no shader" "$(readback)" none
-    vm_sh 'if [[ -f /tmp/nc77-safe.json ]]; then mv /tmp/nc77-safe.json ~/.config/omarchy-2077/safe-mode.json; else rm -f ~/.config/omarchy-2077/safe-mode.json; fi'
+    vm_sh 's=~/.local/state/omarchy-2077/safe.json; if [[ -f /tmp/nc77-safe.json ]]; then mv /tmp/nc77-safe.json "$s"; else rm -f "$s"; fi'
     vm_sh "$fx_cli $level"
     expect "level $level again" "$(readback)" "$want"
   fi
