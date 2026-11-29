@@ -105,6 +105,20 @@ setup() {
     say "skipped resolution: the output offers one mode"
   fi
 
+  # Refresh rate: asked, Esc reverts.
+  if [[ $(row "Refresh Rate" enabled) != false ]]; then
+    to_stop "$(stop_of "Refresh Rate")"
+    key right; sleep 1.5
+    local r1
+    r1=$(mode)
+    [[ $r1 != "$m0" ]] && say "ok      Right on Refresh Rate changes the rate ($m0 -> $r1)" || expect "Right on Refresh Rate changes the rate" "$r1" "not $m0"
+    expect "and asks to keep it" "$(hub_state | jq -r '.asking.text // "none"')" "Keep this display mode?"
+    key esc; sleep 1.5
+    expect "Esc reverts the rate" "$(mode)" "$m0"
+  else
+    say "skipped refresh rate: one rate at this size"
+  fi
+
   # Orientation: asked, Esc reverts.
   to_stop "$(stop_of Orientation)"
   key right; sleep 1.5
@@ -123,8 +137,9 @@ setup() {
     if [[ $(night) == true ]]; then
       say "ok      Right on Night Light turns it on"
       expect "the row shows it" "$(row "Night Light")" true
-      key down; key left; sleep 1.5
+      key down; key left; sleep 2.5
       expect "Left on Warmth makes it cooler" "$(vm_sh 'omarchy-toggle-nightlight --status | jq -r .temperature')" 4150
+      say "hyprsunset: $(vm_sh 'pgrep -a hyprsunset; hyprctl hyprsunset temperature 2>&1' | tr '\n' ' ')"
       key up; key left; sleep 3
       expect "Left turns it off" "$(night)" false
       # Elsewhere -> hub, on the next open.

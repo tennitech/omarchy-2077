@@ -85,16 +85,38 @@ HubTab {
     return out
   }
 
-  function modeText(p): string {
-    return p.w + "x" + p.h + " @ " + Math.round(p.r) + " Hz"
+  // The sizes the monitor offers, in its order; each at its fastest rate
+  // (as omarchy-hyprland-monitor-resolution picks one).
+  function sizesOf(name): var {
+    let out = [], at = {}
+    modesOf(name).forEach(function(p) {
+      let key = p.w + "x" + p.h
+      if (at[key] === undefined) {
+        at[key] = out.length
+        out.push(p)
+      } else if (p.r > out[at[key]].r) out[at[key]] = p
+    })
+    return out
   }
 
-  function modeIndex(name): int {
-    let m = monitorOf(name), modes = modesOf(name), best = 0, dist = Infinity
-    if (!m) return 0
-    for (let i = 0; i < modes.length; i++) {
-      if (modes[i].w !== m.width || modes[i].h !== m.height) continue
-      let d = Math.abs(modes[i].r - m.refreshRate)
+  function sizeIndex(name): int {
+    let m = monitorOf(name), list = sizesOf(name)
+    for (let i = 0; m && i < list.length; i++)
+      if (list[i].w === m.width && list[i].h === m.height) return i
+    return 0
+  }
+
+  // The rates of the current size, fastest first.
+  function ratesOf(name): var {
+    let m = monitorOf(name)
+    if (!m) return []
+    return modesOf(name).filter(function(p) { return p.w === m.width && p.h === m.height }).sort(function(a, b) { return b.r - a.r })
+  }
+
+  function rateIndex(name): int {
+    let m = monitorOf(name), list = ratesOf(name), best = 0, dist = Infinity
+    for (let i = 0; m && i < list.length; i++) {
+      let d = Math.abs(list[i].r - m.refreshRate)
       if (d < dist) {
         dist = d
         best = i
@@ -183,8 +205,8 @@ HubTab {
     }, null, function() { tab.act(revert) })
   }
 
-  function setMode(name, index) {
-    let m = monitorOf(name), p = modesOf(name)[index]
+  function setMode(name, p) {
+    let m = monitorOf(name)
     if (!m || !p || !safe(name)) return
     if (p.w === m.width && p.h === m.height && Math.abs(p.r - m.refreshRate) < 0.01) return
     let oldMode = m.width + "x" + m.height + "@" + m.refreshRate
@@ -234,7 +256,7 @@ HubTab {
   function setWarmth(value) {
     let temp = warmCool - Math.round(value) * warmStep
     night = { enabled: true, temperature: temp }
-    act(["hyprctl", "hyprsunset", "temperature", String(temp)])
+    act(["sh", "-c", "pgrep -x hyprsunset >/dev/null || { setsid uwsm-app -- hyprsunset >/dev/null 2>&1 & sleep 1; }; hyprctl hyprsunset temperature \"$1\"", "sh", String(temp)])
   }
 
   // ---- reading ----
@@ -358,12 +380,19 @@ HubTab {
     }
     groups.forEach(function(g) {
       const name = g.name
-      out.push({ band: groups.length > 1 ? t("display.band.of", "Display %1").replace("%1", name) : t("display.band", "Display") + "  " + name })
+      out.push({ band: groups.length > 1 ? t("display.band.of", "Display %1").replace("%1", name) : t("display.band", "Display") })
       out.push({
         label: t("display.resolution", "Resolution"), control: "selector",
-        options: function() { return tab.modesOf(name).map(tab.modeText) },
-        get: function() { return tab.modeIndex(name) },
-        set: function(i) { tab.setMode(name, i) }
+        options: function() { return tab.sizesOf(name).map(function(p) { return p.w + "x" + p.h }) },
+        get: function() { return tab.sizeIndex(name) },
+        set: function(i) { tab.setMode(name, tab.sizesOf(name)[i]) }
+      })
+      out.push({
+        label: t("display.refresh", "Refresh Rate"), control: "selector",
+        options: function() { return tab.ratesOf(name).map(function(p) { return (Math.round(p.r * 100) / 100) + " Hz" }) },
+        get: function() { return tab.rateIndex(name) },
+        set: function(i) { tab.setMode(name, tab.ratesOf(name)[i]) },
+        enabled: function() { return tab.ratesOf(name).length > 1 }
       })
       out.push({
         label: t("display.scale", "Scale"), control: "selector",
@@ -394,7 +423,7 @@ HubTab {
       },
       {
         label: t("display.warmth", "Warmth"), control: "slider", from: 0, to: 100, step: 5, reset: 50,
-        get: function() { return tab.warmthOf(tab.night.temperature) },
+        get: function() { return tab.night.enabled === true ? tab.warmthOf(tab.night.temperature) : 50 },
         set: tab.setWarmth,
         text: function(v) { return (tab.warmCool - Math.round(v) * tab.warmStep) + " K" },
         enabled: function() { return tab.night.enabled === true }
