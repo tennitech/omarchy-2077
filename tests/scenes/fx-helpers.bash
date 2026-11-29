@@ -1,13 +1,13 @@
 # Shared by the fx-off, fx-subtle and fx-full scenes (T14), host side.
 #
 # The same desktop at each FX level: the settings hub on GRAPHICS, against
-# the game's Graphics screen. Hyprland leaves its screen shader out of
-# screencopy, so grim (what tools/shots captures) never shows it: these
+# the game's Graphics screen. Newer Hyprland leaves its screen shader out of
+# screencopy, so grim (what tools/shots captures) may not show it: these
 # scenes capture through QEMU's own screendump instead, which reads the
 # output the guest scans out, and put that in place of the grim capture
 # (out/scenes/<name>.png, out/sxs/<name>.png). The grim capture is kept as
-# out/fx/<name>-grim.png: next to the screendump it shows that screenshots
-# come out without the shader.
+# out/fx/<name>-grim.png: next to the screendump it shows whether
+# screenshots carry the shader (the Omarchy 4.5 image's Hyprland: they do).
 #
 # Before the capture each scene checks and prints, as "<name>: ok|FAILED ...":
 #   - the level is set by `omarchy-2077 fx <level>` and read back from
@@ -68,7 +68,7 @@ screendump() {
 
 # Hyprland's and the shell's lines about shaders, for the record.
 shader_log() {
-  vm_sh 'grep -iE "shader" "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" 2>/dev/null | tail -8' |
+  vm_sh 'grep -iE "screen.?shader|shader.*(error|fail)" "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" 2>/dev/null | tail -8' |
     sed "s/^/$fx_name: hyprland log: /" >&2 || true
   vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null | grep -iE "shader|qsb" | tail -8' |
     sed "s/^/$fx_name: shell log: /" >&2 || true
@@ -103,6 +103,7 @@ fx_setup() {
   vm_sh 'hyprctl reload >/dev/null'; sleep 2
   expect "after hyprctl reload" "$(readback)" "$want"
   expect "damage tracking" "$(vm_sh 'hyprctl -j getoption debug:damage_tracking | jq -r .int')" "$([[ $level == full ]] && echo 1 || echo 2)"
+  say "$(vm_sh 'hyprctl version | head -1')"
   shader_log
 
   # A switch turned off in fx.json reaches the shader; safe mode loads none.
@@ -130,7 +131,7 @@ fx_setup() {
     sleep 2
     vm shot "$fx_dir/$fx_name-grid-grim.png"
     screendump "$fx_dir/$fx_name-grid.png"
-    measure dots "$fx_dir/$fx_name-grid-grim.png" "$fx_name: grim (no shader)" >&2
+    measure dots "$fx_dir/$fx_name-grid-grim.png" "$fx_name: grim" >&2
     measure dots "$fx_dir/$fx_name-grid.png" "$fx_name: screen" >&2
     measure crop "$fx_dir/$fx_name-grid.png" "$fx_dir/$fx_name-grid-corner.png" 0,0,240,160 4
     say "pattern measured"
@@ -148,13 +149,16 @@ fx_setup() {
   sleep 2
 
   say "overlay"
-  # Frame time: Hyprland's overlay (it redraws itself every frame).
-  vm_sh 'hyprctl eval "hl.config({ debug = { overlay = true } })" >/dev/null'
-  sleep 2
+  # Frame time: Hyprland's overlay for a few seconds. Run inside the guest,
+  # since at level full on the CPU renderer Hyprland answers slowly.
+  vm_sh 'systemctl --user stop nc77-fx-overlay >/dev/null 2>&1
+    systemd-run --user --quiet --collect --unit nc77-fx-overlay bash -c "hyprctl eval \"hl.config({ debug = { overlay = true } })\"; sleep 7; hyprctl eval \"hl.config({ debug = { overlay = false } })\""'
+  sleep 6
   screendump "$fx_dir/$fx_name-overlay-full.png" &&
-    measure crop "$fx_dir/$fx_name-overlay-full.png" "$fx_dir/$fx_name-overlay.png" 0,0,720,400 2
-  vm_sh 'hyprctl eval "hl.config({ debug = { overlay = false } })" >/dev/null'
-  vm_sh "$fx_cli apply"
+    measure crop "$fx_dir/$fx_name-overlay-full.png" "$fx_dir/$fx_name-overlay.png" 0,0,400,160 3
+  FX_TIMEOUT=200 wait_for 180 '! systemctl --user is-active -q nc77-fx-overlay' || say "the overlay is still on"
+  say "applying again"
+  FX_TIMEOUT=200 vm_sh "$fx_cli apply"
   sleep 2
 
   say "capture"

@@ -162,7 +162,7 @@ HubTab {
     {
       // Measured in the fx-full scene (T14): the screen shader bends the
       // picture, the pointer stays where it is.
-      label: t("graphics.curvature.offset", "Full curvature draws the picture up to 32 px from the pointer near the corners"),
+      label: t("graphics.curvature.offset", "Full curvature moves the picture up to 19 px from the pointer, more in the last px of the corners"),
       control: "note",
       shown: function() { return tab.level === "full" && tab.effect("curvature") }
     },

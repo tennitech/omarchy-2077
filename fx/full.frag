@@ -5,8 +5,8 @@
 // scanlines, grain, vignette and fringe than subtle. Opt-in: the bulge moves
 // what is drawn away from where the pointer is, by the offset measured in
 // the fx-full scene (see the Curvature row of the hub's GRAPHICS tab).
-// Hyprland draws it over each whole output (decoration.screen_shader) and
-// leaves it out of screencopy and the portal. Since a pixel shows what sits
+// Hyprland draws it over each whole output (decoration.screen_shader); the
+// Hyprland of the Omarchy 4.5 image keeps it in screenshots. Since a pixel shows what sits
 // elsewhere, damage is tracked per monitor at this level (omarchy-2077 fx
 // and theme/hyprland.lua set debug.damage_tracking 1).
 //

@@ -21,9 +21,11 @@
 # (~/.config/omarchy-2077/safe-mode.json "enabled", T21), while Omarchy's
 # animations are off (Hyprland's animations:enabled, which its toggle and a
 # session that renders on the CPU both clear) or
-# the power profile is power-saver. Hyprland itself leaves the screen shader
-# out of screencopy and portal capture, so Omarchy's screenshots and
-# wf-recorder or portal recordings never show it, whatever "capture" says.
+# the power profile is power-saver. Screenshots and recordings: upstream
+# Hyprland 0.56 leaves the screen shader out of screencopy and portal
+# capture by itself; the Hyprland in the Omarchy 4.5 image keeps it in (the
+# fx scenes show it in grim captures). "capture" is not acted on yet: there
+# is no hook around Omarchy's capture commands to clear the shader.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)

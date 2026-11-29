@@ -4,8 +4,9 @@
 // grain, a vignette and a colour fringe that grows towards the edges. No
 // geometric distortion: every pixel stays where it is, so the pointer lands
 // where it shows. Hyprland draws it over each whole output
-// (decoration.screen_shader) and leaves it out of screencopy and the portal,
-// so screenshots and most recordings come out clean.
+// (decoration.screen_shader). Whether screenshots show it depends on the
+// Hyprland: the one in the Omarchy 4.5 image keeps it in screencopy (seen in
+// the fx scenes), upstream's 0.56 source leaves it out.
 //
 // Source: fx/src/subtle.frag.in. Each effect can be turned off by a #define
 // put after the #version line (omarchy-2077 fx does, from the switches in
