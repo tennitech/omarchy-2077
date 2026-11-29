@@ -123,10 +123,10 @@ QtObject {
 
   component TypeBodyTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 23
+    readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property real tracking: -0.05
+    readonly property real tracking: -0.026
     readonly property int line: 0
   }
 
