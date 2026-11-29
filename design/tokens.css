@@ -306,6 +306,29 @@
   --nc-shape-launcher-card-x: 1440px;
   --nc-shape-launcher-card-y: 236px;
   --nc-shape-launcher-icon-size: 96px;
+  --nc-shape-dialog-width: 679px;
+  --nc-shape-dialog-height: 122px;
+  --nc-shape-dialog-lip: 46px;
+  --nc-shape-dialog-well-x: 58px;
+  --nc-shape-dialog-well-y: 12px;
+  --nc-shape-dialog-well-width: 168px;
+  --nc-shape-dialog-well-height: 95px;
+  --nc-shape-dialog-icon-x: 141px;
+  --nc-shape-dialog-icon-y: 57.5px;
+  --nc-shape-dialog-text-x: 250px;
+  --nc-shape-dialog-text-baseline: 32px;
+  --nc-shape-dialog-text-width: 424px;
+  --nc-shape-dialog-button-width: 163px;
+  --nc-shape-dialog-button-gap: 5px;
+  --nc-shape-dialog-button-top: 24px;
+  --nc-shape-dialog-button-overhang: 15px;
+  --nc-shape-dialog-dim: 0.72px;
+  --nc-shape-osd-width: 520px;
+  --nc-shape-osd-height: 84px;
+  --nc-shape-osd-bottom: 67px;
+  --nc-shape-osd-pad: 35px;
+  --nc-shape-osd-label-baseline: 25px;
+  --nc-shape-osd-control-top: 34px;
   --nc-shape-thumb-width: 155px;
   --nc-shape-thumb-height: 87px;
   --nc-shape-settings-tabs-y: 51px;
@@ -421,5 +444,6 @@
   --nc-motion-bar-memory-poll-ms: 5000ms;
   --nc-motion-bar-marquee-px-per-second: 40;
   --nc-motion-bar-marquee-pause-ms: 1200ms;
+  --nc-motion-osd-exit-ms: 167ms;
   --nc-motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }

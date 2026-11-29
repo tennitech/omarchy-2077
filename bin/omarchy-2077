@@ -43,6 +43,7 @@ plugins=(
   "nc77.bar bar"
   "nc77.hub enable"
   "nc77.menu enable"
+  "nc77.osd enable"
 )
 
 die() { echo "omarchy-2077: $*" >&2; exit 1; }

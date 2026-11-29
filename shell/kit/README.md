@@ -619,6 +619,48 @@ body, right of the lip and under the title. Not an `NcControl`.
 NcCard { title: strings.replace; NcLabel { text: strings.replaceBody; style: "body" } }
 ```
 
+## NcConfirm
+
+The confirm dialog of `confirm-save` (DESIGN.md section 5), whole: a dimmed
+backdrop, the red card (`NcCard`) with a holo icon in a faint well and the
+message, and under it, right-aligned and running past the card's edge by
+`Tokens.shape.dialog.button.overhang`, CONFIRM and CANCEL as dialog buttons
+with their key chips. It fills its host's window and lays itself out from
+`Tokens.shape.dialog`. A `FocusScope`; the gallery's Dialog page (9) shows it
+at rest, and `{"confirm": {...}}` summons it live over the desktop (see the
+gallery's `LiveConfirm.qml`).
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text`, `detail` | `""` | The question and, on a second line, what follows from it. Plain text. |
+| `kind` | `"destructive"` | `"destructive"`: the keyboard starts on CANCEL. `"confirm"`: on CONFIRM. |
+| `icon` | `""` | An `NcHoloIcon` name; empty takes the kind's (`warning-beacon`, `storage-card`). |
+| `confirmText`, `cancelText` | `"Confirm"`, `"Cancel"` | Button labels (drawn in caps). |
+| `dim` | `Tokens.shape.dialog.dim` | Backdrop opacity; `0` draws none and leaves clicks outside the dialog to the host. |
+| `cardY` | `-1` | Top of the card; negative centres card and buttons on the screen. |
+| `shown` | `false` | On screen. `open()`/`close()` drive it; a sheet showing the dialog at rest sets it. |
+| `current` | by kind | The button the keyboard is on: 0 CONFIRM, 1 CANCEL. |
+| `result` | `""` | `"confirmed"` or `"canceled"` once answered. |
+| `cardRect`, `confirmAt`, `cancelAt` | read-only | Where the card and the buttons' centres are, for a host's tests. |
+| `open()`, `close()` | functions | Open plays `NcUnfold` (backdrop, lip, box, content, buttons) and takes the keyboard on the first frame; close plays the unfold's close. |
+| `confirmed()`, `canceled()`, `closed()` | signals | The answer, at once; `closed()` when nothing of the dialog is left. |
+
+Keys: Enter answers with the current button, Esc cancels, Left and Right pick
+a button, Tab and Shift+Tab swap. Mouse: a click on a button answers with it,
+a click on the backdrop cancels. The host's layer blurs what the backdrop
+leaves see-through (theme `hyprland.lua` blurs every `nc77-*` namespace).
+
+```qml
+NcConfirm {
+  anchors.fill: parent
+  icon: "power-cell"
+  text: strings.shutDownAsk
+  detail: strings.shutDownDetail
+  onConfirmed: run(["systemctl", "poweroff"])
+  onClosed: host.dismiss()
+}
+```
+
 ## NcProgress
 
 A thin track with a brighter fill. Not an `NcControl`.
