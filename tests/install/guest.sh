@@ -9,6 +9,7 @@
 # failed checks. Covers: doctor on a good install; uninstall to stock; fresh
 # install over a user's own starship.toml, GTK CSS, menu extension and bar
 # setting; install twice; safe mode on and off by hand; the post-update hook;
+# the post-boot hook showing the title screen once, and not when it is off;
 # a plugin that does not load (doctor reports and changes nothing, doctor
 # --fix turns safe mode on, install takes it off); uninstall leaving the home
 # as it was; installs killed part way, then run again or uninstalled; no
@@ -53,6 +54,13 @@ shell_ready() { eventually 60 pings3 || echo "  (the shell did not answer three 
 config_held() { [[ $(omarchy-shell shell listShellConfig 2>/dev/null | jq -S -c . 2>/dev/null) == "$(jq -S -c . ~/.config/omarchy/shell.json 2>/dev/null)" ]]; }
 not_installed() { [[ ! -e $state/manifest.json ]]; }
 no_safe_file() { [[ ! -e $state/safe.json ]]; }
+title_up() { layer nc77-title; }
+title_hide() {
+  omarchy-shell shell hide nc77.title >/dev/null 2>&1 || true
+  eventually 15 eval '! title_up' || true
+}
+# The post-boot script's once-per-login marks (shell/plugins/nc77.title/post-boot.sh).
+title_marks_clear() { rm -f "${XDG_RUNTIME_DIR:-/tmp}"/nc77-title-*; }
 theme_is() { [[ $(cat ~/.local/state/omarchy/current/theme.name 2>/dev/null) == "$1" ]]; }
 
 # Runs the installer, prints its output, and checks the exit status.
@@ -97,17 +105,34 @@ snapshot() {
   ) 2>/dev/null
 }
 
+# Copies of the home's small text files at the "before" snapshot, so a file
+# that differs afterwards can be shown line by line (a diagnostic only).
+keep_before_files() {
+  rm -rf /tmp/nc77-before-files
+  mkdir -p /tmp/nc77-before-files
+  (cd ~ && find .config/omarchy .config/omarchy-2077 .local/state/omarchy -xdev -maxdepth 3 -type f -size -64k \
+    \( -name '*.json' -o -name '*.jsonc' -o -name '*.toml' -o -name '*.lua' -o -name '*.conf' -o ! -name '*.*' \) \
+    -print0 2>/dev/null | xargs -0 -r cp --parents -t /tmp/nc77-before-files 2>/dev/null) || true
+}
+
 same_home() {
-  local d
+  local d path shown=0
   snapshot >/tmp/nc77-after
   if d=$(diff /tmp/nc77-before /tmp/nc77-after); then return 0; fi
   sed 's/^/  | /' <<<"$d" | head -n 60
-  if grep -q 'shell.json' <<<"$d"; then
-    echo "  | shell.json, before and now (keys sorted):"
-    diff <(jq -S . /tmp/nc77-shell-before.json 2>&1) <(jq -S . ~/.config/omarchy/shell.json 2>&1) | sed 's/^/  |   /' | head -n 30
-    echo "  | shell.json, before and now (as written):"
-    diff /tmp/nc77-shell-before.json ~/.config/omarchy/shell.json | sed 's/^/  |   /' | head -n 30
-  fi
+  # What changed inside each differing file, for the first few.
+  while read -r path; do
+    (( shown < 5 )) || break
+    path=${path#./}
+    [[ -f /tmp/nc77-before-files/$path && -f ~/$path ]] || continue
+    shown=$((shown + 1))
+    echo "  | --- $path before / after:"
+    if [[ $path == *.json ]] && jq -e . "/tmp/nc77-before-files/$path" ~/"$path" >/dev/null 2>&1; then
+      diff <(jq -S . "/tmp/nc77-before-files/$path") <(jq -S . ~/"$path") | head -n 20 | sed 's/^/  |   /'
+    else
+      diff "/tmp/nc77-before-files/$path" ~/"$path" | head -n 20 | sed 's/^/  |   /'
+    fi
+  done < <(sed -n 's/^[<>] f \(.*\) [0-9a-f]\{16\}$/\1/p' <<<"$d" | sort -u)
   return 1
 }
 
@@ -138,7 +163,7 @@ else
   echo "  (omarchy bar background is not available; shell.json left as it is)"
 fi
 snapshot >/tmp/nc77-before
-cp ~/.config/omarchy/shell.json /tmp/nc77-shell-before.json 2>/dev/null || true
+keep_before_files
 echo "  $(wc -l </tmp/nc77-before) entries in the home snapshot"
 
 step "fresh install"
@@ -186,6 +211,25 @@ omarchy-hook post-update 2>&1 | sed 's/^/  | /'
 check "the hook left safe mode off" no_safe_file
 check "our bar is still in use" bar_is_ours
 
+step "the post-boot hook and the title screen"
+check "the title plugin's post-boot script is installed" test -f "$plugins_dir/nc77.title/post-boot.sh"
+title_marks_clear
+omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+check "the post-boot hook shows the title screen" eventually 20 title_up
+title_hide
+omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+check "a second post-boot in the same login does not show it again" eval '! eventually 5 title_up'
+title_hide
+title_marks_clear
+run "title off" title off
+check "title off writes enabled false" eval "jq -e '.enabled == false' ~/.config/omarchy-2077/title.json >/dev/null"
+omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+check "with the title off the post-boot hook does not show it" eval '! eventually 5 title_up'
+title_hide
+run "title on" title on
+check "title on writes enabled true" eval "jq -e '.enabled == true' ~/.config/omarchy-2077/title.json >/dev/null"
+title_marks_clear
+
 step "a plugin that does not load"
 printf '}\n' >>"$plugins_dir/nc77.bar/Bar.qml"
 omarchy-restart-shell 2>&1 | sed 's/^/  | /'
@@ -212,6 +256,8 @@ step "uninstall leaves the home as it was"
 run "uninstall" uninstall --yes
 shell_ready
 check "no manifest left" not_installed
+check "uninstall removed the title switch" test ! -e ~/.config/omarchy-2077/title.json
+check "uninstall removed the title plugin and its post-boot script" test ! -e "$plugins_dir/nc77.title"
 check "the home is as it was before install" same_home
 
 step "installs killed part way"
