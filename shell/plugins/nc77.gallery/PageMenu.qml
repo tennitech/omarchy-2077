@@ -1,5 +1,5 @@
 // Calibration: the left column of the `main-menu` reference: the glass
-// column, five menu items with the first selected, the version line with
+// column (NcMenuColumn), five menu items with the first selected, the version line with
 // its microtext and the footer hint. `ref` holds the reference positions in canvas px
 // (reference/measurements.md). The wordmark is art, not kit, and is not here.
 pragma ComponentBehavior: Bound
@@ -25,11 +25,16 @@ Sheet {
     return strings ? strings.t(key) : ""
   }
 
-  NcGlass {
-    x: Nc.px(root.ref.glass.x)
-    y: -Nc.line(Tokens.shape.stroke)
-    width: Nc.px(root.ref.glass.w)
-    height: parent.height + Nc.line(Tokens.shape.stroke) * 2
+  // The column as nc77.menu and nc77.power draw it (NcMenuColumn): the glass
+  // and the version line. The wordmark is art, not kit, and the gallery's
+  // own ground stands in for the dimmed desktop.
+  NcMenuColumn {
+    anchors.fill: parent
+    glassWidth: Nc.px(root.ref.glass.w)
+    dim: 0
+    version: root.t("menu.version")
+    versionBaseline: root.ref.version.text
+    fx: root.fx
   }
 
   Repeater {
@@ -74,20 +79,6 @@ Sheet {
       width: parent.width
       thickness: Nc.line(Tokens.shape.strokeStrong)
       color: Tokens.color.redRow
-    }
-  }
-
-  NcTilt {
-    x: Nc.px(root.ref.version.x)
-    y: Nc.px(root.ref.version.text) - version.baselineOffset
-    lens: Tokens.shape.lens.menu
-
-    NcLabel {
-      id: version
-
-      text: root.t("menu.version")
-      style: "body"
-      color: Tokens.color.redMid
     }
   }
 
