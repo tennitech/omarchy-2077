@@ -33,7 +33,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | slice A (POWER, INTERFACE, KEY BINDINGS) in progress, branch `t08-hub-tabs-a`; slice B (NETWORK, DISPLAY) waits for the confirm dialog (T11) |
 | T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | todo |
 | T10 | Notification toasts | P0 | 2 | Normal | todo |
-| T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: draft #76 has slices 1 (`NcConfirm` in the kit; gallery Dialog page drawn with it; scene confirm-dialog checks keys and pointer) and 2 (`nc77.osd`, a clone of `omarchy.osd`, installed in its place; scenes osd-volume, osd-mute, osd-brightness); not done: slice 3, the session menu `nc77.power` and scenes power-menu, power-confirm (waits for T06); backdrop blur and the open/collapse motion unverified (the test VM has no blur or animations); OSD on a second monitor not exercised |
+| T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | slices 1 and 2 merged (#76: `NcConfirm`, `nc77.osd`); slice 3 in review, branch `t11-session-menu`: the session menu `nc77.power` on the kit's new `NcMenuColumn` (shared with `nc77.menu`), bound to Super+Escape and the power key, a row of the menu's System submenu; scenes power-menu, power-confirm (commands checked through a test hook, never run); backdrop blur and the open/collapse motion unverified (the test VM has no blur or animations); OSD on a second monitor not exercised |
 | T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | todo |
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |
