@@ -74,6 +74,11 @@ power_close() {
 }
 
 power_shell_log() {
+  # If the shell does not answer: what its threads are waiting in.
+  vm_sh 'omarchy-shell shell ping >/dev/null 2>&1 && exit 0
+    pid=$(pgrep -u "$(id -u)" -f "[o]marchy-shell" | head -1)
+    echo "shell $pid not answering; state $(sed -n "s/^State:\t//p" /proc/$pid/status)"
+    for t in /proc/$pid/task/*; do echo "  thread ${t##*/} $(cat $t/comm) wchan $(cat $t/wchan 2>/dev/null) $(sed -n "s/^State:\t//p" $t/status)"; done' 2>/dev/null | sed 's/^/power scene: /' >&2 || true
   power_log "shell log lines about nc77.power:"
   vm_sh "$shell_log_fn"' shell_log | grep -E "nc77\.power|plugins/nc77\.power|Power\.qml" | tail -n 40' >&2 || true
 }

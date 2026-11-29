@@ -177,10 +177,13 @@ Item {
     if (index < 0 || index >= root.rows.length || root.asking !== "") return
     const row = root.rows[index]
     root.cursor = index
-    root.sfx("select")
+    // A row that closes the menu plays only the close sound: two sounds
+    // started in one tick were followed, in three CI runs, by the shell no
+    // longer answering.
     if (row.id === "resume") {
       root.dismiss()
     } else if (row.ask) {
+      root.sfx("select")
       root.asking = row.id
       question.icon = row.ask
       question.text = root.t("ask." + row.id)
