@@ -45,7 +45,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI merged (#29); kit and surface wiring to follow |
 | T20 | Motion pass | P1 | 3 | Normal | partial: measured index (#64), timing tokens and kit motion parts (#69) merged; frame timing not verified (the test VM delivers about 2 distinct frames a second), surfaces adopt the parts as they are built |
 | T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | in progress: draft #94, branch `t21-installer-doctor`; owns `bin/omarchy-2077` |
-| T22 | Upstream watch | P0 | 4 | Fusion | in progress: draft #91, branch `t22-upstream-watch` |
+| T22 | Upstream watch | P0 | 4 | Fusion | done (#91): `tools/upstream-watch` and a daily report-only workflow that keeps one `Upstream drift` issue; no VM and no pin-bump PR on schedule by design. Opening and closing the issue is verified only after the first run on main |
 | T23 | Polish, docs, public export, release | P0 | 4 | Normal | todo |
 | — | **Gate C: real machine** | | | human | pending |
 
