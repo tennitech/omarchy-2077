@@ -238,7 +238,7 @@ HubTab {
   })
 
   rows: {
-    let out = [{ band: t("power.profile", "Power Profile") }]
+    let out = [{ band: t("power.band", "Power") }]
     if (profiles.length > 0) {
       out.push({
         label: t("power.profile.mode", "Power Profile"), control: "selector",

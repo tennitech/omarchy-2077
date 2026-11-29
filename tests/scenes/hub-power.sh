@@ -50,10 +50,17 @@ shell_log() {
   vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null || journalctl -b -t omarchy-shell --no-pager -o cat 2>/dev/null' |
     grep -iE "nc77\.hub|nc77-hub|plugins/nc77\.hub" | tail -40 | sed "s/^/hub-power: log: /" >&2 || true
 }
+# Right after shell.json is put back the shell may briefly see the plugin
+# as not enabled and refuse the summon, so it is asked again.
 summon() {
-  local out
-  out=$(vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' 2>&1") || say "summon failed: $out"
-  layer_present nc77-hub || { shell_log; return 1; }
+  local out i
+  for i in 1 2 3; do
+    out=$(vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' 2>&1") || say "summon failed: $out"
+    layer_present nc77-hub 5 && break
+    say "summon $i: the hub did not open; asking again"
+    sleep 2
+  done
+  layer_present nc77-hub 2 || { shell_log; return 1; }
   sleep 0.8
 }
 idle_key() { vm_sh "jq -r '.idle.$1' ~/.config/omarchy/shell.json 2>/dev/null"; }
@@ -181,7 +188,7 @@ setup() {
 # Puts back what setup changed.
 restore() {
   vm_sh 'f=~/.config/omarchy/shell.json
-    if [[ -f /tmp/nc77-power/shell.json ]]; then cp /tmp/nc77-power/shell.json "$f"; else rm -f "$f"; fi
+    if [[ -f /tmp/nc77-power/shell.json ]]; then cp /tmp/nc77-power/shell.json "$f.nc77" && mv "$f.nc77" "$f"; else rm -f "$f"; fi
     omarchy-shell shell reloadConfig >/dev/null 2>&1 || true
     if [[ -f /tmp/nc77-power/stay-awake ]]; then mkdir -p ~/.local/state/omarchy/indicators; cp /tmp/nc77-power/stay-awake ~/.local/state/omarchy/indicators/stay-awake
     else omarchy-toggle-idle allow-idle >/dev/null 2>&1 || true; fi

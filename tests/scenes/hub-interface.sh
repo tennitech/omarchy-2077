@@ -46,10 +46,17 @@ shell_log() {
   vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null || journalctl -b -t omarchy-shell --no-pager -o cat 2>/dev/null' |
     grep -iE "nc77\.hub|nc77-hub|plugins/nc77\.hub" | tail -40 | sed "s/^/hub-interface: log: /" >&2 || true
 }
+# Right after shell.json is put back the shell may briefly see the plugin
+# as not enabled and refuse the summon, so it is asked again.
 summon() {
-  local out
-  out=$(vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' 2>&1") || say "summon failed: $out"
-  layer_present nc77-hub || { shell_log; return 1; }
+  local out i
+  for i in 1 2 3; do
+    out=$(vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' 2>&1") || say "summon failed: $out"
+    layer_present nc77-hub 5 && break
+    say "summon $i: the hub did not open; asking again"
+    sleep 2
+  done
+  layer_present nc77-hub 2 || { shell_log; return 1; }
   sleep 0.8
 }
 ours() { vm_sh "jq -r '.$2' ~/.config/omarchy-2077/$1.json 2>/dev/null"; }
@@ -171,7 +178,7 @@ restore() {
     if [[ -n $size ]]; then omarchy-display-text-size "$size" >/dev/null 2>&1; else omarchy-display-text-size reset >/dev/null 2>&1; fi
     omarchy-bar position "$(cat /tmp/nc77-iface/position 2>/dev/null || echo top)" >/dev/null 2>&1 || true
     for f in ~/.config/omarchy/shell.json ~/.config/omarchy/shell.toml ~/.config/omarchy-2077/hud.json ~/.config/omarchy-2077/cursor.json ~/.config/omarchy-2077/safe-mode.json; do
-      if [[ -f /tmp/nc77-iface/${f##*/} ]]; then cp "/tmp/nc77-iface/${f##*/}" "$f"; else rm -f "$f"; fi
+      if [[ -f /tmp/nc77-iface/${f##*/} ]]; then cp "/tmp/nc77-iface/${f##*/}" "$f.nc77" && mv "$f.nc77" "$f"; else rm -f "$f"; fi
     done
     omarchy-shell shell reloadConfig >/dev/null 2>&1 || true
     true'
