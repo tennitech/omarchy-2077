@@ -176,11 +176,22 @@ install_fonts() {
 }
 
 # A running shell keeps the font list it started with, so text set in a font
-# that arrived later is drawn in a fallback until the shell restarts.
-reload_fonts() {
-  (( fonts_changed )) || return 0
-  omarchy-shell shell ping >/dev/null 2>&1 || return 0
-  log "restarting the shell so it loads the new fonts"
+# that arrived later is drawn in a fallback until the shell restarts. It also
+# keeps a QML file that failed to load in its cache, so a plugin this install
+# repaired would go on failing (and doctor on reporting it) until then.
+reload_shell() {
+  local why="" line id enable pid
+  shell_up || return 0
+  (( fonts_changed )) && why="it loads the new fonts"
+  pid=$(shell_pid)
+  if [[ -z $why && -n $pid ]]; then
+    for line in "${plugins[@]}"; do
+      read -r id enable <<<"$line"
+      [[ -n $(plugin_errors "$id" "$pid" all) ]] && { why="$id, which failed to load before, loads the new files"; break; }
+    done
+  fi
+  [[ -n $why ]] || return 0
+  log "restarting the shell so $why"
   omarchy-restart-shell >/dev/null || log "warning: could not restart the shell; run: omarchy restart shell"
 }
 
@@ -206,6 +217,8 @@ install_plugins() {
 
 enable_plugin() {
   local id=$1
+  # Right after a restart or a rescan the shell can be too busy to answer.
+  for _ in {1..60}; do shell_up && break; sleep 0.5; done
   # The shell knows a new plugin directory only after a scan, which
   # rescanPlugins starts without waiting for it to finish.
   omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
@@ -214,7 +227,11 @@ enable_plugin() {
     sleep 0.25
   done
   # For a bar, enabling it makes it the bar in use (bar.id in shell.json).
-  omarchy-plugin-enable "$id" >/dev/null || log "warning: could not enable $id"
+  for _ in 1 2 3; do
+    omarchy-plugin-enable "$id" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  log "warning: could not enable $id; run: omarchy plugin enable $id"
 }
 
 # The id of our bar in the plugin list, if there is one.
@@ -236,6 +253,7 @@ use_bar() {
 }
 
 shell_up() { omarchy-shell shell ping >/dev/null 2>&1; }
+shell_pid() { pgrep -u "$(id -u)" -x quickshell -n 2>/dev/null || true; }
 
 # The bar in use, as shell.json's bar.id: "" for the built-in omarchy.bar.
 current_bar() {
@@ -509,7 +527,7 @@ install() {
   edit_manifest --argjson t "$(date +%s)" '.installed_at = $t'
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
-  reload_fonts
+  reload_shell
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
 }
 
@@ -696,14 +714,15 @@ safe() {
   esac
 }
 
-# Load errors the running shell logged for plugin <id> since it started or
-# since the last install, whichever is later: what upstream's loaders print
-# when a component fails, and Qt's own errors for a file of the plugin.
+# plugin_errors <id> <pid> [all]: load errors the running shell logged for
+# plugin <id> since the last install (or, with "all", since the shell
+# started): what upstream's loaders print when a component fails, and Qt's
+# own errors for a file of the plugin.
 plugin_errors() {
   local id=$1 pid=$2 since installed
   since=$(( $(date +%s) - $(ps -o etimes= -p "$pid" | tr -d ' ') ))
   installed=$(jq -r '.installed_at // 0' "$manifest")
-  (( installed > since )) && since=$installed
+  [[ ${3:-} != all ]] && (( installed > since )) && since=$installed
   journalctl -q --no-pager -o cat _PID="$pid" --since "@$since" 2>/dev/null |
     grep -E "(plugin|option|widget) ${id//./\\.}([. :][^ ]*)? (load )?failed|load failed for ${id//./\\.}|/plugins/${id//./\\.}/[^ ]*:.*(is not a type|unavailable|is not installed|[Ss]yntax error|Expected token|Unexpected token|No such file)" |
     head -n 3 || true
@@ -805,7 +824,7 @@ doctor() {
     say fail shell "the shell does not answer; plugins not checked. Try: omarchy restart shell"
   else
     listed=$(omarchy-shell shell listPlugins 2>/dev/null || echo '[]')
-    pid=$(pgrep -u "$(id -u)" -x quickshell -n 2>/dev/null || true)
+    pid=$(shell_pid)
     if [[ -z $pid ]] || [[ -z $(journalctl -q --no-pager -o cat -n 1 _PID="$pid" 2>/dev/null) ]]; then
       say warn log "the shell's log is not readable in the journal; load errors not checked"
       pid=""

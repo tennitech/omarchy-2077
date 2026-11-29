@@ -71,13 +71,18 @@ doctor() {
 
 # The home directory as a listing: type, path, link target or content hash.
 # Left out: caches, the synced tree, our state directory (which uninstall
-# removes), and files that the session itself keeps rewriting.
+# removes), and files that Omarchy and the session keep rewriting whatever we
+# do: the agent usage the stock bar polls (agents/usage), the live
+# notification list, and theme.generation, which every omarchy theme set
+# bumps (switching to our theme and back must change it).
 snapshot() {
   (
     cd ~ || exit 1
     find . -xdev \( -path ./.cache -o -path ./omarchy-2077 -o -path ./.local/state/omarchy-2077 \
       -o -path ./.local/state/wireplumber -o -path ./.local/share/recently-used.xbel \
-      -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history \) -prune -o -print0 |
+      -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history \
+      -o -path ./.local/state/omarchy/agents/usage -o -path ./.local/state/omarchy/notifications/live.json \
+      -o -path ./.local/state/omarchy/current/theme.generation \) -prune -o -print0 |
       sort -z | while IFS= read -r -d '' f; do
         if [[ -L $f ]]; then echo "l $f -> $(readlink "$f")"
         elif [[ -d $f ]]; then echo "d $f"
@@ -216,7 +221,10 @@ shell_ready
 check "the home is as it was before install (after kill and re-run)" same_home
 
 step "no write outside the home"
-outside=$(find /usr /etc -xdev -newer "$marker" 2>/dev/null | head -n 20)
+# omarchy theme set itself writes the browsers' colour policy
+# (omarchy-theme-set-browser-policy); that is Omarchy's own command at work.
+outside=$(find /usr /etc -xdev -newer "$marker" 2>/dev/null |
+  grep -vE '^/etc/(chromium|opt/chrome|opt/edge|brave)/policies/managed(/color\.json)?$' | head -n 20)
 [[ -z $outside ]] || sed 's/^/  | /' <<<"$outside"
 check "nothing under /usr or /etc changed during the tests" test -z "$outside"
 
