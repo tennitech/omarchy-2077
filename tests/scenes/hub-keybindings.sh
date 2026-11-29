@@ -29,10 +29,24 @@ diag() {
   say "diag: plugins $(vm_sh 'jq -c "[.plugins[]?.id]" ~/.config/omarchy/shell.json 2>&1')"
   vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null | tail -25' | sed "s/^/$(basename "${BASH_SOURCE[0]}" .sh): diag log: /" >&2 || true
 }
-hub_state() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null'; }
+# An IPC failure ("omarchy-shell is not responding") goes to the log.
+hub_state() { vm_sh 'omarchy-shell nc77.hub state'; }
 row() { hub_state | jq -r --arg l "$1" --arg k "${2:-value}" '[.rows[] | select(.label == $l)] | if length == 0 then "missing" else (.[0][$k] | tostring) end'; }
 key() { vm key "$1"; sleep 0.15; }
-type_text() { local c; for c in $(grep -o . <<<"$1"); do key "$c"; done; sleep 0.3; }
+# Types into the filter one key at a time, each sent once the one before
+# shows in the filter: keys sent while the one before is still on its way
+# can reach the field out of order (seen as "owrkspace"). The text is
+# checked by the caller, as before.
+type_text() {
+  local c typed
+  typed=$(hub_state | jq -r '.info.filter // ""')
+  for c in $(grep -o . <<<"$1"); do
+    key "$c"
+    typed+=$c
+    wait_for 10 "omarchy-shell nc77.hub state | jq -e --arg f '$typed' '.info.filter == \$f'" ||
+      say "typing: '$c' did not show; the filter is '$(hub_state | jq -r .info.filter)', wanted '$typed'"
+  done
+}
 park_pointer() { vm_sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'; }
 shell_log() {
   vm_sh 'journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null || journalctl -b -t omarchy-shell --no-pager -o cat 2>/dev/null' |
@@ -42,7 +56,10 @@ summon() {
   local out
   out=$(vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' 2>&1") || say "summon failed: $out"
   layer_present nc77-hub || { shell_log; return 1; }
-  wait_for 30 "omarchy-shell nc77.hub state | jq -e '.info.read == true'" || say "the list was not read in 30 s"
+  wait_for 30 "omarchy-shell nc77.hub state | jq -e '.opened == true and .info.read == true'" || say "the list was not read in 30 s"
+  # Once read, the shell makes a row for each of the ~250 bindings and does
+  # not answer until it is done: the checks start once it answers again.
+  shell_ready 30 || true
   sleep 0.8
 }
 
