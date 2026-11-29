@@ -40,4 +40,6 @@ git clone https://github.com/tennitech/omarchy-2077 ~/.local/share/omarchy-2077 
 
 ## Notice
 
-Unofficial fan work, made for personal use. Not approved or endorsed by CD PROJEKT RED, and not affiliated with Omarchy, 37signals or Basecamp. No game assets are included in what the mod installs; the `reference/` directory in this private repository is study material and is removed from any public export. All trademarks belong to their owners.
+Unofficial fan work, made for personal use. Not approved or endorsed by CD PROJEKT RED, and not affiliated with Omarchy, 37signals or Basecamp. No game assets are included in what the mod installs. All trademarks belong to their owners.
+
+The code and original artwork here are under the MIT licence (`LICENSE`), the same licence as Omarchy. Two things are not: the bundled fonts, which keep their own open licences (`fonts/README.md`), and the `reference/` directory, which holds screenshots and clips captured from the game and kept only as study material for side-by-side comparison. Those captures belong to their owners, are not licensed by this repository, and are never installed.
