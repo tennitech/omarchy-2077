@@ -88,7 +88,8 @@ Item {
     visible: row.band
     y: -Nc.snap(row.bow)
     width: parent.width
-    thickness: Nc.line(Tokens.shape.strokeStrong)
+    // Not snapped to whole pixels: the rule is painted by area (NcRule).
+    thickness: Tokens.shape.rule.hair * Nc.s
     color: Tokens.color.cyanDim
     // Bright to both ends (sound: as bright at x 500 and 1400 as at 960).
     lens: Tokens.shape.lens.menu

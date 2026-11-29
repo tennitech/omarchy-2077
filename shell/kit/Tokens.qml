@@ -79,6 +79,7 @@ QtObject {
     readonly property string ui: "Rajdhani"
     readonly property string display: "Rajdhani"
     readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string glyph: "omarchy"
     readonly property string deco: "Orbitron"
     readonly property string diegetic: "Chakra Petch"
   }
@@ -337,6 +338,33 @@ QtObject {
     readonly property int line: 0
   }
 
+  component TypeToastLabelTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 20
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.03
+    readonly property int line: 0
+  }
+
+  component TypeToastTitleTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 27
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.04
+    readonly property int line: 0
+  }
+
+  component TypeToastNameTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 30
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+    readonly property int line: 0
+  }
+
   component TypeTokens: QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
     readonly property TypeMicroLabelTokens microLabel: TypeMicroLabelTokens {}
@@ -365,6 +393,9 @@ QtObject {
     readonly property TypeBarDateTokens barDate: TypeBarDateTokens {}
     readonly property TypeScreenTitleTokens screenTitle: TypeScreenTitleTokens {}
     readonly property TypeTitleTokens title: TypeTitleTokens {}
+    readonly property TypeToastLabelTokens toastLabel: TypeToastLabelTokens {}
+    readonly property TypeToastTitleTokens toastTitle: TypeToastTitleTokens {}
+    readonly property TypeToastNameTokens toastName: TypeToastNameTokens {}
   }
 
   component ShapeChamferTokens: QtObject {
@@ -397,6 +428,7 @@ QtObject {
   component ShapeRuleTokens: QtObject {
     readonly property int notch: 16
     readonly property int fadeLength: 120
+    readonly property real hair: 1.4
   }
 
   component ShapeBarRuleTokens: QtObject {
@@ -703,6 +735,40 @@ QtObject {
     readonly property int codeArrow: 27
   }
 
+  component ShapeToastTokens: QtObject {
+    readonly property int w: 460
+    readonly property int gap: 12
+    readonly property int max: 4
+    readonly property int inset: 16
+    readonly property int padX: 14
+    readonly property int padY: 10
+    readonly property int icon: 56
+    readonly property int iconGap: 8
+    readonly property int catBox: 22
+    readonly property int catGap: 8
+    readonly property int labelBaseline: 24
+    readonly property int titleBaseline: 61
+    readonly property int lineGap: 6
+    readonly property int portrait: 48
+    readonly property int nameH: 50
+    readonly property int nameLip: 7
+    readonly property int nameGap: 4
+    readonly property int bannerH: 50
+    readonly property int chevron: 20
+    readonly property int lip: 24
+    readonly property int lipGap: 4
+    readonly property int strip: 31
+    readonly property int band: 44
+    readonly property int hazard: 10
+    readonly property int progressGap: 10
+    readonly property int buttonGap: 6
+    readonly property int buttonsTop: 8
+    readonly property int chipH: 28
+    readonly property real backAlpha: 0.8
+    readonly property real glassAlpha: 0.3
+    readonly property real lipAlpha: 0.75
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -745,6 +811,7 @@ QtObject {
     readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
     readonly property ShapeStrengthTokens strength: ShapeStrengthTokens {}
     readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
+    readonly property ShapeToastTokens toast: ShapeToastTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {
@@ -842,6 +909,8 @@ QtObject {
     readonly property int flickerMs: 133
     readonly property int totalMs: 1300
     readonly property int outMs: 167
+    readonly property int slidePx: 24
+    readonly property int slideSteps: 4
   }
 
   component MotionSubmenuTokens: QtObject {
