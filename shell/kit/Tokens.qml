@@ -448,6 +448,48 @@ QtObject {
     readonly property real haloAlpha: 0.8
   }
 
+  component ShapeMenuColumnTokens: QtObject {
+    readonly property int glassX: 137
+    readonly property int glassWidth: 463
+    readonly property int wordmarkX: 98
+    readonly property int wordmarkY: 248
+    readonly property int wordmarkWidth: 512
+    readonly property int itemX: 178
+    readonly property int itemY: 438
+    readonly property real itemPitch: 55.5
+    readonly property int listEnd: 940
+    readonly property int filterY: 372
+    readonly property int crumbY: 420
+    readonly property int versionX: 151
+    readonly property int versionWidth: 439
+    readonly property int codeY: 950
+    readonly property int ruleY: 954
+    readonly property int versionY: 982
+    readonly property int microTopY: 92
+    readonly property int microAY: 1006
+    readonly property int microBY: 1036
+    readonly property int hintRight: 1828
+    readonly property int hintY: 1001
+    readonly property int cardRight: 1839
+    readonly property int cardWidth: 515
+    readonly property int cardY: 438
+    readonly property real scrimAlpha: 0.9
+  }
+
+  component ShapeLauncherTokens: QtObject {
+    readonly property int gridX: 680
+    readonly property int gridY: 236
+    readonly property int pitchX: 122
+    readonly property int pitchY: 110
+    readonly property int columns: 6
+    readonly property int gridEnd: 960
+    readonly property int tabsY: 130
+    readonly property int headingY: 196
+    readonly property int cardX: 1440
+    readonly property int cardY: 236
+    readonly property int iconSize: 96
+  }
+
   component ShapeDialogWellTokens: QtObject {
     readonly property int x: 58
     readonly property int y: 12
@@ -579,6 +621,8 @@ QtObject {
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
     readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
+    readonly property ShapeMenuColumnTokens menuColumn: ShapeMenuColumnTokens {}
+    readonly property ShapeLauncherTokens launcher: ShapeLauncherTokens {}
     readonly property ShapeDialogTokens dialog: ShapeDialogTokens {}
     readonly property ShapeOsdTokens osd: ShapeOsdTokens {}
     readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}

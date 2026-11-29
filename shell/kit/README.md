@@ -578,7 +578,8 @@ the hatched chip and a glyph block. When the list's selection lands on it
 
 | Property | Default | Meaning |
 |---|---|---|
-| `text` | `""` | Label, drawn in caps. |
+| `text` | `""` | Label, drawn in caps; cut with an ellipsis when the row is narrower. |
+| `tag` | `""` | Short status at the right end (`"ON"` for a checked choice): a solid cyan block with dark caps, in place of the glyph block. |
 
 ```qml
 NcMenuItem { text: strings.capture; hasCursor: ListView.isCurrentItem; onActivated: root.run(index) }
@@ -703,7 +704,8 @@ and a caption. Selected it turns cyan.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `icon` | none | Icon in the middle. |
+| `icon` | none | Icon in the middle, tinted. |
+| `image` | none | Full-colour picture in the middle instead (an app's own icon), drawn untinted; used when there is no `icon`; a disabled tile draws none. |
 | `text` | `""` | Caption inside the bottom edge. |
 | `badge` | `""` | Small count at the top right. |
 

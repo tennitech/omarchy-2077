@@ -61,7 +61,8 @@ NcControl {
 
   function usable(index) {
     var entry = model[index]
-    return typeof entry === "string" || entry.enabled !== false
+    // A model that shrank while a step was under way has no entry there.
+    return typeof entry === "string" || (!!entry && entry.enabled !== false)
   }
 
   // The next tab in that direction that is not disabled, wrapping round.
