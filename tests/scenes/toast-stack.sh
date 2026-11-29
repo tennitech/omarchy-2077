@@ -29,7 +29,8 @@ setup() {
   # ---- a flood ----
   local quiet busy
   quiet=$(toast_pings)
-  vm_sh 'for i in $(seq 50); do bash ~/omarchy-2077/tests/scenes/toast-notify.bash -a Flood -u 1 -t 0 "Flood $i" "Line $i" >/dev/null & done; wait' &
+  # Fifty in about a second, one after another as a chatty sender would.
+  vm_sh 's=$(date +%s%N); for i in $(seq 50); do busctl --user -- call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Notify "susssasa{sv}i" Flood 0 "" "Flood $i" "Line $i" 0 1 urgency y 1 0 >/dev/null; done; echo "sent 50 in $(( ($(date +%s%N) - s) / 1000000 )) ms" >&2' &
   busy=$(toast_pings)
   wait
   sleep 1

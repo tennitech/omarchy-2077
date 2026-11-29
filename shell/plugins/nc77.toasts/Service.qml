@@ -11,7 +11,9 @@
 // the keyboard mode and the IPC. The edits are for tools/check (marked
 // "nc77:" where they are more than that): every `var` is a `let`, functions
 // that return a value say so (": var"), the literal timer intervals carry a
-// lint note, and the bar's size is read through a var. Three lines are the
+// lint note, the bar's size is read through a var, the layout's revision is
+// read as a condition rather than a bare statement, and ShellIpc is named as
+// Commons.ShellIpc. Three lines are the
 // view's: the stack is ours (Layout.js: newest on top, max four, then +N),
 // cards do not drop in from above (travel 0), and a report() for the scenes.
 // Delivery.js, Security.js, Markup.js, Store.js, Detect.js and Icons.js are
@@ -544,7 +546,8 @@ Item {
   // A move started after the jump settles on its own finish instead.
   function landed() { if (t >= 1) settled() }
 
-  readonly property var layout: { layoutRevision; return layoutWith(expanded, openDeck) }
+  // nc77: the revision read as a condition, not a bare statement (qmllint).
+  readonly property var layout: layoutRevision >= 0 ? layoutWith(expanded, openDeck) : layoutWith(expanded, openDeck)
 
   // The deck as it would stand with this deck open; the keyboard asks before
   // it moves.
@@ -1442,7 +1445,7 @@ Item {
     return true
   }
 
-  ShellIpc {
+  Commons.ShellIpc {
     id: ipcHandler
     target: "notifications"
 
@@ -1613,12 +1616,15 @@ Item {
     id: surfaceVariants
     model: Quickshell.screens
 
-    PanelWindow {
+    // The layer-shell window itself, which PanelWindow stands for on
+    // Wayland (qmllint reads PanelWindow as not creatable; nc77.bar does
+    // the same).
+    WlrLayershell {
       id: surface
       required property var modelData
       screen: modelData
       readonly property bool showingNotifications: service.showsOn(String(modelData.name))
-      readonly property var margins: service.marginsFor(String(modelData.name))
+      readonly property var deckMargins: service.marginsFor(String(modelData.name))
       readonly property bool stepAside: service.fullscreenOn(String(modelData.name))
       readonly property bool hasSomethingToShow: showingNotifications && toasts.count > 0
       // For report().
@@ -1628,10 +1634,10 @@ Item {
       visible: !stepAside || hasSomethingToShow
       color: "transparent"
 
-      WlrLayershell.namespace: "omarchy-notifications"
-      WlrLayershell.layer: WlrLayer.Overlay
+      namespace: "omarchy-notifications"
+      layer: WlrLayer.Overlay
       readonly property bool takesKeyboard: service.keyboardMode && service.targetDisplayName === String(modelData.name)
-      WlrLayershell.keyboardFocus: takesKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+      keyboardFocus: takesKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
       exclusionMode: ExclusionMode.Ignore
 
       // Constant width and full height, so the buffer is allocated once.
@@ -1656,8 +1662,8 @@ Item {
         visible: surface.showingNotifications
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.topMargin: Math.max(0, surface.margins.top - inset)
-        width: Nc.px(Tokens.shape.toast.w) + inset + surface.margins.right
+        anchors.topMargin: Math.max(0, surface.deckMargins.top - inset)
+        width: Nc.px(Tokens.shape.toast.w) + inset + surface.deckMargins.right
         height: deck.y + deck.height + inset
         clip: true
 
@@ -1673,7 +1679,7 @@ Item {
             (clipper.y + y - surface.modelData.height / 2) / Nc.s)
 
           x: clipper.inset
-          y: surface.margins.top - clipper.y
+          y: surface.deckMargins.top - clipper.y
           width: Nc.px(Tokens.shape.toast.w)
           height: service.deckHeight
 

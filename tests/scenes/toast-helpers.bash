@@ -75,9 +75,10 @@ toast_wait_count() { wait_for "${2:-10}" "[[ \$(omarchy-shell notifications repo
 toast_check_card() { # toast_check_card <template>
   toast_expect "template" "$(toast_get '.cards[0].template')" "$1"
   local bar w
-  bar=$(vm_sh 'hyprctl layers -j | jq "[.. | objects | select(.namespace? and (.namespace | test(\"bar\"))) | .y + .h] | max // 0"' 2>/dev/null || echo 0)
+  # The bar's exclusive zone: what Hyprland keeps free at the top.
+  bar=$(vm_sh 'hyprctl monitors -j | jq ".[0].reserved[1]"' 2>/dev/null || echo 0)
   w=$(vm_sh 'hyprctl monitors -j | jq ".[0].width"' 2>/dev/null || echo 1920)
-  toast_say "bar bottom: $bar, screen width: $w, card: $(toast_get '.cards[0].rect | @csv')"
+  toast_say "reserved at the top: $bar, screen width: $w, card: $(toast_get '.cards[0].rect | @csv')"
   toast_true "under the bar" ".cards[0].rect[1] >= ${bar:-0}"
   toast_true "at the right, inside the screen" ".cards[0].rect[0] + .cards[0].rect[2] <= ${w:-1920} and .cards[0].rect[0] + .cards[0].rect[2] >= ${w:-1920} - 40"
   toast_true "the card is the token width (460)" ".cards[0].rect[2] == 460"
