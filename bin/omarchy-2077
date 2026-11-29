@@ -61,6 +61,7 @@ plugins=(
   "nc77.hub enable"
   "nc77.menu enable"
   "nc77.osd enable"
+  "nc77.title enable"
   "nc77.toasts enable"
   "nc77.hud enable"
 )
