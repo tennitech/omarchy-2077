@@ -647,6 +647,7 @@ QtObject {
     readonly property int side: 70
     readonly property int itemGap: 42
     readonly property int arrow: 15
+    readonly property int arrowGap: 4
     readonly property int deltaGap: 14
     readonly property int microGap: 30
   }

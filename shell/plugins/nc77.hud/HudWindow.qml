@@ -159,7 +159,6 @@ WlrLayershell {
 
     width: parent.width
     height: parent.height
-    opacity: Tokens.shape.hud.alpha
 
     // ---- top right: the minimap ----
 
@@ -172,27 +171,40 @@ WlrLayershell {
       // The screen's floor inside the frame, in proportion to it.
       readonly property var floor: Model.fit(mapW - mapPad * 2, mapH - mapPad * 2, win.area.height > 0 ? win.area.width / win.area.height : 16 / 9)
 
+      // Room above the frame for the header and the ring, right of it for
+      // the ring column, and under it for the clock: the block is drawn
+      // from a texture of its own bounds, so everything sits inside them.
+      readonly property real head: Nc.px(Tokens.shape.hud.minimap.ring)
+      readonly property real aside: Nc.px(Tokens.shape.hud.minimap.ringGap + Tokens.shape.hud.minimap.ring)
+
       x: frame.width - Nc.px(Tokens.shape.hud.side) - mapW
       y: Nc.px(Tokens.shape.hud.top)
-      width: mapW
-      height: mapH
+      width: mapW + aside
+      height: head + mapH + Nc.px(Tokens.shape.hud.minimap.timeGap) + clock.height
       lens: frame.lens
       visible: win.minimapOn
 
-      // The monitor's name and mode as the microtext above the frame.
-      NcLabel {
-        x: minimap.mapW - width
-        y: -Nc.px(Tokens.shape.hud.minimap.microGap) - baselineOffset
-        text: win.monitorName + "  " + win.modeText
-        style: "microLabel"
-        color: Tokens.color.red
+      Item {
+        id: mapBody
+
+        y: minimap.head
+        width: minimap.mapW
+        height: minimap.mapH
+
+        // The monitor's name and mode as the microtext above the frame.
+        NcLabel {
+          x: minimap.mapW - width
+          y: -Nc.px(Tokens.shape.hud.minimap.microGap) - baselineOffset
+          text: win.monitorName + "  " + win.modeText
+          style: "microLabel"
+          color: Tokens.color.red
       }
 
       NcIcon {
         id: mapRing
 
         x: minimap.mapW + Nc.px(Tokens.shape.hud.minimap.ringGap)
-        y: -Nc.px(Tokens.shape.hud.minimap.ring) * 0.75
+        y: -minimap.head
         size: Nc.px(Tokens.shape.hud.minimap.ring)
         source: Qt.resolvedUrl("icons/ring.svg")
         color: Tokens.color.red
@@ -315,6 +327,7 @@ WlrLayershell {
         style: "hudClock"
         color: Tokens.color.cyan
       }
+      }
     }
 
     // ---- under it: the tracker ----
@@ -325,20 +338,30 @@ WlrLayershell {
       readonly property real blockW: Nc.px(Tokens.shape.hud.tracker.w)
       readonly property var item: win.hud.trackerItem || ({ title: "", line: "" })
 
+      readonly property real head: trackMicro.height + Nc.px(Tokens.shape.hud.minimap.microGap) * 2
+
       x: frame.width - Nc.px(Tokens.shape.hud.side) - blockW
-      y: minimap.y + minimap.mapH + Nc.px(Tokens.shape.hud.tracker.gap)
-      width: blockW
-      height: trackLine.y + trackLine.height
+      y: minimap.y + minimap.head + minimap.mapH + Nc.px(Tokens.shape.hud.tracker.gap) - head
+      width: blockW + minimap.aside
+      height: head + trackLine.y + trackLine.height
       lens: frame.lens
+      opacity: Tokens.shape.hud.alpha
       visible: win.trackerOn
 
-      NcMicro {
-        x: tracker.blockW - width
-        y: -height - Nc.px(Tokens.shape.hud.minimap.microGap) * 2
-        seed: "nc77-hud-track-" + win.monitorName
-        lines: 1
-        chars: 26
-        color: Tokens.color.redMid
+      Item {
+        y: tracker.head
+        width: tracker.blockW
+        height: trackLine.y + trackLine.height
+
+        NcMicro {
+          id: trackMicro
+
+          x: tracker.blockW - width
+          y: -tracker.head
+          seed: "nc77-hud-track-" + win.monitorName
+          lines: 1
+          chars: 26
+          color: Tokens.color.redMid
       }
 
       NcIcon {
@@ -382,6 +405,7 @@ WlrLayershell {
         color: Tokens.color.gold
         elide: Text.ElideRight
       }
+      }
     }
 
     // ---- bottom right: the tickers ----
@@ -389,16 +413,21 @@ WlrLayershell {
     NcTilt {
       id: tickers
 
+      readonly property real head: Math.max(0, Nc.px(Tokens.shape.hud.ticker.microGap) + tickMicro.height - tickerRow.baseY)
+
       x: frame.width - Nc.px(Tokens.shape.hud.ticker.side) - width
-      y: frame.height - Nc.px(Tokens.shape.hud.ticker.bottom) - tickerRow.baseY
+      y: frame.height - Nc.px(Tokens.shape.hud.ticker.bottom) - tickerRow.baseY - head
       width: tickerRow.width
-      height: tickerRow.height
+      height: head + tickerRow.height
       lens: frame.lens
+      opacity: Tokens.shape.hud.alpha
       visible: win.tickersOn
 
       NcMicro {
+        id: tickMicro
+
         x: tickerRow.width - width
-        y: tickerRow.baseY - Nc.px(Tokens.shape.hud.ticker.microGap) - height
+        y: tickers.head + tickerRow.baseY - Nc.px(Tokens.shape.hud.ticker.microGap) - height
         seed: "nc77-hud-ticker-" + win.monitorName
         lines: 1
         chars: 22
@@ -417,6 +446,8 @@ WlrLayershell {
         id: tickerRow
 
         readonly property real baseY: tickMetric.baselineOffset
+
+        y: tickers.head
 
         spacing: Nc.px(Tokens.shape.hud.ticker.itemGap)
 
@@ -442,7 +473,7 @@ WlrLayershell {
             NcIcon {
               id: tickArrow
 
-              x: tickName.width
+              x: tickName.width + Nc.px(Tokens.shape.hud.ticker.arrowGap)
               y: tickName.baselineOffset - height
               visible: tick.modelData.arrow
               size: Nc.px(Tokens.shape.hud.ticker.arrow)
@@ -477,6 +508,7 @@ WlrLayershell {
       y: Nc.px(Tokens.shape.hud.top)
       width: lineW
       height: marqueeClip.y + marqueeClip.height
+      opacity: Tokens.shape.hud.alpha
       visible: win.marqueeOn
 
       NcLabel {
@@ -564,6 +596,7 @@ WlrLayershell {
       width: wordmark.width
       height: hostLabel.y + hostLabel.height
       lens: frame.lens
+      opacity: Tokens.shape.hud.alpha
       visible: win.identityOn
 
       Image {
