@@ -68,7 +68,13 @@ Item {
 
   function ping(): var { return "ok" }
 
-  property string fontFamily: Style.font.menuFamily
+  // Upstream reads these groups member by member; they are QtObject-typed, so
+  // qmllint cannot see their members. Read through a var so the lookups stay
+  // the same at run time and lint clean.
+  readonly property var upFont: Style.font
+  readonly property var upSpacing: Style.spacing
+  readonly property var upMenu: Commons.Color.menu
+  property string fontFamily: root.upFont.menuFamily
   // JSONC menu definitions. The shell parses both at startup and merges
   // the user file on top of the defaults, so the keybind → IPC → visible
   // path doesn't have to shell out to bash + jq on every open.
@@ -138,27 +144,27 @@ Item {
   // Bound to the central [menu] section in shell.toml via Commons.Color.qml.
   // Each color already includes its alpha companion (composed in the
   // singleton), so consumers can drop them straight into a Rectangle.
-  property color background: Commons.Color.menu.background
-  property color foreground: Commons.Color.menu.text
-  property color border: Commons.Color.menu.border
+  property color background: root.upMenu.background
+  property color foreground: root.upMenu.text
+  property color border: root.upMenu.border
   property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
-  property color scrim: Commons.Color.menu.scrim
-  property color selectedBackground: Commons.Color.menu.selectedBackground
-  property color selectedText: Commons.Color.menu.selectedText
-  property color selectedBorder: Commons.Color.menu.selectedBorder
+  property color scrim: root.upMenu.scrim
+  property color selectedBackground: root.upMenu.selectedBackground
+  property color selectedText: root.upMenu.selectedText
+  property color selectedBorder: root.upMenu.selectedBorder
   property var selectedBorderSpec: Border.surfaceSpec("menu", "selected-border", selectedBorder, 0)
   readonly property real rowReservedBorderLeft: Border.left(selectedBorderSpec)
   readonly property real rowReservedBorderRight: Border.right(selectedBorderSpec)
   readonly property int cornerRadius: Style.cornerRadius
-  property int contentMargin: Style.spacing.panelPadding
-  property int headerHeight: Math.max(Style.space(34), Style.font.title + Style.spacing.controlPaddingY * 2)
-  property int contentSpacing: Style.spacing.md
-  property int baseRowHeight: Math.max(Style.space(50), Style.font.body + Style.spacing.rowPaddingX * 2)
-  property int detailRowHeight: Math.max(Style.space(58), Style.font.body + Style.font.caption + Style.spacing.rowPaddingX * 2)
+  property int contentMargin: root.upSpacing.panelPadding
+  property int headerHeight: Math.max(Style.space(34), root.upFont.title + root.upSpacing.controlPaddingY * 2)
+  property int contentSpacing: root.upSpacing.md
+  property int baseRowHeight: Math.max(Style.space(50), root.upFont.body + root.upSpacing.rowPaddingX * 2)
+  property int detailRowHeight: Math.max(Style.space(58), root.upFont.body + root.upFont.caption + root.upSpacing.rowPaddingX * 2)
   // How much of the first hidden row stays visible at the fold — enough to
   // read as a cut-off row rather than a bottom border.
   property int rowPeek: Math.round(baseRowHeight * 0.55)
-  property int rowSpacing: Style.spacing.xs
+  property int rowSpacing: root.upSpacing.xs
   property int dividerHeight: Style.space(17)
   property bool searchDivider: false
   property int layoutSerial: 0
@@ -250,7 +256,7 @@ Item {
     var previousSection = ""
 
     for (let i = 0; i < rows.length; i++) {
-      var row = rows[i]
+      let row = rows[i]
       if (i > 0) total += root.rowSpacing
       if (row.section === "drilldown" && previousSection !== "drilldown") total += root.dividerHeight
       total += root.rowHeightForDetail(row.detail)
@@ -307,7 +313,7 @@ Item {
 
   function parseCatalog(raw): var {
     try {
-      var parsed = JSON.parse(raw || "{}")
+      let parsed = JSON.parse(raw || "{}")
       return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : ({})
     } catch (e) {
       return ({})
@@ -408,11 +414,11 @@ Item {
     var rows = root.appLibrary.sortedEntries("")
     var appRows = []
     for (let j = 0; j < rows.length; j++) {
-      var entry = rows[j].entry
-      var appId = String(entry.id || "")
+      let entry = rows[j].entry
+      let appId = String(entry.id || "")
       if (!appId) continue
-      var subtext = root.appLibrary.entrySubtext(entry)
-      var aliases = subtext ? [subtext] : []
+      let subtext = root.appLibrary.entrySubtext(entry)
+      let aliases = subtext ? [subtext] : []
       try {
         if (entry.keywords && typeof entry.keywords.join === "function") aliases = aliases.concat(entry.keywords)
       } catch (e) { }
@@ -471,18 +477,18 @@ Item {
     var providerRows = []
     var takenIds = ({})
     for (let i = 0; i < lines.length; i++) {
-      var line = lines[i].trim()
+      let line = lines[i].trim()
       if (!line) continue
-      var parts = line.split("\t")
-      var rawLabel = parts[0] || ""
-      var label = spec.labelFor ? spec.labelFor(rawLabel) : rawLabel
-      var value = parts[1] || parts[0] || ""
-      var current = parts[2] || ""
+      let parts = line.split("\t")
+      let rawLabel = parts[0] || ""
+      let label = spec.labelFor ? spec.labelFor(rawLabel) : rawLabel
+      let value = parts[1] || parts[0] || ""
+      let current = parts[2] || ""
       if (!label) continue
       // Distinct values can slugify alike — Fira Code and Fira-Code both give
       // fira-code — and a repeated id is dropped, which would silently lose a
       // row from the list. Nudge it until it is the row's own.
-      var rowId = menuId + "." + root.slugify(value)
+      let rowId = menuId + "." + root.slugify(value)
       while (takenIds[rowId]) rowId += "-"
       takenIds[rowId] = true
 
@@ -515,8 +521,8 @@ Item {
     if (providerProc.running) return
 
     while (root.providerQueue.length > 0) {
-      var id = root.providerQueue.shift()
-      var entry = root.item(id)
+      let id = root.providerQueue.shift()
+      let entry = root.item(id)
       if (!entry || !entry.provider || root.providersLoaded[id]) continue
 
       root.startProviderForMenu(id)
@@ -555,7 +561,7 @@ Item {
     var active = root.item(root.activeMenu) ? root.activeMenu : "root"
 
     for (let i = 0; i < root.itemOrder.length; i++) {
-      var entry = root.item(root.itemOrder[i])
+      let entry = root.item(root.itemOrder[i])
       if (!entry || !entry.provider || root.providersLoaded[entry.id]) continue
       if (active !== "root" && entry.id !== active && !root.isDescendantOf(entry.id, active)) continue
 
@@ -693,10 +699,10 @@ Item {
       // "<glyph>\t<label>\t<subtext>". The glyph never comes back with the
       // selection; the subtext renders under the label, filters alongside it,
       // and returns with the selection as a stable key for same-named rows.
-      var parts = String(root.dmenuOptions[i] || "").split("\t")
-      var icon = parts.length > 1 ? parts.shift() : ""
-      var label = parts.shift() || ""
-      var detail = parts.join("\t")
+      let parts = String(root.dmenuOptions[i] || "").split("\t")
+      let icon = parts.length > 1 ? parts.shift() : ""
+      let label = parts.shift() || ""
+      let detail = parts.join("\t")
       if (query && label.toLowerCase().indexOf(query) < 0
           && detail.toLowerCase().indexOf(query) < 0) continue
       rows.push({
@@ -734,11 +740,11 @@ Item {
 
   function updateDmenuChecks() {
     for (let i = 0; i < displayModel.count; i++) {
-      var row = displayModel.get(i)
+      let row = displayModel.get(i)
       if (row.itemId === "dmenu.apply") {
         displayModel.setProperty(i, "detail", Commons.I18n.tn("menu.selectedCount", root.dmenuSelected.length).arg(Commons.I18n.formatNumber(root.dmenuSelected.length)))
       } else if (row.kind === "dmenu") {
-        var value = MenuModel.dmenuValue(root.dmenuOptions[Number(row.itemId.substring(6))])
+        let value = MenuModel.dmenuValue(root.dmenuOptions[Number(row.itemId.substring(6))])
         displayModel.setProperty(i, "icon", root.dmenuSelected.indexOf(value) !== -1 ? "✓" : "○")
       }
     }
@@ -761,22 +767,22 @@ Item {
     root.searchDivider = false
 
     if (query) {
-      var currentRows = []
-      var drilldownRows = []
+      let currentRows = []
+      let drilldownRows = []
 
       for (let i = 0; i < root.itemOrder.length; i++) {
-        var entry = root.item(root.itemOrder[i])
+        let entry = root.item(root.itemOrder[i])
         if (!entry || entry.id === "root") continue
         if (!root.isDescendantOf(entry.id, active)) continue
         if (!root.matchesQuery(entry, query)) continue
 
-        var detail = root.parentPathFor(entry.id)
-        var row = root.displayRow(entry, detail, root.searchScore(entry, query))
+        let detail = root.parentPathFor(entry.id)
+        let row = root.displayRow(entry, detail, root.searchScore(entry, query))
         if (entry.parent === active) currentRows.push(row)
         else drilldownRows.push(row)
       }
 
-      var searchSort = function(a, b) {
+      let searchSort = function(a, b) {
         if (a.score !== b.score) return a.score - b.score
         return a.path.localeCompare(b.path)
       }
@@ -790,9 +796,9 @@ Item {
       rows = currentRows.concat(drilldownRows)
     } else {
       // A Alt stand-in shows in place of its row, never beside it.
-      var altVariants = MenuModel.altVariantIds(root.items, root.itemOrder)
+      let altVariants = MenuModel.altVariantIds(root.items, root.itemOrder)
       for (let j = 0; j < root.itemOrder.length; j++) {
-        var child = root.item(root.itemOrder[j])
+        let child = root.item(root.itemOrder[j])
         if (!child || child.parent !== active) continue
         if (altVariants[child.id]) continue
         if (!root.isVisible(child)) continue
@@ -839,12 +845,12 @@ Item {
 
     var reach = root.rowPeek + root.rowSpacing
     if (root.selectedIndex < displayModel.count - 1) {
-      var maxY = Math.max(resultList.originY, resultList.originY + resultList.contentHeight - resultList.height)
-      var overhang = item.y + item.height + reach - (resultList.contentY + resultList.height)
+      let maxY = Math.max(resultList.originY, resultList.originY + resultList.contentHeight - resultList.height)
+      let overhang = item.y + item.height + reach - (resultList.contentY + resultList.height)
       if (overhang > 0) resultList.contentY = Math.min(resultList.contentY + overhang, maxY)
     }
     if (root.selectedIndex > 0) {
-      var underhang = resultList.contentY - (item.y - reach)
+      let underhang = resultList.contentY - (item.y - reach)
       if (underhang > 0) resultList.contentY = Math.max(resultList.contentY - underhang, resultList.originY)
     }
   }
@@ -894,7 +900,7 @@ Item {
     if (root.activeMenu === "root") return false
 
     if (root.navStack.length > 0) {
-      var previous = root.navStack[root.navStack.length - 1]
+      let previous = root.navStack[root.navStack.length - 1]
       root.navStack = root.navStack.slice(0, root.navStack.length - 1)
       root.setActiveMenu(previous, false)
       return true
@@ -913,9 +919,9 @@ Item {
         return
       }
       if (index < 0 || index >= displayModel.count) return
-      var picked = displayModel.get(index)
+      let picked = displayModel.get(index)
       if (root.mode === "keybindings") {
-        var kbEntry = root.keybindingsEntries[Number(picked.itemId.substring(6))]
+        let kbEntry = root.keybindingsEntries[Number(picked.itemId.substring(6))]
         applySerial = requestSerial
         opened = false
         filterText = ""
@@ -927,8 +933,8 @@ Item {
         if (picked.itemId === "dmenu.apply") {
           root.applyDmenuSelection(JSON.stringify(MenuModel.dmenuSelections(root.dmenuOptions, root.dmenuSelected)))
         } else {
-          var value = MenuModel.dmenuValue(root.dmenuOptions[Number(picked.itemId.substring(6))])
-          var selected = MenuModel.toggleDmenuSelection(selectionProc.requestedSelection(), value)
+          let value = MenuModel.dmenuValue(root.dmenuOptions[Number(picked.itemId.substring(6))])
+          let selected = MenuModel.toggleDmenuSelection(selectionProc.requestedSelection(), value)
           if (root.dmenuOnChange.length > 0) {
             selectionProc.enqueue(selected)
           } else {
@@ -948,14 +954,14 @@ Item {
     if (row.kind === "menu" || row.kind === "link") {
       root.setActiveMenu(row.target || row.itemId, true, fromPointer)
     } else if (row.kind === "app") {
-      var appId = row.appId
-      var label = row.label
+      let appId = row.appId
+      let label = row.label
       applySerial = requestSerial
       opened = false
       filterText = ""
       if (root.appLibrary) root.appLibrary.launch(appId, label)
     } else {
-      var variant = root.altHeld ? root.altVariantFor(row.itemId) : null
+      let variant = root.altHeld ? root.altVariantFor(row.itemId) : null
       if (variant) root.applySelected(variant.id, variant.action)
       else root.applySelected(row.itemId, row.action)
     }
@@ -1236,7 +1242,7 @@ Item {
     onExited: function(exitCode) {
       if (changeKey === root.dmenuChangeKey && root.dmenuActive && root.dmenuOnChange.length > 0) {
         if (exitCode === 0) {
-          var applied = selected
+          let applied = selected
           if (collected.trim()) {
             try { applied = JSON.parse(collected) } catch (error) { applied = root.dmenuSelected }
           }
@@ -1272,9 +1278,9 @@ Item {
     }
     onExited: function(exitCode, exitStatus) {
       if (exitCode === 0 && exitStatus === 0 && keybindingsProc.collected.length > 0) {
-        var firstLoad = !root.keybindingsLoaded
+        let firstLoad = !root.keybindingsLoaded
         if (keybindingsProc.collected !== root.keybindingsRaw) {
-          var parsed = MenuModel.parseKeybindingsRecords(keybindingsProc.collected)
+          let parsed = MenuModel.parseKeybindingsRecords(keybindingsProc.collected)
           root.keybindingsRaw = keybindingsProc.collected
           root.keybindingsEntries = parsed.entries
           root.keybindingsOptions = parsed.options
@@ -1439,16 +1445,16 @@ Item {
       var nextDisabled = ({})
       var lines = guardProc.collected.split("\n")
       for (let i = 0; i < lines.length; i++) {
-        var line = lines[i].trim()
+        let line = lines[i].trim()
         if (!line) continue
-        var colon = line.lastIndexOf(":")
+        let colon = line.lastIndexOf(":")
         if (colon < 0) continue
-        var value = line.substring(colon + 1) === "1"
-        var rest = line.substring(0, colon)
-        var tagAt = rest.lastIndexOf(":")
+        let value = line.substring(colon + 1) === "1"
+        let rest = line.substring(0, colon)
+        let tagAt = rest.lastIndexOf(":")
         if (tagAt < 0) continue
-        var id = rest.substring(0, tagAt)
-        var tag = rest.substring(tagAt + 1)
+        let id = rest.substring(0, tagAt)
+        let tag = rest.substring(tagAt + 1)
         if (tag === "w") nextWhen[id] = value
         else if (tag === "c") nextChecked[id] = value
         else if (tag === "d") nextDisabled[id] = value
@@ -1552,13 +1558,13 @@ Item {
   function chordMap(entries: var): var {
     var map = ({})
     for (let i = 0; i < entries.length; i++) {
-      var entry = entries[i]
-      var chord = String(entry.label || "").split("→")[0].split(" / ")[0].trim()
-      var arg = String(entry.arg || "").trim().replace(/^uwsm-app\s+--\s+/, "")
+      let entry = entries[i]
+      let chord = String(entry.label || "").split("→")[0].split(" / ")[0].trim()
+      let arg = String(entry.arg || "").trim().replace(/^uwsm-app\s+--\s+/, "")
       if (!chord || !arg) continue
-      var menu = arg.match(/^omarchy-menu(?:\s+(?:toggle|summon))?\s+([A-Za-z0-9._-]+)\s*$/)
+      let menu = arg.match(/^omarchy-menu(?:\s+(?:toggle|summon))?\s+([A-Za-z0-9._-]+)\s*$/)
       if (String(entry.dispatcher || "").indexOf("menu") >= 0 && /^[A-Za-z0-9._-]+$/.test(arg)) menu = [arg, arg]
-      var key = menu ? "menu:" + menu[1] : arg
+      let key = menu ? "menu:" + menu[1] : arg
       if (!(key in map)) map[key] = chord
     }
     return map
@@ -1592,7 +1598,7 @@ Item {
 
   function openRow(index: int, fromPointer: var) {
     if (!root.dmenuActive && root.rowSelectable(index)) {
-      var row = displayModel.get(index)
+      let row = displayModel.get(index)
       if (row.provider === "apps" && row.kind !== "app") {
         root.setActiveMenu(row.itemId, true, fromPointer)
         return
@@ -1616,11 +1622,11 @@ Item {
     var rows = root.appLibrary.sortedEntries("")
     var out = ({})
     for (let i = 0; i < rows.length; i++) {
-      var entry = rows[i].entry
-      var id = String(entry.id || "")
+      let entry = rows[i].entry
+      let id = String(entry.id || "")
       if (!id) continue
-      var group = "other"
-      var cats = entry.categories || []
+      let group = "other"
+      let cats = entry.categories || []
       for (let c = 0; c < cats.length; c++) {
         if (root.groupOf[cats[c]]) { group = root.groupOf[cats[c]]; break }
       }
@@ -1642,7 +1648,7 @@ Item {
     var out = []
     if (!on) return out
     for (let i = 0; i < displayModel.count; i++) {
-      var row = displayModel.get(i)
+      let row = displayModel.get(i)
       if (row.kind !== "app") continue
       if (group !== "all" && (groups[row.appId] || "other") !== group) continue
       out.push(i)
@@ -1744,9 +1750,9 @@ Item {
     function state(): string {
       var rows = []
       for (let i = 0; i < displayModel.count; i++) {
-        var shown = displayModel.get(i)
-        var view = resultList.itemAtIndex(i)
-        var at = view ? view.mapToItem(null, 0, 0) : null
+        let shown = displayModel.get(i)
+        let view = resultList.itemAtIndex(i)
+        let at = view ? view.mapToItem(null, 0, 0) : null
         rows.push({
           id: shown.itemId, label: root.plainLabel(shown.label), kind: shown.kind, on: root.rowChecked(shown), disabled: shown.disabled,
           rect: at ? [Math.round(at.x), Math.round(at.y), Math.round(view.width), Math.round(view.height)] : null
@@ -1758,15 +1764,15 @@ Item {
       // The first visible launcher slots, with where they are.
       var tiles = []
       for (let t = 0; root.appsGrid && t < Math.min(root.gridIndices.length, Tokens.shape.launcher.columns * 2); t++) {
-        var place = appGrid.itemAtIndex(t)
-        var sp = place ? place.mapToItem(null, 0, 0) : null
+        let place = appGrid.itemAtIndex(t)
+        let sp = place ? place.mapToItem(null, 0, 0) : null
         tiles.push({ id: displayModel.get(root.gridIndices[t]).itemId, rect: sp ? [Math.round(sp.x), Math.round(sp.y), Math.round(place.width), Math.round(place.height)] : null })
       }
       var n = 0
       for (let h = 0; h < hintBar.children.length; h++) {
-        var child = hintBar.children[h]
+        let child = hintBar.children[h]
         if (child instanceof Repeater || child.width <= 0 || n >= hintBar.model.length) continue
-        var p = child.mapToItem(null, 0, 0)
+        let p = child.mapToItem(null, 0, 0)
         hints.push(hintBar.model[n].label)
         hintRects.push({ label: hintBar.model[n].label, rect: [Math.round(p.x), Math.round(p.y), Math.round(child.width), Math.round(child.height)] })
         n++
@@ -1862,8 +1868,8 @@ Item {
 
         // The launcher grid moves in two directions and steps through its tabs.
         if (root.appsGrid && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0) {
-          var across = Tokens.shape.launcher.columns
-          var by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1
+          let across = Tokens.shape.launcher.columns
+          let by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1
             : event.key === Qt.Key_Up ? -across : event.key === Qt.Key_Down ? across : 0
           if (by !== 0) {
             root.gridStep(by)
