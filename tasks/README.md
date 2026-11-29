@@ -34,7 +34,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | todo |
 | T10 | Notification toasts | P0 | 2 | Normal | todo |
 | T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) todo |
-| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | todo |
+| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | in progress (draft PR, branch t12-title-lock-boot) |
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
