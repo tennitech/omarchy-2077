@@ -42,7 +42,9 @@ NcControl {
     // The frame is a crisp line with no light around it (main-menu 300,439:
     // the ground is flat from 2px off the line).
     bloom: false
-    fill: root.pressed ? Tokens.color.cyanFaint : "transparent"
+    // The selected frame is filled dark, not see-through (main-menu NEW GAME
+    // 440,462 reads #1C131B on the #401D23 glass).
+    fill: root.pressed ? Tokens.color.cyanFaint : root.framed ? Tokens.color.band : "transparent"
     outline: root.framed ? Tokens.color.cyan : Tokens.color.cyanDim
     outlineWidth: root.framed ? root.line : Nc.line(Tokens.shape.stroke)
   }
