@@ -121,7 +121,13 @@ Item {
   function open(payloadJson) {
     root.cursor = -1
     root.asking = ""
-    if (!root.opened) root.sfx("open")
+    // Loaded once and kept (manifest keepLoaded): what changes between
+    // opens is read again on each.
+    if (!root.opened) {
+      root.sfx("open")
+      uptime.running = true
+      if (root.menusSettled === 2) root.evaluateGuards()
+    }
     root.opened = true
     column.play()
     Qt.callLater(function() { keys.forceActiveFocus() })
@@ -131,8 +137,8 @@ Item {
     root.opened = false
   }
 
-  // Hiding unloads the plugin, so the shell is asked once the key or click
-  // that closed it is done with it.
+  // The shell is asked to hide it once the key or click that closed it is
+  // done with it.
   function dismiss() {
     if (!root.opened) return
     root.sfx("close")
@@ -211,7 +217,7 @@ Item {
     Commons.IpcRegistry.call("nc77.sfx", "play", [event])
   }
 
-  // ---- uptime and hostname, read once each time the menu is loaded ----
+  // ---- uptime and hostname, read on each open ----
 
   property string host: ""
   property real upSeconds: -1
@@ -225,6 +231,8 @@ Item {
   }
 
   Process {
+    id: uptime
+
     running: true
     command: ["cat", "/proc/uptime", "/proc/sys/kernel/hostname"]
     stdout: StdioCollector {
