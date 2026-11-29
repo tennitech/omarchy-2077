@@ -1715,23 +1715,10 @@ Item {
   // ---- the open: the column cuts in, the wordmark glitches in, the items
   // fade in after it (DESIGN.md section 6; Tokens.motion.menu) ----
 
-  // When the menu opened and closed, and why, for scenes: the CI log is the
-  // only view into the VM.
-  property var history: []
-  property int noted: 0
-
-  Component.onCompleted: root.note("loaded")
-
-  function note(what) {
-    root.noted += 1
-    root.history = root.history.slice(-23).concat([root.noted + " " + what])
-  }
-
   Connections {
     target: root
 
     function onOpenedChanged() {
-      root.note((root.opened ? "opened " : "closed ") + root.mode + " " + root.activeMenu)
       if (!root.opened) return
       itemsIn.restart()
       glitch.play()
@@ -1786,7 +1773,7 @@ Item {
         selected: root.cursorActive ? root.selectedIndex : -1, crumb: root.crumb, fx: root.fxLevel,
         card: root.cardShown ? { title: descCard.title, text: root.currentDescription, chord: root.currentChord } : null,
         version: versionLine.text, code: codeLine.text, hints: hints, hintRects: hintRects,
-        chords: Object.keys(root.chords).length, history: root.history, rows: rows,
+        chords: Object.keys(root.chords).length, rows: rows,
         grid: root.appsGrid ? { group: root.appGroup, groups: root.appGroupList, count: root.gridIndices.length, tiles: tiles } : null
       })
     }
@@ -1809,7 +1796,6 @@ Item {
       }
     }
     onShownChanged: if (!shown) { cardTop = -1; maxRowsHeight = -1 }
-    onVisibleChanged: root.note("layer " + (panel.visible ? "mapped" : "unmapped"))
 
     // The kit reads the effects switch from the nearest `fx` (Nc.fxOf).
     property bool fx: root.fx

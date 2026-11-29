@@ -49,8 +49,7 @@ menu_shell_log() {
 }
 
 menu_report() {
-  menu_log "state: $(menu_state | jq -c 'del(.history)' 2>/dev/null || echo unavailable)"
-  menu_log "open/close history: $(menu_state | jq -c .history 2>/dev/null || echo unavailable)"
+  menu_log "state: $(menu_state | jq -c . 2>/dev/null || echo unavailable)"
   menu_log "layers: $(vm_sh 'hyprctl layers -j | jq -c "[.. | objects | select(.namespace?) | .namespace]"' 2>/dev/null || echo unavailable)"
   menu_shell_log
 }
@@ -152,8 +151,9 @@ menu_lint() {
     rm -rf /tmp/nc77-lint && cp -r ~/.config/omarchy/plugins/nc77.menu /tmp/nc77-lint && cd /tmp/nc77-lint || exit 0
     for f in Menu.qml BarWidget.qml kit/NcMenuItem.qml kit/NcMicro.qml; do lint "$PWD/$f" "$f"; done
     v() { sed "$1" Menu.qml > "Menu-$2.qml"; lint "$PWD/Menu-$2.qml" "Menu.qml without $2"; rm -f "Menu-$2.qml"; }
-    v "/onVisibleChanged: root.note/d" layer-note
-    v "/Component.onCompleted: root.note/d" onCompleted
-    v "/instanceof Repeater/d" instanceof
-    v "/history: root.history/s/history: root.history, //" history-field' >&2 || true
+    v "s/x: card.x + card.width - width - Nc.px(Tokens.shape.chamfer.lg)/x: listBox.x + listBox.width/" scrollbar-x
+    v "/^  Commons.ShellIpc {/,/^  }/d" state-ipc
+    v "/^      Keys.onPressed: function(event) {/,/^      }/d" key-handler
+    v "s/^          NcMenuItem {/          NcControl {/" menu-item
+    v "s/^          NcTile {/          NcControl {/" tile' >&2 || true
 }
