@@ -99,11 +99,34 @@ snapshot() {
   ) 2>/dev/null
 }
 
+# Copies of the home's small text files at the "before" snapshot, so a file
+# that differs afterwards can be shown line by line (a diagnostic only).
+keep_before_files() {
+  rm -rf /tmp/nc77-before-files
+  mkdir -p /tmp/nc77-before-files
+  (cd ~ && find .config/omarchy .config/omarchy-2077 .local/state/omarchy -xdev -maxdepth 3 -type f -size -64k \
+    \( -name '*.json' -o -name '*.jsonc' -o -name '*.toml' -o -name '*.lua' -o -name '*.conf' -o ! -name '*.*' \) \
+    -print0 2>/dev/null | xargs -0 -r cp --parents -t /tmp/nc77-before-files 2>/dev/null) || true
+}
+
 same_home() {
-  local d
+  local d path shown=0
   snapshot >/tmp/nc77-after
   if d=$(diff /tmp/nc77-before /tmp/nc77-after); then return 0; fi
   sed 's/^/  | /' <<<"$d" | head -n 60
+  # What changed inside each differing file, for the first few.
+  while read -r path; do
+    (( shown < 5 )) || break
+    path=${path#./}
+    [[ -f /tmp/nc77-before-files/$path && -f ~/$path ]] || continue
+    shown=$((shown + 1))
+    echo "  | --- $path before / after:"
+    if [[ $path == *.json ]] && jq -e . "/tmp/nc77-before-files/$path" ~/"$path" >/dev/null 2>&1; then
+      diff <(jq -S . "/tmp/nc77-before-files/$path") <(jq -S . ~/"$path") | head -n 20 | sed 's/^/  |   /'
+    else
+      diff "/tmp/nc77-before-files/$path" ~/"$path" | head -n 20 | sed 's/^/  |   /'
+    fi
+  done < <(sed -n 's/^[<>] f \(.*\) [0-9a-f]\{16\}$/\1/p' <<<"$d" | sort -u)
   return 1
 }
 
@@ -133,6 +156,7 @@ else
   echo "  (omarchy bar background is not available; shell.json left as it is)"
 fi
 snapshot >/tmp/nc77-before
+keep_before_files
 echo "  $(wc -l </tmp/nc77-before) entries in the home snapshot"
 
 step "fresh install"
