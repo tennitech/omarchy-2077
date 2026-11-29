@@ -343,6 +343,7 @@ The set:
 | `memory` | Memory, solid like the reference's weight glyph. |
 | `media`, `update` | Now playing; an update is waiting. |
 | `arrow`, `grid`, `enter`, `mouse` | Pointer, list, the Enter key chip, the mouse key hint. |
+| `chevron`, `attention`, `plus` | Toasts: the success banner's mark, the ATTENTION strip's mark, the info category's boxed mark. |
 
 ## NcPips
 
@@ -757,6 +758,60 @@ it the control's `look` and `fx`.
 ```qml
 NcControl { id: c; NcField { anchors.fill: parent; look: c.look; fx: c.fx } }
 ```
+
+## NcHazard
+
+Hazard stripes: a field of one colour crossed by slanted stripes of another,
+clipped to its bounds (the lip of the attention card). Not an `NcControl`.
+Gallery page 13 shows it, with the three parts below.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `fill` | `Tokens.color.red` | The field. |
+| `stripe` | `Tokens.color.bg` | The stripes. |
+| `pitch` | `Nc.px(Tokens.shape.toast.hazard)` | Distance between stripes. |
+| `duty` | `0.5` | Share of the pitch a stripe covers. |
+| `angle` | `45` | Slant from the vertical, degrees. |
+
+## NcBanner
+
+The solid achievement banner (level-up, street-cred): a block of colour cut
+at the bottom right, a bright line along its top, a dark mark at the left and
+dark caps text, with an optional smaller second text. Not an `NcControl`.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `text`, `detail` | `""` | The caps text and the smaller text after it. Plain text. |
+| `icon` | none | URL of the mark at the left (`icons/chevron.svg`). |
+| `fill`, `edge`, `ink`, `iconColor` | `cyanSoft`, `cyan`, `cyanDim`, `bgDeep` | Block, top line, text, mark. |
+| `style` | `"toastTitle"` | Type style of `text`. |
+
+## NcPortrait
+
+A small picture in a frame (incoming-call: the caller), or an app's icon in
+a bracketed box (entering-a-new-area). Without a picture it shows a glyph,
+else a letter. Not an `NcControl`.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `source` | none | Picture URL; `status` is its `Image.status`. |
+| `photo` | `false` | Fill and crop (a photo) rather than fit (an icon). |
+| `mono` | `false` | Tint a one-colour icon in `color`. |
+| `glyph`, `glyphFamily` | `""`, `Tokens.font.family.mono` | Glyph shown without a picture. |
+| `letter` | `""` | First letter shown without picture or glyph. |
+| `frame` | `"frame"` | `"frame"` (cut outline) or `"brackets"` (corner marks). |
+| `color`, `fill`, `size` | `red`, `field`, `Tokens.shape.toast.portrait` | Outline and glyph, the frame's fill, the side. |
+
+## NcCountChip
+
+The "+N" chip under a stack that shows only its first items. Not an
+`NcControl`.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `count` | `0` | Items not shown. |
+| `text` | `"+" + count` | Text in the box (pass a localised number). |
+| `color`, `fill` | `cyan`, `bg` | Outline and text; fill. |
 
 ## Motion
 
