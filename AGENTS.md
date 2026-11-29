@@ -28,6 +28,7 @@ Upstream Omarchy source: `https://github.com/basecamp/omarchy`, branch `quattro`
 7. **Content rules.** No art, logos, audio, fonts or text taken from the game. No names of the game, its studio, its corporations, places or characters in shipped files (references and docs under `reference/`, `docs/`, `tasks/` are exempt). No weapons, combat or injury wording or imagery. The word OMARCHY in pixel lettering appears only on the title/lock/boot screens; elsewhere use `art/wordmark-brush.svg`. `tools/check` enforces the string rules.
 8. **Stay in your lane.** Edit only the paths under "Owns" in your task, plus your status row, your scenes and new ADRs. One task, one branch, one PR.
 9. **Never weaken a check to pass it.** If a "Done when" box cannot be ticked, say so in the PR with evidence and stop; do not delete the scene, loosen the tolerance or mark it done.
+10. **This repository is public.** Everything written here is read by strangers: commits, PR bodies, issues, comments, CI logs. No account, plan, quota or billing details, no personal addresses, no local paths, no tokens. Commit with a GitHub noreply author address. Add no secret and no `pull_request_target` to a workflow, and do not approve, re-run or merge anything from an outside fork; those are the owner's.
 
 ## How to work
 

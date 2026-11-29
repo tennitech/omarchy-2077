@@ -33,6 +33,8 @@ run_scene() {
     [[ -n $REF ]] || die "$name: REF is not set"
     [[ -f $refs/$REF.png ]] || die "$name: no reference $refs/$REF.png"
     trap teardown EXIT
+    # The scene before may have restarted the shell or reloaded its plugins.
+    shell_ready || log "$name: starting anyway"
     setup
     sleep "$SETTLE"
     "$root/tools/vm" shot "$out/scenes/$name.png"
