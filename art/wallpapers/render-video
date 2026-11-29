@@ -14,8 +14,6 @@
 # no B-frames, no audio, and the loop is a single GOP (one keyframe per loop).
 # Needs ffmpeg with libx264, python3 with numpy and Pillow, and Chromium/Chrome.
 set -euo pipefail
-# shellcheck source=lib.sh
-source "$(dirname "$0")/lib.sh"
 
 size=3840x2160
 fps=24
@@ -29,6 +27,10 @@ case $mode in
   -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "art/wallpapers/render-video: unknown argument: $mode" >&2; exit 2 ;;
 esac
+
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
+
 command -v ffmpeg >/dev/null || { echo "art/wallpapers/render-video: need ffmpeg" >&2; exit 1; }
 
 src=$tmp/neon
