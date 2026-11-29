@@ -420,6 +420,7 @@
   --nc-shape-title-mark-x: 1798px;
   --nc-shape-title-mark-y: 198px;
   --nc-shape-title-mark-size: 30px;
+  --nc-shape-title-fill-alpha: 0.55;
   --nc-motion-fast: 90ms;
   --nc-motion-base: 160ms;
   --nc-motion-slow: 280ms;

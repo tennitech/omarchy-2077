@@ -265,6 +265,7 @@ const float NC_SHAPE_TITLE_TAG_Y = 90.0;
 const float NC_SHAPE_TITLE_MARK_X = 1798.0;
 const float NC_SHAPE_TITLE_MARK_Y = 198.0;
 const float NC_SHAPE_TITLE_MARK_SIZE = 30.0;
+const float NC_SHAPE_TITLE_FILL_ALPHA = 0.55;
 const float NC_MOTION_FAST = 90.0;
 const float NC_MOTION_BASE = 160.0;
 const float NC_MOTION_SLOW = 280.0;

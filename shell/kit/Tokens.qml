@@ -650,6 +650,7 @@ QtObject {
     readonly property int markX: 1798
     readonly property int markY: 198
     readonly property int markSize: 30
+    readonly property real fillAlpha: 0.55
   }
 
   component ShapeTokens: QtObject {
