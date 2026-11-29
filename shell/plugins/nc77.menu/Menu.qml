@@ -68,9 +68,9 @@ Item {
 
   function ping(): var { return "ok" }
 
-  // Upstream reads these groups member by member; they are QtObject-typed, so
-  // qmllint cannot see their members. Read through a var so the lookups stay
-  // the same at run time and lint clean.
+  // Upstream reads these groups member by member. They are QtObject-typed, so
+  // the linter cannot see their members; read through a var and the lookups
+  // are the same at run time and lint clean.
   readonly property var upFont: Style.font
   readonly property var upSpacing: Style.spacing
   readonly property var upMenu: Commons.Color.menu
