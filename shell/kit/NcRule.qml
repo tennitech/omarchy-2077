@@ -3,7 +3,6 @@
 // at the ends, glowing.
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import "cut.js" as Cut
 
 Item {
@@ -41,6 +40,15 @@ Item {
   readonly property var bandPoints: Cut.band(width, thickness, sag, Nc.px(Tokens.shape.chamfer.sm))
   readonly property color clear: Qt.rgba(color.r, color.g, color.b, 0)
 
+  // A colour as the painter takes it, alpha kept.
+  function css(c: color): string {
+    return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + "," + c.a + ")"
+  }
+
+  onBandPointsChanged: paint.requestPaint()
+  onColorChanged: paint.requestPaint()
+  onFadeShareChanged: paint.requestPaint()
+
   implicitHeight: thickness * (notches ? 3 : 1) + Math.abs(sag)
 
   NcGlow {
@@ -56,26 +64,34 @@ Item {
 
     anchors.fill: parent
 
-    Shape {
-      anchors.fill: parent
-      preferredRendererType: Shape.CurveRenderer
+    // Painted, not a Shape. A rule bows a few px over hundreds, and along so
+    // shallow a slope the curve renderer's edge smoothing leaves flat runs with
+    // short blends between them (hub bands at 2px: the line's weight swung
+    // between 360 and 480 along its length). The painter weighs every pixel
+    // by the area the band covers, so the weight is even and the slope reads
+    // as one curve, and a thickness between whole pixels is drawn as such.
+    Canvas {
+      id: paint
 
-      ShapePath {
-        strokeWidth: -1
-        strokeColor: "transparent"
-        fillGradient: LinearGradient {
-          x1: 0
-          y1: 0
-          x2: root.width
-          y2: 0
-          GradientStop { position: 0; color: root.fade > 0 ? root.clear : root.color }
-          GradientStop { position: root.fadeShare; color: root.color }
-          GradientStop { position: 1 - root.fadeShare; color: root.color }
-          GradientStop { position: 1; color: root.fade > 0 ? root.clear : root.color }
-        }
-        startX: root.bandPoints[0].x
-        startY: root.bandPoints[0].y
-        PathPolyline { path: root.bandPoints }
+      anchors.fill: parent
+      onPaint: {
+        const ctx = paint.getContext("2d")
+        const p = root.bandPoints
+        ctx.reset()
+        if (p.length < 3 || paint.width <= 0)
+          return
+        const g = ctx.createLinearGradient(0, 0, paint.width, 0)
+        g.addColorStop(0, root.css(root.fade > 0 ? root.clear : root.color))
+        g.addColorStop(root.fadeShare, root.css(root.color))
+        g.addColorStop(1 - root.fadeShare, root.css(root.color))
+        g.addColorStop(1, root.css(root.fade > 0 ? root.clear : root.color))
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.moveTo(p[0].x, p[0].y)
+        for (let i = 1; i < p.length; i++)
+          ctx.lineTo(p[i].x, p[i].y)
+        ctx.closePath()
+        ctx.fill()
       }
     }
 
