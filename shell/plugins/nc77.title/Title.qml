@@ -258,8 +258,10 @@ Item {
         x: Nc.px(root.geo.tagX)
         y: Nc.px(root.geo.tagY)
         text: root.t("tag")
-        style: "label"
+        style: "tag"
         color: Tokens.color.red
+        transformOrigin: Item.TopLeft
+        rotation: root.geo.tagTurn
         visible: root.stage !== "out"
       }
 

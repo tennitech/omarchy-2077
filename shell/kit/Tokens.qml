@@ -351,6 +351,15 @@ QtObject {
     readonly property int line: 0
   }
 
+  component TypeTagTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 22
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.4
+    readonly property int line: 0
+  }
+
   component TypeTokens: QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
     readonly property TypeMicroLabelTokens microLabel: TypeMicroLabelTokens {}
@@ -380,6 +389,7 @@ QtObject {
     readonly property TypePromptTokens prompt: TypePromptTokens {}
     readonly property TypeBootTokens boot: TypeBootTokens {}
     readonly property TypeBootSmallTokens bootSmall: TypeBootSmallTokens {}
+    readonly property TypeTagTokens tag: TypeTagTokens {}
   }
 
   component ShapeChamferTokens: QtObject {
@@ -715,12 +725,13 @@ QtObject {
     readonly property int bootX: 866
     readonly property int bootW: 186
     readonly property int bootRowGap: 5
-    readonly property int tagX: 744
-    readonly property int tagY: 90
+    readonly property int tagX: 745
+    readonly property int tagY: 80
     readonly property int markX: 1798
     readonly property int markY: 198
     readonly property int markSize: 30
     readonly property real fillAlpha: 0.55
+    readonly property real tagTurn: 6.5
   }
 
   component ShapeTokens: QtObject {
