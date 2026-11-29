@@ -121,7 +121,9 @@ setup() {
   # .defaultAudioSource): start once it is the one made above.
   if (( audio )) && ! wait_for 20 "omarchy-shell nc77.hub state | jq -e '.info.sink == \"nc77-speakers\" and .info.sinkBound and .info.source == \"nc77-mic\"'"; then
     say "the shell's defaults are not the ones made: $(hub_state | jq -c '.info | {sink, sinkBound, source}')"
-    vm_sh 'pw-metadata 0 2>&1 | grep -i default; journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null | grep -i "default s" | tail -20' | sed 's/^/hub-sound: diag: /' >&2 || true
+    vm_sh 'pw-metadata 0 2>&1 | grep -i default
+      echo "nodes named nc77-*: $(pw-dump 2>/dev/null | jq -c "[.[] | select(.type == \"PipeWire:Interface:Node\") | select(.info.props[\"node.name\"]? // \"\" | startswith(\"nc77\")) | {id, name: .info.props[\"node.name\"], class: .info.props[\"media.class\"]}]")"
+      journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null | grep -i "default s" | tail -20' | sed 's/^/hub-sound: diag: /' >&2 || true
   fi
   say "info: $(hub_state | jq -c .info)"
   expect "opens on the tab asked for" "$(hub_state | jq -r .tab)" sound
