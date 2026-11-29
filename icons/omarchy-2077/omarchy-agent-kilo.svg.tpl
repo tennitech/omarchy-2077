@@ -2,7 +2,7 @@
   <title>Kilo</title>
   <path d="M5 5H59V49L49 59H5Z" fill="{{ icon_body }}" stroke="{{ icon_red }}" stroke-width="2"/>
   <g fill="none" stroke="{{ icon_main }}" stroke-width="3" stroke-linecap="square">
-    <path d="M46 14L27 32L46 50"/>
+    <path d="M34 14L16 32L34 50 M50 14L32 32L50 50"/>
   </g>
-  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M17 14V50"/>
+  <path fill="{{ icon_mark }}" d="M44 29H50V35H44Z"/>
 </svg>

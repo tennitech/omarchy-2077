@@ -2,7 +2,7 @@
   <title>Foot</title>
   <path d="M5 5H59V49L49 59H5Z" fill="{{ icon_body }}" stroke="{{ icon_red }}" stroke-width="2"/>
   <g fill="none" stroke="{{ icon_main }}" stroke-width="3" stroke-linecap="square">
-    <path d="M16 22H25V38L21 44H16Z M18 14H23"/>
+    <path d="M20 14H32V36L46 42V50H20Z"/>
   </g>
-  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M31 44H47"/>
+  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M26 43H38"/>
 </svg>

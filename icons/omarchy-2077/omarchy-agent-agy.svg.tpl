@@ -2,7 +2,7 @@
   <title>Antigravity</title>
   <path d="M5 5H59V49L49 59H5Z" fill="{{ icon_body }}" stroke="{{ icon_red }}" stroke-width="2"/>
   <g fill="none" stroke="{{ icon_main }}" stroke-width="3" stroke-linecap="square">
-    <path d="M16 50L32 14L48 50"/>
+    <path d="M14 50L32 12L50 50 M24 50L32 33L40 50"/>
   </g>
-  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M25 39H39"/>
+  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M29 22H35"/>
 </svg>
