@@ -1,0 +1,54 @@
+name: qsb
+
+# Bakes the kit's Qt shaders (shell/kit/shaders/*.frag, *.vert) with the qsb of
+# the Qt that Omarchy ships at compat/pin, the same package set as the
+# tools/qmllint image, and uploads them as the artifact "qsb". Source and .qsb
+# must change together: a builder without qsb pushes the source, downloads the
+# artifact and commits the .qsb files. The summary says which committed .qsb
+# files differ from a fresh bake.
+
+on:
+  push:
+    paths:
+      - "shell/kit/shaders/**"
+      - ".github/workflows/qsb.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bake
+        run: |
+          set -euo pipefail
+          docker build -q -t nc77-qsb --build-arg OMARCHY_PIN="$(cat compat/pin)" tools/qmllint >/dev/null
+          mkdir -p out/qsb
+          docker run --rm -u 0 --network host --entrypoint bash -v "$PWD:/src" -w /src \
+            -e OWNER="$(id -u):$(id -g)" nc77-qsb -c '
+              set -euo pipefail
+              pacman -S --noconfirm --needed --disable-sandbox qt6-shadertools >/dev/null
+              qsb=$(command -v qsb || echo /usr/lib/qt6/bin/qsb)
+              "$qsb" --version
+              pacman -Q qt6-base qt6-shadertools
+              for f in shell/kit/shaders/*.frag shell/kit/shaders/*.vert; do
+                [[ -f $f ]] || continue
+                "$qsb" --qt6 -o "out/qsb/$(basename "$f").qsb" "$f"
+              done
+              chown -R "$OWNER" out'
+          {
+            echo "### qsb bake"
+            for f in out/qsb/*.qsb; do
+              n=shell/kit/shaders/$(basename "$f")
+              if cmp -s "$f" "$n"; then echo "- same: $n"; else echo "- **differs or missing: $n**"; fi
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qsb
+          path: out/qsb/
+          retention-days: 14
