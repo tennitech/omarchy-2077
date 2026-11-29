@@ -282,11 +282,24 @@ config_settled() {
 
 # shell_config <command...>: one change to shell.json, between the waits.
 shell_config() {
-  local rc=0
+  local rc=0 before lost
   config_settled
+  before=$(foreign_entries)
   "$@" >/dev/null 2>&1 || rc=$?
   config_settled
+  # A change of ours touches our own entries and bar.id only; say so if
+  # anything else went missing, so a lost write is never silent.
+  lost=$(LC_ALL=C comm -23 <(printf '%s\n' "$before") <(foreign_entries) | tr '\n' ' ')
+  [[ -z ${lost// /} ]] || log "warning: shell.json lost ${lost% } during: $*"
   return "$rc"
+}
+
+# The bar layout and plugin entries in shell.json that are not ours, one id
+# per line, sorted.
+foreign_entries() {
+  jq -r '[(.bar.layout // {} | to_entries[] | .value | if type == "array" then .[] else empty end | if type == "object" then .id else . end),
+    ((.plugins // [])[] | if type == "object" then .id else . end)]
+    | map(select(type == "string" and (startswith("nc77.") | not))) | sort | .[]' "$config/shell.json" 2>/dev/null || true
 }
 shell_pid() { pgrep -u "$(id -u)" -x quickshell -n 2>/dev/null || true; }
 

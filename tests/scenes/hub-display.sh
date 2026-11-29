@@ -52,6 +52,9 @@ summon() {
 }
 mon() { vm_sh "hyprctl monitors -j | jq -r '.[0] | $1'"; }
 mode() { vm_sh "hyprctl monitors -j | jq -r '.[0] | \"\\(.width)x\\(.height)@\\(.refreshRate)\"'" | awk -F@ '{ printf "%s@%.2f\n", $1, $2 }'; }
+# The hub's own reading of the first monitor's mode is <mode> (it reads
+# hyprctl again after each change): the next key acts from there.
+hub_mode_is() { wait_for "${2:-15}" "omarchy-shell nc77.hub state | jq -e --arg m '$1' '.info.monitors[0].mode == \$m'"; }
 night() { vm_sh 'omarchy-toggle-nightlight --status 2>/dev/null | jq -r .enabled'; }
 
 setup() {
@@ -84,22 +87,31 @@ setup() {
   # Resolution, guarded by the keep question.
   if [[ $(mon '.availableModes | map(sub("\\.[0-9]+Hz$"; "")) | unique | length') -gt 1 ]]; then
     to_stop "$(stop_of Resolution)"
-    key right; sleep 1.5
+    key right
+    wait_for 15 "omarchy-shell nc77.hub state | jq -e --arg m '$m0' '.info.monitors[0].mode != \$m'" || true
     local m1
     m1=$(mode)
     [[ $m1 != "$m0" ]] && say "ok      Right on Resolution changes the mode ($m0 -> $m1)" || expect "Right on Resolution changes the mode" "$m1" "not $m0"
     expect "and asks to keep it" "$(hub_state | jq -r '.asking.text // "none"')" "Keep this display mode?"
     expect "the dialog starts on Revert" "$(hub_state | jq -r '.asking.focus // "none"')" cancel
-    key esc; sleep 1.5
+    key esc
+    # The selector must follow the revert by itself: a Right pressed now
+    # starts from the old mode, not from the one that was asked for.
+    hub_mode_is "$m0" || true
     expect "Esc reverts the mode" "$(mode)" "$m0"
+    expect "the selector follows the revert" "$(hub_state | jq -r '.info.monitors[0].mode')" "$m0"
     to_stop "$(stop_of Resolution)"
-    key right; sleep 1.5
-    key left; key ret; sleep 1.5
+    key right
+    wait_for 15 "omarchy-shell nc77.hub state | jq -e '.asking != null'" || true
+    key left; key ret
+    hub_mode_is "$m1" || true
     expect "Keep keeps the new mode" "$(mode)" "$m1"
     expect "the selector shows it" "$(hub_state | jq -r '.info.monitors[0].mode')" "$m1"
     to_stop "$(stop_of Resolution)"
-    key left; sleep 1.5
-    key left; key ret; sleep 1.5
+    key left
+    wait_for 15 "omarchy-shell nc77.hub state | jq -e '.asking != null'" || true
+    key left; key ret
+    hub_mode_is "$m0" || true
     expect "Left and Keep go back to the first mode" "$(mode)" "$m0"
   else
     say "skipped resolution: the output offers one mode"

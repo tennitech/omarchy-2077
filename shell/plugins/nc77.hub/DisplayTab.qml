@@ -47,6 +47,9 @@ HubTab {
   property bool nightRead: false
   // The action running and the one waiting after it (argv).
   property var queued: null
+  // A read asked for while one runs: that one may have started before the
+  // change it is wanted for (a revert landing mid-read), so it runs again.
+  property bool readAgain: false
 
   function same(a, b): bool {
     return JSON.stringify(a) === JSON.stringify(b)
@@ -262,7 +265,8 @@ HubTab {
   // ---- reading ----
 
   function readAll() {
-    if (!reader.running) reader.running = true
+    if (reader.running) readAgain = true
+    else reader.running = true
     if (!nightReader.running) nightReader.running = true
   }
 
@@ -318,6 +322,11 @@ HubTab {
       id: readOut
 
       onStreamFinished: tab.parseMonitors(readOut.text)
+    }
+    onExited: {
+      if (!tab.readAgain) return
+      tab.readAgain = false
+      Qt.callLater(function() { reader.running = true })
     }
   }
 
