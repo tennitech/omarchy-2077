@@ -10,7 +10,9 @@ usage: cursors/build [--check]
 
 Sources are SVG on a 32x32 grid. {{ ... }} is a design/tokens.json expression
 (the syntax of tools/gen-tokens); @name@ is a per-shape parameter from SHAPES
-below (rotation, badge glyph, animation step). Every image is rendered with
+below (rotation, badge glyph, animation step). src/<name>@<size>.svg, drawn on
+a <size>-unit grid (one unit per pixel), replaces src/<name>.svg at that size,
+for detail that does not survive the 32 grid there. Every image is rendered with
 rsvg-convert at 4x its size and reduced to one colour per pixel: a pixel is
 opaque when at least half of it is covered, and takes the colour (one of the
 token colours the source uses) that covers most of it. So a 24 or 48 px image,
@@ -99,8 +101,11 @@ SHAPES = {
 SQUARE_DEFAULT = ("pointer", MID, {}, SHAPES["default"][3])
 
 
-def svg(source, params):
-    with open(os.path.join(SRC, source + ".svg"), encoding="utf-8") as f:
+def svg(source, params, size):
+    path = os.path.join(SRC, f"{source}@{size}.svg")
+    if not os.path.exists(path):
+        path = os.path.join(SRC, source + ".svg")
+    with open(path, encoding="utf-8") as f:
         text = f.read()
     for k, v in params.items():
         text = text.replace(f"@{k}@", str(v))
@@ -109,14 +114,14 @@ def svg(source, params):
     return gen.re.sub(r"\{\{\s*(.*?)\s*\}\}", lambda m: gen.render_expr(TOKENS, m.group(1)), text)
 
 
-def frames(spec):
-    """[(svg text, delay ms)] for one shape: one frame, or FRAMES for a spinner."""
+def frames(spec, size):
+    """[(svg text, delay ms)] for one shape at one size: one frame, or FRAMES for a spinner."""
     source, _, params, _ = spec
     if params != "spin":
-        return [(svg(source, params), 0)]
+        return [(svg(source, params, size), 0)]
     step = 360 // FRAMES
     delay = int(TOKENS["motion"]["fast"])
-    return [(svg(source, {"angle": i * step, "trail": (i - 1) * step}), delay) for i in range(FRAMES)]
+    return [(svg(source, {"angle": i * step, "trail": (i - 1) * step}, size), delay) for i in range(FRAMES)]
 
 
 @functools.lru_cache(maxsize=None)
@@ -207,7 +212,7 @@ def xcursor(spec):
     hx, hy = spec[1]
     images = []
     for size in SIZES:
-        for text, delay in frames(spec):
+        for text, delay in frames(spec, size):
             w, h, px = rasterize(text, size)
             hot = (min(w - 1, round(hx * size / GRID)), min(h - 1, round(hy * size / GRID)))
             images.append((size, struct.pack("<9I", 36, 0xFFFD0002, size, 1, w, h, *hot, delay)
@@ -227,7 +232,7 @@ def hyprcursor(name, spec):
     meta += [f"define_override = {a}" for a in spec[3].split()]
     files = []
     for size in SIZES:
-        for i, (text, delay) in enumerate(frames(spec)):
+        for i, (text, delay) in enumerate(frames(spec, size)):
             file = f"{name}_{size}.png" if not delay else f"{name}-{i}_{size}.png"
             meta.append(f"define_size = {size}, {file}" + (f", {delay}" if delay else ""))
             files.append((file, encode_png(*rasterize(text, size))))
