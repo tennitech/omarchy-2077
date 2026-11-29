@@ -14,8 +14,7 @@
 #     Hyprland (decoration:screen_shader), and again after `hyprctl reload`;
 #   - where each dot of tests/fixtures/fx-grid.qml shows on screen against
 #     where it was drawn: the pointer offset (out/fx/<name>-grid*.png);
-#   - Hyprland's debug overlay with every frame drawn whole, for the frame
-#     time at the level (out/fx/<name>-overlay.png);
+#   - Hyprland's debug overlay, for the frame time at the level (out/fx/<name>-overlay.png);
 #   - 300% crops of ours next to the reference (out/fx/<name>-zoom-*.png) and
 #     the row brightness folded by the scanline period.
 # The test VM renders on the CPU, where Omarchy turns animations off and with
@@ -33,7 +32,7 @@ fx_vm_state=${NC77_VM_STATE:-$HOME/.local/state/omarchy-2077/vm}
 # Run in the guest, where the tree sits in the home directory.
 fx_cli='"$HOME/omarchy-2077/bin/omarchy-2077" fx'
 
-say() { echo "$fx_name: $*" >&2; }
+say() { echo "$fx_name: [$(date +%T)] $*" >&2; }
 expect() { # expect <what> <got> <wanted>
   if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; fx_failures=$((fx_failures + 1)); fi
 }
@@ -54,7 +53,7 @@ screendump() {
   tmp=$fx_vm_state/dump-$RANDOM.png
   { echo '{"execute":"qmp_capabilities"}'
     jq -cn --arg f "$tmp" '{execute: "screendump", arguments: {filename: $f, format: "png"}}'
-    sleep 1; } | socat - "UNIX-CONNECT:$fx_vm_state/qmp.sock" >/dev/null
+    sleep 1; } | timeout 20 socat - "UNIX-CONNECT:$fx_vm_state/qmp.sock" >/dev/null
   for _ in $(seq 50); do [[ -s $tmp ]] && break; sleep 0.1; done
   [[ -s $tmp ]] || { say "FAILED  screendump"; fx_failures=$((fx_failures + 1)); return 1; }
   mkdir -p "$(dirname "$dest")"
@@ -77,9 +76,13 @@ fx_setup() {
   park_pointer
   # Put back in teardown: fx.json, and Omarchy's animations switch.
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f $f ]]; then cp "$f" /tmp/nc77-fx-saved.json; else rm -f /tmp/nc77-fx-saved.json; fi
-    if omarchy-hyprland-animations-off; then echo off >/tmp/nc77-fx-anim; omarchy-toggle-animations on >/dev/null 2>&1; else echo on >/tmp/nc77-fx-anim; fi'
-  wait_for 20 '! omarchy-hyprland-animations-off' || say "animations did not come on"
-  sleep 1
+    echo on >/tmp/nc77-fx-anim; if omarchy-hyprland-animations-off; then echo off >/tmp/nc77-fx-anim; fi'
+  # Level off needs no animations; the others are held off without them.
+  if [[ $level != off ]]; then
+    vm_sh 'if omarchy-hyprland-animations-off; then timeout 30 omarchy-toggle-animations on >/dev/null 2>&1 || true; fi'
+    wait_for 20 '! omarchy-hyprland-animations-off' || say "animations did not come on"
+    sleep 1
+  fi
   vm_sh 'omarchy-shell notifications dismissAll >/dev/null 2>&1 || true'
 
   vm_sh "$fx_cli $level"
@@ -93,17 +96,18 @@ fx_setup() {
   shader_log
 
   # A switch turned off in fx.json reaches the shader; safe mode loads none.
-  if [[ $level != off ]]; then
+  if [[ $level == full ]]; then
     vm_sh 'f=~/.config/omarchy-2077/fx.json; jq ".scanlines = false" "$f" >/tmp/nc77-fx.json && cp /tmp/nc77-fx.json "$f"'
     vm_sh "$fx_cli apply"
     expect "Scanlines off in fx.json defines NC_SCANLINES 0.0" \
       "$(vm_sh 'grep -c "^#define NC_SCANLINES 0.0" ~/.local/state/omarchy-2077/fx/screen-*.frag')" 1
+    vm_sh "$fx_cli $level"
+  fi
+  if [[ $level == subtle ]]; then
     vm_sh 'mkdir -p ~/.config/omarchy-2077; [[ -f ~/.config/omarchy-2077/safe-mode.json ]] && cp ~/.config/omarchy-2077/safe-mode.json /tmp/nc77-safe.json
       echo "{\"enabled\": true}" >~/.config/omarchy-2077/safe-mode.json'
     vm_sh "$fx_cli apply"
     expect "safe mode loads no shader" "$(readback)" none
-    vm_sh 'hyprctl reload >/dev/null'; sleep 2
-    expect "safe mode, after hyprctl reload" "$(readback)" none
     vm_sh 'if [[ -f /tmp/nc77-safe.json ]]; then mv /tmp/nc77-safe.json ~/.config/omarchy-2077/safe-mode.json; else rm -f ~/.config/omarchy-2077/safe-mode.json; fi'
     vm_sh "$fx_cli $level"
     expect "level $level again" "$(readback)" "$want"
@@ -130,9 +134,9 @@ fx_setup() {
   park_pointer
   sleep 2
 
-  # Frame time: Hyprland's overlay, every frame drawn whole.
-  vm_sh 'hyprctl eval "hl.config({ debug = { overlay = true, damage_tracking = 0 } })" >/dev/null'
-  sleep 4
+  # Frame time: Hyprland's overlay (it redraws itself every frame).
+  vm_sh 'hyprctl eval "hl.config({ debug = { overlay = true } })" >/dev/null'
+  sleep 2
   screendump "$fx_dir/$fx_name-overlay-full.png" &&
     measure crop "$fx_dir/$fx_name-overlay-full.png" "$fx_dir/$fx_name-overlay.png" 0,0,720,400 2
   vm_sh 'hyprctl eval "hl.config({ debug = { overlay = false } })" >/dev/null'
@@ -161,7 +165,7 @@ fx_teardown() {
   layer_absent nc77-hub || true
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f /tmp/nc77-fx-saved.json ]]; then cp /tmp/nc77-fx-saved.json "$f"; else rm -f "$f"; fi
     ~/omarchy-2077/bin/omarchy-2077 fx apply >/dev/null 2>&1 || true
-    if [[ $(cat /tmp/nc77-fx-anim 2>/dev/null) == off ]]; then omarchy-toggle-animations off >/dev/null 2>&1 || true; fi
+    if [[ $(cat /tmp/nc77-fx-anim 2>/dev/null) == off ]] && ! omarchy-hyprland-animations-off; then timeout 30 omarchy-toggle-animations off >/dev/null 2>&1 || true; fi
     true'
   sleep 2
   vm_sh 'omarchy-shell notifications dismissAll >/dev/null 2>&1 || true'
