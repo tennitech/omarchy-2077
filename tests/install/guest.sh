@@ -54,9 +54,12 @@ watch_config() {
     sleep 0.2
   done
 }
-# The lines where the tray or the plugins changed, with the one before.
+# What the log says about the tray, and the last changes.
 config_changes() {
-  awk '{ k = $0; sub(/^.*sha [0-9a-f]* /, "", k); sub(/; superwhisper.*$/, "", k); if (k != prev) { if (held != "") print "  |   " held; print "  | > " $0; held = "" } else held = $0; prev = k }' "$config_log" | head -n 80
+  echo "  | each change of the tray, with the line before it:"
+  awk '{ t = $0; sub(/^.* tray /, "", t); sub(/ plugins .*$/, "", t); if (NR > 1 && t != prev) { print "  |   " last; print "  | > " $0 } prev = t; last = $0 }' "$config_log" | head -n 40
+  echo "  | the last changes ($(wc -l <"$config_log") in all):"
+  tail -n 12 "$config_log" | sed 's/^/  |   /'
 }
 
 bar_id() { omarchy-shell shell listShellConfig 2>/dev/null | jq -r '.bar.id // ""'; }
