@@ -77,6 +77,12 @@ class Light:
         self.focus = np.clip(near + far, 0, 2).astype(np.float32)
         # hotter toward the right edge of the band, where the reference burns out
         self.hot = (1.0 + 1.1 * np.clip((a - 0.55) / 0.45, 0, 1) ** 1.6).astype(np.float32)
+        # the band is dark and streaked on the left and only burns toward the right
+        rng = np.random.default_rng(2077_3)
+        rows = np.repeat(rng.random(int(h / (5 * self.k)) + 2, dtype=np.float32), max(1, int(5 * self.k)))
+        streak = rows[np.clip(v + h * 0.4, 0, len(rows) - 1).astype(np.int32)]
+        ramp = np.clip((a - 0.18) / 0.5, 0, 1) ** 1.4
+        self.hot *= (0.30 + 0.70 * ramp) * (1.0 - (0.75 - 0.45 * ramp) * (streak < 0.45))
         vig = np.hypot((a - 0.5) / 0.75, (b - 0.46) / 0.75)
         self.vig = (1.0 - 0.6 * np.clip((vig - 0.55) / 0.45, 0, 1) ** 1.5).astype(np.float32)
         self.tint = np.clip((b - 0.7) / 0.3, 0, 1).astype(np.float32) * 0.55
@@ -152,6 +158,8 @@ class Light:
             img += self.discs(cx, cy, d['r'], d['lum'] * (0.55 + 0.45 * np.cos(d['tw'] * tau + d['ph'])), d['cyan'])
         veil = self.calm[..., None] * 0.22
         img = img + (c['bgDeep'] - img) * veil
+        # light past full scale keeps its colour: scale it back instead of letting channels clip to pink
+        img = img / np.maximum(1.0, img.max(axis=2, keepdims=True))
         return to8(img + self.dither)
 
 

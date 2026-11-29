@@ -174,7 +174,7 @@ def wire_city(w, h, part):
                 x, y = cx + gx * ca - gy * sa, cy + (gx * sa + gy * ca) * TILT
                 d = math.hypot((x - cx) / (rx * w), (y - cy) / (ry * h)) + rnd.uniform(-0.18, 0.18)
                 e = centre_weight(x, y)
-                if d > 1.0 or e <= 0.02 or rnd.random() > dens * (0.6 + 0.4 * e):
+                if d > 1.18 or e <= 0.02 or rnd.random() > dens * (0.75 + 0.25 * e):
                     continue
                 if not (-lot * 2 < x < w + lot * 2 and -lot * 2 < y < h + lot * 4):
                     continue
@@ -197,9 +197,9 @@ def wire_city(w, h, part):
             d += 'Q%.1f %.1f %.1f %.1f' % (a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
         d += 'L%.1f %.1f' % q[-1]
         sm = ' stroke-linejoin="round" stroke-linecap="round" fill="none"'
-        return ('<g opacity="%.2f"><path d="%s" stroke="%s" stroke-width="%.1f"%s filter="url(#glowC)"/>'
-                '<path d="%s" stroke="%s" stroke-width="%.1f"%s/><path d="%s" stroke="%s" stroke-width="%.1f" stroke-opacity="0.5"%s/></g>'
-                % (lum, d, c['cyanSoft'], width * k, sm, d, c['bgViolet'], (width - 7) * k, sm, d, c['cyanDim'], (width - 7) * k, sm))
+        return ('<path d="%s" stroke="%s" stroke-width="%.1f" stroke-opacity="%.2f"%s filter="url(#glowC)"/>'
+                '<path d="%s" stroke="%s" stroke-width="%.1f"%s/><path d="%s" stroke="%s" stroke-width="%.1f"%s/>'
+                % (d, c['cyan'], width * 0.8 * k, 0.5 * lum, sm, d, c['cyan'], width * 0.4 * k, sm, d, c['cyanHot'], width * 0.12 * k, sm))
     ways = [([(-0.02, 0.62), (0.08, 0.64), (0.19, 0.70), (0.27, 0.80), (0.33, 0.84), (0.47, 0.86), (0.56, 0.90), (0.60, 1.03)], 46, 0.9),
             ([(0.27, -0.03), (0.28, 0.12), (0.26, 0.24), (0.29, 0.36), (0.27, 0.52), (0.22, 0.66), (0.19, 0.70)], 40, 0.85),
             ([(0.28, 0.20), (0.40, 0.23), (0.52, 0.22), (0.60, 0.26), (0.66, 0.36), (0.66, 0.50), (0.63, 0.66), (0.66, 0.80), (0.72, 0.90), (0.74, 1.03)], 52, 0.95),
@@ -226,8 +226,7 @@ def wire_city(w, h, part):
     glow, edge, faces = '', [], []
     for _, base, z, e in boxes:
         top = [(x, y - z) for x, y in base]
-        op = 0.3 + 0.7 * e
-        g = ['<g opacity="%.2f">' % op]
+        g = ['<g opacity="%.2f">' % (0.3 + 0.7 * e)]
         for a in range(4):
             p, q = base[a], base[(a + 1) % 4]
             nx = q[1] - p[1]                                     # which way the wall faces, for its shade
@@ -237,13 +236,15 @@ def wire_city(w, h, part):
         g.append('<path d="M%sz" fill="%s" fill-opacity="0.5"/>' % (pts(top), c['redMid']))
         roof = 'M%sz' % pts(top)
         walls = ''.join('M%.1f %.1fL%.1f %.1f' % (base[a] + top[a]) for a in range(4) if base[a][1] >= min(b[1] for b in base) + 1)
-        g.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none" opacity="0.55"/>' % (walls, c['red'], 1.6 * k))
-        g.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none" stroke-linejoin="miter"/>' % (roof, c['redHot'], 2.4 * k))
+        g.append('</g><g opacity="%.2f">' % (0.6 + 0.4 * e))  # the lit edges fade less than the glass toward the centre
+        g.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none"/>' % (walls, c['red'], 3.2 * k))
+        g.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none" stroke-linejoin="miter"/>' % (roof, c['red'], 5 * k))
+        g.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none" stroke-linejoin="miter"/>' % (roof, c['redHot'], 1.6 * k))
         g.append('</g>')
         faces.append(''.join(g))
         if e > 0.35:
             glow += roof
-    body.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none" opacity="0.55" filter="url(#glowR)"/>' % (glow, c['red'], 7 * k))
+    body.append('<path d="%s" stroke="%s" stroke-width="%.1f" fill="none" opacity="0.9" filter="url(#glowR)"/>' % (glow, c['red'], 9 * k))
     body += faces
     defs = ('<radialGradient id="gNavy" cx="0.5" cy="0.55" r="0.8"><stop offset="0" stop-color="{navy}" stop-opacity="0.9"/>'
             '<stop offset="1" stop-color="{deep}" stop-opacity="0.3"/></radialGradient>'
@@ -253,7 +254,7 @@ def wire_city(w, h, part):
             '<feMerge><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
             '<filter id="glowR" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="{r:.1f}"/></filter>'
             '<radialGradient id="gVig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.6" stop-color="{deep}" stop-opacity="0"/>'
-            '<stop offset="1" stop-color="{deep}" stop-opacity="0.8"/></radialGradient>').format(
+            '<stop offset="1" stop-color="{deep}" stop-opacity="0.45"/></radialGradient>').format(
         navy=c['bgViolet'], deep=c['bgDeep'], g=5 * k, r=9 * k)
     body.append('<rect width="%d" height="%d" fill="url(#gFar)"/>' % (w, h))
     body.append('<rect width="%d" height="%d" fill="url(#gVig)"/>' % (w, h))
