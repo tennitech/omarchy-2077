@@ -44,6 +44,10 @@ Our clones (`nc77.menu` from `omarchy.menu`, `nc77.osd` from `omarchy.osd`, `nc7
 3. For the view files we replaced, start from the three-way merge (`--merge-dir`), resolve conflicts so upstream's new behaviour is kept and our look is kept, and keep the kit-only and tokens-only rules.
 4. Copy the result into `shell/plugins/nc77.<name>/`, run `tools/check`, sync to the VM and run that plugin's scenes.
 
+## On a user's machine: doctor and safe mode
+
+`omarchy-2077 doctor`, `omarchy-2077 safe on|off`, the hooks that run doctor after `omarchy update` and at login, and their exit codes are described in the header of `bin/omarchy-2077` and in ARCHITECTURE.md "Staying current" item 5. For a drift report from a user, ask for the output of `omarchy-2077 doctor`. The `install` workflow (`tests/install/guest.sh`) exercises all of it in the VM.
+
 ## Cutting a release
 
 T23 owns the release process and may refine this section.

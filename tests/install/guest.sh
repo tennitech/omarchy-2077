@@ -78,18 +78,17 @@ doctor() {
 snapshot() {
   (
     cd ~ || exit 1
-    find . -xdev \( -path ./.cache -o -path ./omarchy-2077 -o -path ./.local/state/omarchy-2077 \
-      -o -path ./.local/state/wireplumber -o -path ./.local/share/recently-used.xbel \
-      -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history \
-      -o -path ./.local/state/omarchy/agents/usage -o -path ./.local/state/omarchy/notifications/live.json \
-      -o -path ./.local/state/omarchy/current/theme.generation \) -prune -o -print0 |
-      sort -z | while IFS= read -r -d '' f; do
-        if [[ -L $f ]]; then echo "l $f -> $(readlink "$f")"
-        elif [[ -d $f ]]; then echo "d $f"
-        elif [[ -f $f ]]; then echo "f $f $(sha256sum <"$f" | cut -c1-16)"
-        fi
-      done
-  )
+    skip=(\( -path ./.cache -o -path ./omarchy-2077 -o -path ./.local/state/omarchy-2077
+      -o -path ./.local/state/wireplumber -o -path ./.local/share/recently-used.xbel
+      -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history
+      -o -path ./.local/state/omarchy/agents/usage -o -path ./.local/state/omarchy/notifications/live.json
+      -o -path ./.local/state/omarchy/current/theme.generation \) -prune)
+    {
+      find . -xdev "${skip[@]}" -o -type d -printf 'd %p\n' -o -type l -printf 'l %p -> %l\n'
+      find . -xdev "${skip[@]}" -o -type f -print0 | xargs -0 -r sha256sum |
+        sed 's/^\([0-9a-f]\{16\}\)[0-9a-f]*  \(.*\)$/f \2 \1/'
+    } | LC_ALL=C sort
+  ) 2>/dev/null
 }
 
 same_home() {
@@ -202,23 +201,36 @@ check "no manifest left" not_installed
 check "the home is as it was before install" same_home
 
 step "installs killed part way"
-for secs in 2 5; do
-  timeout -s KILL "$secs" "$bin" install --dev --yes >/dev/null 2>&1
-  echo "  killed install after $secs s"
-  run "uninstall after a killed install" uninstall --yes
+# After each step of install (NC77_TEST_KILL_AFTER), then at a few moments in
+# the middle of one. Every other one is finished by running install again,
+# the rest by uninstall; each ends uninstalled with the home as it was.
+n=0
+for at in unpark theme background fonts sounds plugins apps hub hooks theme-set 2s 5s; do
+  n=$((n + 1))
+  if [[ $at == *s ]]; then
+    timeout -s KILL "${at%s}" "$bin" install --dev --yes >/dev/null 2>&1
+  else
+    NC77_TEST_KILL_AFTER=$at "$bin" install --dev --yes >/dev/null 2>&1
+  fi
+  echo "  install killed after: $at"
+  [[ $at == *s ]] || check "the kill after $at left a manifest to undo from" test -f "$state/manifest.json"
+  if (( n % 2 )); then
+    run "install after the kill ($at)" install --dev --yes
+    shell_ready
+    check "our bar is in use (killed after $at, installed again)" eventually 20 bar_is_ours
+    doctor "0 1"
+    check "doctor reports no failure (killed after $at, installed again)" eval '! grep -q "^FAIL" <<<"$doctor_out"'
+  fi
+  run "uninstall (killed after $at)" uninstall --yes
   shell_ready
-  check "the home is as it was (killed after $secs s, then uninstalled)" same_home
+  check "the home is as it was (killed after $at)" same_home
 done
-timeout -s KILL 4 "$bin" install --dev --yes >/dev/null 2>&1
-echo "  killed install after 4 s"
-run "install after a killed install" install --dev --yes
+"$bin" install --dev --yes >/dev/null 2>&1
+timeout -s KILL 3 "$bin" uninstall --yes >/dev/null 2>&1
+echo "  uninstall killed after 3 s"
+run "uninstall after a killed uninstall" uninstall --yes
 shell_ready
-check "our bar is in use" eventually 20 bar_is_ours
-doctor "0 1"
-check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
-run "uninstall" uninstall --yes
-shell_ready
-check "the home is as it was before install (after kill and re-run)" same_home
+check "the home is as it was (uninstall killed, then run again)" same_home
 
 step "no write outside the home"
 # omarchy theme set itself writes the browsers' colour policy

@@ -487,6 +487,13 @@ summary() {
   echo "Every change is recorded in $manifest; omarchy-2077 uninstall reverses it."
 }
 
+# For tests/install: NC77_TEST_KILL_AFTER=<step> kills install right after
+# that step, as a power cut or a closed terminal would.
+stopped_after() {
+  [[ ${NC77_TEST_KILL_AFTER:-} == "$1" ]] && kill -KILL $$
+  return 0
+}
+
 install() {
   local mode=copy arg yes=0
   for arg; do
@@ -514,20 +521,22 @@ install() {
   # Installing again is the way out of safe mode after an update: the parked
   # plugins go back first, so that what follows replaces them as usual.
   unpark
+  stopped_after unpark
 
-  install_theme "$mode"
-  keep_background
-  install_fonts
-  install_sounds
-  install_plugins
-  install_apps
-  install_hub
-  install_hooks
+  install_theme "$mode"; stopped_after theme
+  keep_background; stopped_after background
+  install_fonts; stopped_after fonts
+  install_sounds; stopped_after sounds
+  install_plugins; stopped_after plugins
+  install_apps; stopped_after apps
+  install_hub; stopped_after hub
+  install_hooks; stopped_after hooks
   rm -f "$safe_file" "$state/bar-handed-back"
   # doctor reads the shell's log from here on.
   edit_manifest --argjson t "$(date +%s)" '.installed_at = $t'
 
   omarchy-theme-set "$theme" || die "omarchy-theme-set $theme failed; the files are installed, run omarchy-2077 uninstall to remove them"
+  stopped_after theme-set
   reload_shell
   log "installed ($mode); theme: $(omarchy-theme-current 2>/dev/null || echo "$theme")"
 }

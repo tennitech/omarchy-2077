@@ -31,7 +31,7 @@ jobs:
   install:
     # Same runner as upstream's test.yml: its /dev/shm holds the 4 GB image.
     runs-on: ubuntu-26.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
