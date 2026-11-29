@@ -80,10 +80,15 @@ setup() {
   # shellcheck disable=SC2086
   [[ -n $at ]] && hover_at $at
   pcheck "hover selects RESTART" power_is ".cursor == $(power_row restart)"
+  # Real motion onto the row first (a warp alone may not reach the layer).
   at=$(power_row_xy resume)
   # shellcheck disable=SC2086
+  [[ -n $at ]] && hover_at $at
+  pcheck "hover selects RESUME" power_is ".cursor == 0"
+  # shellcheck disable=SC2086
   [[ -n $at ]] && click_at $at
-  pcheck "a click on RESUME closes and leaves no layer" layer_absent nc77-power 5
+  pcheck "a click on RESUME closes and leaves no layer" layer_absent nc77-power 5 ||
+    power_log "after the click: $(power_state | jq -c '{opened, cursor, asking, focus}')"
   pcheck "RESUME issued nothing" nothing_issued
   park_pointer
 
