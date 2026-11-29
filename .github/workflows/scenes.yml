@@ -28,7 +28,8 @@ jobs:
   scenes:
     # Same runner as upstream's test.yml: its /dev/shm holds the 4 GB image.
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    # About 50 scenes, the gallery and two motion passes: 18 to 30 minutes.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 

@@ -88,7 +88,9 @@ doctor() {
 # removes), and files that Omarchy and the session keep rewriting whatever we
 # do: the agent usage the stock bar polls (agents/usage), the live
 # notification list, and theme.generation, which every omarchy theme set
-# bumps (switching to our theme and back must change it).
+# bumps (switching to our theme and back must change it). Also gvfsd-metadata's
+# journal (~/.local/share/gvfs-metadata), which that daemon rewrites on its
+# own; nothing of ours sets file metadata.
 snapshot() {
   (
     cd ~ || exit 1
@@ -96,7 +98,8 @@ snapshot() {
       -o -path ./.local/state/wireplumber -o -path ./.local/share/recently-used.xbel
       -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history
       -o -path ./.local/state/omarchy/agents/usage -o -path ./.local/state/omarchy/notifications/live.json
-      -o -path ./.local/state/omarchy/current/theme.generation \) -prune)
+      -o -path ./.local/state/omarchy/current/theme.generation
+      -o -path ./.local/share/gvfs-metadata \) -prune)
     {
       find . -xdev "${skip[@]}" -o -type d -printf 'd %p\n' -o -type l -printf 'l %p -> %l\n'
       find . -xdev "${skip[@]}" -o -type f -print0 | xargs -0 -r sha256sum |
