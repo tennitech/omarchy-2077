@@ -1,0 +1,14 @@
+// The "Omarchy 2077" submenu under Setup in the Omarchy menu (T21). omarchy-2077
+// install copies the entries between the braces into the marked block of
+// ~/.config/omarchy/extensions/omarchy-menu.jsonc, with @BIN@ replaced by the
+// path of bin/omarchy-2077; uninstall cuts the block out again. One entry per
+// line, each ending in a comma.
+{
+  "setup.omarchy-2077": {"icon":"","label":"Omarchy 2077","description":"Settings hub, FX, sounds, safe mode, update and uninstall"},
+  "setup.omarchy-2077.hub": {"icon":"","label":"Settings Hub","action":"omarchy-shell shell toggle nc77.hub '{\"tab\":\"sound\"}'"},
+  "setup.omarchy-2077.fx": {"icon":"","label":"FX Level","description":"Screen effects: off, subtle or full","action":"omarchy-shell shell toggle nc77.hub '{\"tab\":\"graphics\"}'"},
+  "setup.omarchy-2077.sfx": {"icon":"","label":"Interface Sounds","checked":"! jq -e '.enabled == false' ~/.config/omarchy-2077/sfx.json >/dev/null 2>&1","action":"if jq -e '.enabled == false' ~/.config/omarchy-2077/sfx.json >/dev/null 2>&1; then '@BIN@' sfx on; else '@BIN@' sfx off; fi"},
+  "setup.omarchy-2077.safe": {"icon":"","label":"Safe Mode","description":"The stock bar and menu, the theme kept","checked":"[[ -f ~/.local/state/omarchy-2077/safe.json ]]","action":"if [[ -f ~/.local/state/omarchy-2077/safe.json ]]; then '@BIN@' safe off; else '@BIN@' safe on; fi"},
+  "setup.omarchy-2077.update": {"icon":"","label":"Update","action":"omarchy-launch-floating-terminal-with-presentation \"'@BIN@' update\""},
+  "setup.omarchy-2077.uninstall": {"icon":"","label":"Uninstall","action":"omarchy-launch-floating-terminal-with-presentation \"'@BIN@' uninstall\""},
+}
