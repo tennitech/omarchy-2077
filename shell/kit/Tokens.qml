@@ -12,6 +12,7 @@ QtObject {
   component ColorTokens: QtObject {
     readonly property color red: "#FF6159"
     readonly property color redDim: "#932D2A"
+    readonly property color redMenu: "#F35647"
     readonly property color redRow: "#7E2626"
     readonly property color redDark: "#431618"
     readonly property color cyan: "#5EF6FF"
@@ -72,12 +73,17 @@ QtObject {
     readonly property color brightCyan: "#A6FBFF"
     readonly property color brightBlue: "#7FB4FF"
     readonly property color brightMagenta: "#FF6AC1"
+    readonly property color splashBackground: "#0E0E17"
+    readonly property color splashForeground: "#FF6159"
+    readonly property color splashAccent: "#5EF6FF"
+    readonly property color splashError: "#FFD741"
   }
 
   component FontFamilyTokens: QtObject {
     readonly property string ui: "Rajdhani"
     readonly property string display: "Rajdhani"
     readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string glyph: "omarchy"
     readonly property string deco: "Orbitron"
     readonly property string diegetic: "Chakra Petch"
   }
@@ -99,22 +105,43 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: true
     readonly property real tracking: 0.08
+    readonly property int line: 0
+  }
+
+  component TypeMicroLabelTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 9
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+    readonly property int line: 0
   }
 
   component TypeHintTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 20
-    readonly property int weight: 500
+    readonly property int px: 24
+    readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.039
+    readonly property int line: 0
   }
 
   component TypeBodyTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 23
+    readonly property int px: 22
+    readonly property int weight: 600
+    readonly property bool caps: false
+    readonly property real tracking: -0.026
+    readonly property int line: 0
+  }
+
+  component TypeMessageTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 25
     readonly property int weight: 500
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.042
+    readonly property int line: 28
   }
 
   component TypeBodyMinTokens: QtObject {
@@ -123,6 +150,7 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeBodySmTokens: QtObject {
@@ -131,30 +159,79 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
   }
 
   component TypeControlTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 20
+    readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: -0.04
+    readonly property int line: 0
+  }
+
+  component TypeLabelTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 23
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.045
+    readonly property int line: 0
+  }
+
+  component TypeRowSubTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 21
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.043
+    readonly property int line: 0
+  }
+
+  component TypeHubTabTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 20
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.085
+    readonly property int line: 0
+  }
+
+  component TypeHubTabOnTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 24
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.07
+    readonly property int line: 0
   }
 
   component TypeTabTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 26
+    readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property real tracking: 0.02
+    readonly property real tracking: -0.0555
+    readonly property int line: 0
+  }
+
+  component TypeTabOnTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 27
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: -0.042
+    readonly property int line: 0
   }
 
   component TypeMenuTokens: QtObject {
     readonly property string family: "Rajdhani"
-    readonly property int px: 28
+    readonly property int px: 27
     readonly property int weight: 500
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.037
+    readonly property int line: 0
   }
 
   component TypeHeadingTokens: QtObject {
@@ -162,7 +239,8 @@ QtObject {
     readonly property int px: 27
     readonly property int weight: 600
     readonly property bool caps: true
-    readonly property int tracking: 0
+    readonly property real tracking: -0.035
+    readonly property int line: 0
   }
 
   component TypeSectionTokens: QtObject {
@@ -170,7 +248,8 @@ QtObject {
     readonly property int px: 22
     readonly property int weight: 600
     readonly property bool caps: false
-    readonly property int tracking: 0
+    readonly property real tracking: 0.005
+    readonly property int line: 0
   }
 
   component TypeStatTokens: QtObject {
@@ -179,6 +258,34 @@ QtObject {
     readonly property int weight: 500
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
+  }
+
+  component TypeResourceTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 31
+    readonly property int weight: 500
+    readonly property bool caps: false
+    readonly property real tracking: -0.026
+    readonly property int line: 0
+  }
+
+  component TypeBarDateTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 14
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+    readonly property int line: 0
+  }
+
+  component TypeScreenTitleTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 32
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.027
+    readonly property int line: 0
   }
 
   component TypeTitleTokens: QtObject {
@@ -187,21 +294,102 @@ QtObject {
     readonly property int weight: 600
     readonly property bool caps: false
     readonly property int tracking: 0
+    readonly property int line: 0
+  }
+
+  component TypeToastLabelTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 20
+    readonly property int weight: 600
+    readonly property bool caps: true
+    readonly property real tracking: -0.03
+    readonly property int line: 0
+  }
+
+  component TypeToastTitleTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 27
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.04
+    readonly property int line: 0
+  }
+
+  component TypeToastNameTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 30
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property real tracking: 0.02
+    readonly property int line: 0
+  }
+
+  component TypePromptTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 30
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property int tracking: 0
+    readonly property int line: 0
+  }
+
+  component TypeBootTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 26
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.06
+    readonly property int line: 0
+  }
+
+  component TypeBootSmallTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 13
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.08
+    readonly property int line: 0
+  }
+
+  component TypeTagTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 25
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.3
+    readonly property int line: 0
   }
 
   component TypeTokens: QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
+    readonly property TypeMicroLabelTokens microLabel: TypeMicroLabelTokens {}
     readonly property TypeHintTokens hint: TypeHintTokens {}
     readonly property TypeBodyTokens body: TypeBodyTokens {}
+    readonly property TypeMessageTokens message: TypeMessageTokens {}
     readonly property TypeBodyMinTokens bodyMin: TypeBodyMinTokens {}
     readonly property TypeBodySmTokens bodySm: TypeBodySmTokens {}
     readonly property TypeControlTokens control: TypeControlTokens {}
+    readonly property TypeLabelTokens label: TypeLabelTokens {}
+    readonly property TypeRowSubTokens rowSub: TypeRowSubTokens {}
+    readonly property TypeHubTabTokens hubTab: TypeHubTabTokens {}
+    readonly property TypeHubTabOnTokens hubTabOn: TypeHubTabOnTokens {}
     readonly property TypeTabTokens tab: TypeTabTokens {}
+    readonly property TypeTabOnTokens tabOn: TypeTabOnTokens {}
     readonly property TypeMenuTokens menu: TypeMenuTokens {}
     readonly property TypeHeadingTokens heading: TypeHeadingTokens {}
     readonly property TypeSectionTokens section: TypeSectionTokens {}
     readonly property TypeStatTokens stat: TypeStatTokens {}
+    readonly property TypeResourceTokens resource: TypeResourceTokens {}
+    readonly property TypeBarDateTokens barDate: TypeBarDateTokens {}
+    readonly property TypeScreenTitleTokens screenTitle: TypeScreenTitleTokens {}
     readonly property TypeTitleTokens title: TypeTitleTokens {}
+    readonly property TypeToastLabelTokens toastLabel: TypeToastLabelTokens {}
+    readonly property TypeToastTitleTokens toastTitle: TypeToastTitleTokens {}
+    readonly property TypeToastNameTokens toastName: TypeToastNameTokens {}
+    readonly property TypePromptTokens prompt: TypePromptTokens {}
+    readonly property TypeBootTokens boot: TypeBootTokens {}
+    readonly property TypeBootSmallTokens bootSmall: TypeBootSmallTokens {}
+    readonly property TypeTagTokens tag: TypeTagTokens {}
   }
 
   component ShapeChamferTokens: QtObject {
@@ -212,10 +400,18 @@ QtObject {
     readonly property int toggle: 13
   }
 
+  component ShapeTabDropLensTokens: QtObject {
+    readonly property int tab: 0
+    readonly property int hubTab: 5
+  }
+
   component ShapeKeyChipTokens: QtObject {
-    readonly property int size: 26
+    readonly property int size: 30
     readonly property int radius: 3
     readonly property real stroke: 1.5
+    readonly property int low: 20
+    readonly property int mark: 15
+    readonly property int gap: 6
   }
 
   component ShapeBracketTokens: QtObject {
@@ -226,6 +422,7 @@ QtObject {
   component ShapeRuleTokens: QtObject {
     readonly property int notch: 16
     readonly property int fadeLength: 120
+    readonly property real hair: 1.4
   }
 
   component ShapeBarRuleTokens: QtObject {
@@ -234,16 +431,307 @@ QtObject {
     readonly property int sagitta: 3
   }
 
+  component ShapeHubBarPipTokens: QtObject {
+    readonly property int pitch: 16
+    readonly property int h: 4
+    readonly property int tick: 2
+  }
+
+  component ShapeHubBarTokens: QtObject {
+    readonly property int h: 40
+    readonly property int edge: 52
+    readonly property int pad: 31
+    readonly property int line: 16
+    readonly property int statBaseline: 27
+    readonly property int resourceBaseline: 32
+    readonly property int pipTop: 33
+    readonly property int statGap: 11
+    readonly property int blockGap: 22
+    readonly property int slotGap: 13
+    readonly property int slotPitch: 36
+    readonly property int tabPitch: 161
+    readonly property int tabSpan: 887
+    readonly property ShapeHubBarPipTokens pip: ShapeHubBarPipTokens {}
+    readonly property int wash: 12
+    readonly property int microGap: 3
+    readonly property int marquee: 180
+    readonly property int dateGap: 8
+    readonly property int nameCount: 14
+    readonly property int tabNameCount: 10
+  }
+
+  component ShapeLensHubTokens: QtObject {
+    readonly property real sagitta: 4.3
+    readonly property int fringe: 0
+  }
+
+  component ShapeLensMenuTokens: QtObject {
+    readonly property int sagitta: 22
+    readonly property real fringe: 0.0012
+  }
+
+  component ShapeLensDialogTokens: QtObject {
+    readonly property int sagitta: 49
+    readonly property real fringe: 0.003
+  }
+
+  component ShapeLensTokens: QtObject {
+    readonly property ShapeLensHubTokens hub: ShapeLensHubTokens {}
+    readonly property ShapeLensMenuTokens menu: ShapeLensMenuTokens {}
+    readonly property ShapeLensDialogTokens dialog: ShapeLensDialogTokens {}
+  }
+
   component ShapeScanlineTokens: QtObject {
     readonly property int period: 3
     readonly property real alpha: 0.1
     readonly property real grainAlpha: 0.02
   }
 
+  component ShapeGlassTokens: QtObject {
+    readonly property real alpha: 0.27
+    readonly property real across: 0.45
+    readonly property real riseFrom: 0.25
+    readonly property real riseTo: 0.4
+    readonly property real fadeFrom: 0.72
+    readonly property real fadeTo: 0.05
+    readonly property real lineAlpha: 0.3
+    readonly property real shade: 0.3
+    readonly property real streak: 0.3
+    readonly property int streakLength: 140
+    readonly property int edge: 2
+    readonly property real edgeAlpha: 0.28
+    readonly property real edgeAcross: 0.75
+    readonly property int spill: 16
+    readonly property real spillAlpha: 0.08
+  }
+
   component ShapeGlowTokens: QtObject {
     readonly property int blur: 12
     readonly property real alpha: 0.55
     readonly property int reach: 12
+  }
+
+  component ShapeBloomTokens: QtObject {
+    readonly property int reach: 1
+    readonly property real alpha: 0.8
+    readonly property real floor: 0.8
+  }
+
+  component ShapeHoloTokens: QtObject {
+    readonly property int size: 128
+    readonly property int split: 2
+    readonly property int haloReach: 32
+    readonly property real haloAlpha: 0.8
+  }
+
+  component ShapeMenuColumnTokens: QtObject {
+    readonly property int glassX: 137
+    readonly property int glassWidth: 463
+    readonly property int wordmarkX: 98
+    readonly property int wordmarkY: 248
+    readonly property int wordmarkWidth: 512
+    readonly property int itemX: 178
+    readonly property int itemY: 438
+    readonly property real itemPitch: 55.5
+    readonly property int listEnd: 940
+    readonly property int filterY: 372
+    readonly property int crumbY: 420
+    readonly property int versionX: 151
+    readonly property int versionWidth: 439
+    readonly property int codeY: 950
+    readonly property int ruleY: 954
+    readonly property int versionY: 982
+    readonly property int microTopY: 92
+    readonly property int microAY: 1006
+    readonly property int microBY: 1036
+    readonly property int hintRight: 1828
+    readonly property int hintY: 1001
+    readonly property int cardRight: 1839
+    readonly property int cardWidth: 515
+    readonly property int cardY: 438
+    readonly property real scrimAlpha: 0.9
+  }
+
+  component ShapeLauncherTokens: QtObject {
+    readonly property int gridX: 680
+    readonly property int gridY: 236
+    readonly property int pitchX: 122
+    readonly property int pitchY: 110
+    readonly property int columns: 6
+    readonly property int gridEnd: 960
+    readonly property int tabsY: 130
+    readonly property int headingY: 196
+    readonly property int cardX: 1440
+    readonly property int cardY: 236
+    readonly property int iconSize: 96
+  }
+
+  component ShapeDialogWellTokens: QtObject {
+    readonly property int x: 58
+    readonly property int y: 12
+    readonly property int w: 168
+    readonly property int h: 95
+  }
+
+  component ShapeDialogIconTokens: QtObject {
+    readonly property int x: 141
+    readonly property real y: 57.5
+  }
+
+  component ShapeDialogTextTokens: QtObject {
+    readonly property int x: 250
+    readonly property int baseline: 32
+    readonly property int w: 424
+  }
+
+  component ShapeDialogButtonTokens: QtObject {
+    readonly property int w: 163
+    readonly property int gap: 5
+    readonly property int top: 24
+    readonly property int overhang: 15
+  }
+
+  component ShapeDialogTokens: QtObject {
+    readonly property int w: 679
+    readonly property int h: 122
+    readonly property int lip: 46
+    readonly property ShapeDialogWellTokens well: ShapeDialogWellTokens {}
+    readonly property ShapeDialogIconTokens icon: ShapeDialogIconTokens {}
+    readonly property ShapeDialogTextTokens text: ShapeDialogTextTokens {}
+    readonly property ShapeDialogButtonTokens button: ShapeDialogButtonTokens {}
+    readonly property real dim: 0.72
+  }
+
+  component ShapeOsdTokens: QtObject {
+    readonly property int w: 520
+    readonly property int h: 84
+    readonly property int bottom: 67
+    readonly property int pad: 35
+    readonly property int labelBaseline: 25
+    readonly property int controlTop: 34
+  }
+
+  component ShapeThumbTokens: QtObject {
+    readonly property int w: 155
+    readonly property int h: 87
+  }
+
+  component ShapeStrengthTokens: QtObject {
+    readonly property int bars: 4
+    readonly property int w: 4
+    readonly property int gap: 2
+    readonly property int h: 18
+  }
+
+  component ShapeSettingsTokens: QtObject {
+    readonly property int tabsY: 51
+    readonly property int ruleX: 40
+    readonly property int ruleY: 70
+    readonly property int ruleW: 1840
+    readonly property int microTopX: 40
+    readonly property int microTopY: 70
+    readonly property int columnTop: 162
+    readonly property int columnBottom: 858
+    readonly property int columnFade: 24
+    readonly property int bandX: 484
+    readonly property int bandW: 926
+    readonly property int bandText: 495
+    readonly property int bandBaseline: 28
+    readonly property int bandLead: 4
+    readonly property int bandTail: 13
+    readonly property int labelBaseline: 21
+    readonly property int scrollbarX: 1442
+    readonly property int scrollbarY: 169
+    readonly property int scrollbarH: 661
+    readonly property int sideX: 1489
+    readonly property int sideY: 466
+    readonly property int sidePitch: 73
+    readonly property int sideW: 256
+    readonly property int defaultsY: 918
+    readonly property int defaultsW: 200
+    readonly property int hintsRight: 1828
+    readonly property int hintsY: 998
+    readonly property int edgeLeft: 18
+    readonly property int edgeRight: 1893
+    readonly property int edgeLabelX: 31
+    readonly property int edgeLabelY: 480
+    readonly property int edgeLabelChars: 22
+    readonly property int edgeMarkX: 11
+    readonly property int edgeMarkY: 516
+    readonly property int edgeMark: 4
+    readonly property int footMarkX: 50
+    readonly property int footMarkY: 992
+    readonly property int footMark: 25
+    readonly property int footTextX: 82
+    readonly property int footTextY: 995
+    readonly property int codeX: 815
+    readonly property int codeY: 1048
+    readonly property int codeChars: 24
+    readonly property int codeArrow: 27
+  }
+
+  component ShapeToastTokens: QtObject {
+    readonly property int w: 460
+    readonly property int gap: 12
+    readonly property int max: 4
+    readonly property int inset: 16
+    readonly property int padX: 14
+    readonly property int padY: 10
+    readonly property int icon: 56
+    readonly property int iconGap: 8
+    readonly property int catBox: 22
+    readonly property int catGap: 8
+    readonly property int labelBaseline: 24
+    readonly property int titleBaseline: 61
+    readonly property int lineGap: 6
+    readonly property int portrait: 48
+    readonly property int nameH: 50
+    readonly property int nameLip: 7
+    readonly property int nameGap: 4
+    readonly property int bannerH: 50
+    readonly property int chevron: 20
+    readonly property int lip: 24
+    readonly property int lipGap: 4
+    readonly property int strip: 31
+    readonly property int band: 44
+    readonly property int hazard: 10
+    readonly property int progressGap: 10
+    readonly property int buttonGap: 6
+    readonly property int buttonsTop: 8
+    readonly property int chipH: 28
+    readonly property real backAlpha: 0.8
+    readonly property real glassAlpha: 0.3
+    readonly property real lipAlpha: 0.75
+  }
+
+  component ShapeTitleTokens: QtObject {
+    readonly property int promptX: 803
+    readonly property int promptY: 855
+    readonly property int promptW: 312
+    readonly property int promptH: 48
+    readonly property int promptPad: 17
+    readonly property int promptGap: 8
+    readonly property int keyChip: 25
+    readonly property int captionGap: 3
+    readonly property int legalX: 845
+    readonly property int legalY: 920
+    readonly property int legalW: 229
+    readonly property int legalH: 21
+    readonly property int codeX: 853
+    readonly property int codeY: 946
+    readonly property int ruleX: 432
+    readonly property int ruleY: 965
+    readonly property int ruleW: 1077
+    readonly property int bootX: 866
+    readonly property int bootW: 186
+    readonly property int bootRowGap: 5
+    readonly property int tagX: 745
+    readonly property int tagY: 80
+    readonly property int markX: 1798
+    readonly property int markY: 198
+    readonly property int markSize: 30
+    readonly property real fillAlpha: 0.55
+    readonly property real tagTurn: 6.5
   }
 
   component ShapeTokens: QtObject {
@@ -254,6 +742,12 @@ QtObject {
     readonly property int controlHeight: 40
     readonly property int toggleHeight: 38
     readonly property int rowPitch: 47
+    readonly property int tabGap: 19
+    readonly property int tabIconSize: 22
+    readonly property int tabDrop: 5
+    readonly property ShapeTabDropLensTokens tabDropLens: ShapeTabDropLensTokens {}
+    readonly property int tabIconRise: 7
+    readonly property int tabIconOut: 4
     readonly property int controlWidth: 450
     readonly property int toggleGap: 6
     readonly property int labelColumnX: 505
@@ -267,12 +761,26 @@ QtObject {
     readonly property ShapeBracketTokens bracket: ShapeBracketTokens {}
     readonly property ShapeRuleTokens rule: ShapeRuleTokens {}
     readonly property ShapeBarRuleTokens barRule: ShapeBarRuleTokens {}
+    readonly property ShapeHubBarTokens hubBar: ShapeHubBarTokens {}
+    readonly property ShapeLensTokens lens: ShapeLensTokens {}
     readonly property ShapeScanlineTokens scanline: ShapeScanlineTokens {}
+    readonly property ShapeGlassTokens glass: ShapeGlassTokens {}
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
+    readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
+    readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
+    readonly property ShapeMenuColumnTokens menuColumn: ShapeMenuColumnTokens {}
+    readonly property ShapeLauncherTokens launcher: ShapeLauncherTokens {}
+    readonly property ShapeDialogTokens dialog: ShapeDialogTokens {}
+    readonly property ShapeOsdTokens osd: ShapeOsdTokens {}
+    readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
+    readonly property ShapeStrengthTokens strength: ShapeStrengthTokens {}
+    readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
+    readonly property ShapeToastTokens toast: ShapeToastTokens {}
+    readonly property ShapeTitleTokens title: ShapeTitleTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {
-    readonly property int ms: 220
+    readonly property int ms: 133
     readonly property int steps: 4
     readonly property int maxOffsetPx: 14
     readonly property int rgbSplitPx: 3
@@ -288,14 +796,140 @@ QtObject {
     readonly property int count: 2
   }
 
+  component MotionHoloTokens: QtObject {
+    readonly property int settleMs: 133
+    readonly property int driftMs: 1000
+  }
+
+  component MotionKeepModeTokens: QtObject {
+    readonly property int ms: 15000
+  }
+
+  component MotionValueTokens: QtObject {
+    readonly property int swapMs: 0
+  }
+
+  component MotionSelectTokens: QtObject {
+    readonly property int bracketMs: 83
+    readonly property int assembleMs: 67
+    readonly property int swapDelayFrames: 1
+  }
+
+  component MotionFillTokens: QtObject {
+    readonly property int delayMs: 133
+    readonly property int riseMs: 33
+    readonly property int riseSettingsMs: 17
+    readonly property int holdMs: 67
+    readonly property int tintMs: 33
+    readonly property int clearMs: 33
+    readonly property int drainMs: 200
+    readonly property int drainSettingsMs: 100
+    readonly property int firstWipeMs: 517
+    readonly property real brightAlpha: 0.8
+    readonly property real tintAlpha: 0.35
+  }
+
+  component MotionPressTokens: QtObject {
+    readonly property int flashMs: 250
+    readonly property int flashSliderMs: 300
+  }
+
+  component MotionHubTabTokens: QtObject {
+    readonly property int underlineDelayFrames: 4
+    readonly property int underlineMs: 267
+    readonly property int underlineLongMs: 367
+    readonly property int shortMovePx: 60
+    readonly property int longMovePx: 125
+    readonly property int pageFadeMs: 217
+    readonly property int pageFadeLongMs: 433
+  }
+
+  component MotionDialogTokens: QtObject {
+    readonly property int previewFlashFrames: 1
+    readonly property int backdropDimMs: 217
+    readonly property int barDelayMs: 117
+    readonly property int barMs: 150
+    readonly property int widenDelayMs: 267
+    readonly property int widenMs: 150
+    readonly property int contentDelayMs: 333
+    readonly property int contentFadeMs: 117
+    readonly property int buttonDelayMs: 483
+    readonly property int buttonFadeMs: 50
+    readonly property int openMs: 533
+    readonly property int closeFadeMs: 100
+    readonly property int closeMs: 167
+  }
+
+  component MotionMenuTokens: QtObject {
+    readonly property int itemDelayMs: 267
+    readonly property int itemFadeMs: 67
+  }
+
+  component MotionToastTokens: QtObject {
+    readonly property int previewFlashFrames: 1
+    readonly property int headerTypeMs: 233
+    readonly property int cardBuildMs: 333
+    readonly property int blockRevealMs: 300
+    readonly property int blinkOffFrames: 2
+    readonly property int flickerMs: 133
+    readonly property int totalMs: 1300
+    readonly property int outMs: 167
+    readonly property int slidePx: 24
+    readonly property int slideSteps: 4
+  }
+
+  component MotionSubmenuTokens: QtObject {
+    readonly property int ghostFrames: 3
+    readonly property int exitMs: 67
+    readonly property int buildMs: 267
+  }
+
+  component MotionIdleTokens: QtObject {
+    readonly property int streakStepFrames: 5
+  }
+
+  component MotionBarTokens: QtObject {
+    readonly property int memoryPollMs: 5000
+    readonly property int marqueePxPerSecond: 40
+    readonly property int marqueePauseMs: 1200
+  }
+
+  component MotionOsdTokens: QtObject {
+    readonly property int exitMs: 167
+  }
+
+  component MotionTitleTokens: QtObject {
+    readonly property int autoMs: 6000
+    readonly property int bootMs: 1500
+    readonly property int driftMs: 24000
+    readonly property int driftPx: 14
+  }
+
   component MotionTokens: QtObject {
     readonly property int fast: 90
     readonly property int base: 160
     readonly property int slow: 280
     readonly property var ease: [0.23, 1, 0.32, 1]
+    readonly property real frameMs: 16.7
+    readonly property int maxMs: 300
     readonly property MotionGlitchInTokens glitchIn: MotionGlitchInTokens {}
     readonly property MotionTypeOnTokens typeOn: MotionTypeOnTokens {}
     readonly property MotionHoverBlinkTokens hoverBlink: MotionHoverBlinkTokens {}
+    readonly property MotionHoloTokens holo: MotionHoloTokens {}
+    readonly property MotionKeepModeTokens keepMode: MotionKeepModeTokens {}
+    readonly property MotionValueTokens value: MotionValueTokens {}
+    readonly property MotionSelectTokens select: MotionSelectTokens {}
+    readonly property MotionFillTokens fill: MotionFillTokens {}
+    readonly property MotionPressTokens press: MotionPressTokens {}
+    readonly property MotionHubTabTokens hubTab: MotionHubTabTokens {}
+    readonly property MotionDialogTokens dialog: MotionDialogTokens {}
+    readonly property MotionMenuTokens menu: MotionMenuTokens {}
+    readonly property MotionToastTokens toast: MotionToastTokens {}
+    readonly property MotionSubmenuTokens submenu: MotionSubmenuTokens {}
+    readonly property MotionIdleTokens idle: MotionIdleTokens {}
+    readonly property MotionBarTokens bar: MotionBarTokens {}
+    readonly property MotionOsdTokens osd: MotionOsdTokens {}
+    readonly property MotionTitleTokens title: MotionTitleTokens {}
   }
 
   component FxChromaticAberrationTokens: QtObject {

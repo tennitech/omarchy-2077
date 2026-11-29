@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.osd",
+  "name": "Omarchy 2077 OSD",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "Volume, brightness and status feedback as a red card at the bottom of the screen: a caps label over the settings slider, a toggle for mute and on/off states. A clone of the built-in OSD, so its IPC and every caller stay.",
+  "kinds": [
+    "panel"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "panel": "Osd.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.osd"
+  }
+}

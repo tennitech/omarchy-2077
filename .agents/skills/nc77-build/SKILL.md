@@ -12,7 +12,7 @@ tools/bootstrap.sh            # once per machine
 tools/vm up                   # once per session; leaves the VM running
 tools/vm sync                 # copy tree + install --dev (theme symlinked; plugins copied with kit/, ADR-001)
 tools/shots scenes <scene…>   # capture + side-by-side into out/
-tools/vm sh 'journalctl --user -b -t quickshell --no-pager | tail -50'   # shell log: QML errors land here
+tools/vm sh 'journalctl --user -b -t omarchy-shell --no-pager | tail -50'   # shell log: QML errors land here
 tools/check                   # before every commit
 ```
 

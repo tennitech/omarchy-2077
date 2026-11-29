@@ -1,0 +1,22 @@
+{
+  "events": [
+    "hover",
+    "select",
+    "back",
+    "open",
+    "close",
+    "tab",
+    "toggle-on",
+    "toggle-off",
+    "slider-tick",
+    "notify",
+    "notify-urgent",
+    "error",
+    "confirm",
+    "boot",
+    "unlock",
+    "screenshot"
+  ],
+  "defaultVolume": 0.35,
+  "hoverGapMs": 40
+}

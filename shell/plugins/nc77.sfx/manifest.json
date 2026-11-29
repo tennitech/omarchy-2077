@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.sfx",
+  "name": "Omarchy 2077 Sounds",
+  "version": "0.1.0",
+  "author": "omarchy-2077",
+  "description": "Plays the interface sound effects for the Omarchy 2077 plugins from a preloaded sound pack.",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

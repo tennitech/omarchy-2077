@@ -94,7 +94,7 @@ Exact readings with `tools/px.py` (`row`/`col` run lengths and component boxes b
 | Item 4 text `CREDITS` | 193 | 621 | 81 | 20 | `#f25646` | |
 | Item 5 text `QUIT GAME` | 193 | 677 | 104 | 19 | `#f25646` | Q tail reaches y 699 |
 | Item pitch | | | | 55.5 | | text tops 455, 510, 566, 621, 677 |
-| Version rule | 151 | 888 | 375 | 2 | `#6c2c2c` | version text `1.03` at 151,902, 34x14 |
+| Version rule | 151 | 888 | 439 | 2 | `#6c2c2c` | version text `1.03` at 151,902, 34x14 |
 | Rewards box outline | 1324 | 919 | 515 | 41 | `#722222` | 1px; skewed about 1.3° (rises to the left) |
 | Rewards count chip | 1332 | 925 | 29 | 30 | `#52f2d2` | 2px cyan outline, numeral 9x14 |
 | Rewards label `My Rewards` | 1373 | 932 | 106 | 20 | `#c23e3a` | cap height 15 (mixed case) |

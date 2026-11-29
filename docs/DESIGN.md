@@ -22,6 +22,7 @@ Roles, not swatches. Use the token named in the middle column.
 |---|---|---|
 | Resting text, outlines, rules | `red` | |
 | Hovered resting text | `redHot` | brightens, never changes hue |
+| Resting menu item text on the glass column | `redMenu` | deeper than `red`; sampled from `main-menu` |
 | Disabled or far-background text, inactive outline | `redDark`, `redMid` | |
 | Solid red control fill (OFF half, selected hub row) | `redDim`, `redRow` | text on it is `red` brightened to `#FF8A80` or dark `bg` for small caps |
 | Selected/focused/active, key chips, values | `cyan` | |
@@ -37,7 +38,8 @@ Roles, not swatches. Use the token named in the middle column.
 Rules:
 
 - Never place cyan text on a red fill or red text on a cyan fill.
-- Glow is additive light of the element's own colour (blur 12, alpha 0.55), applied to cyan actives, the red bar rule and the wordmark only. Body text does not glow.
+- Glow is additive light of the element's own colour (blur 12, alpha 0.55), applied to cyan actives, the red bar rule and the wordmark only.
+- Bloom is the soft halo every bright stroke has: text, lines, outlines, key chips and icons in red, cyan, paper or gold (`shape.bloom`; Gate A review 1, item 2). It is on at FX subtle and above and absent with FX off. Dim colours (`redMid`, `redDark`, `cyanDim`) do not bloom.
 - The lime/teal pair (`lime`, `teal`) belongs to the breach-protocol look and is used only by the terminal-ui variant (terminal headers, the dev gallery, optional lock variant). Do not mix it into menus.
 - Marketing yellow `#FCEE0A` appears only on the wordmark.
 
@@ -45,7 +47,7 @@ Rules:
 
 | Style | Size / weight | Case | Colour at rest | Reference |
 |---|---|---|---|---|
-| Menu item | 26 / 500 | CAPS | red; selected cyan | `main-menu`, `pause` |
+| Menu item | 27 / 500 | CAPS | redMenu; selected cyan | `main-menu`, `pause` |
 | Settings tab | 24 / 500 | CAPS | red; active cyanHot + glow | `graphics`, `sound` |
 | Hub tab | 18 / 500 | CAPS | red; active cyanHot + icon | `inventory`, `journal` |
 | Panel heading | 26 / 600 | CAPS | red | `inventory` (WEAPONS) |
@@ -76,6 +78,7 @@ Every surface is built from these primitives (the kit, `shell/kit/`). Build them
 | `NcLabel` | Text with a style name from section 3; handles caps, tracking, glow | all text |
 | `NcMicro` | Block of generated microtext (hex pairs, serials, tiny barcode bars) seeded by a string so it is stable | decoration |
 | `NcScan` | Scanline + noise overlay (shader), clipped to its parent shape | fills |
+| `NcGlass` | Glass pane of a menu column: tint, streaked scanlines, side lines, spill (shader) | flat fill + outline |
 | `NcGlow` | Coloured blur behind an item | actives |
 | `NcSelector` | Field 450x40 with `◁ value ▷`, small pip row under the value showing position | settings |
 | `NcToggle` | Two halves 222x38 with 6px gap: `OFF | ON`; the chosen half is solid (red for OFF, cyan for ON) with dark text, the other is a ghost outline with dim text; chamfer on the outer bottom corners | settings |
@@ -102,15 +105,20 @@ Measurements already taken from `graphics.png` (see `reference/measurements.md`)
 
 ## 6. Motion
 
-The reference video (`reference` release asset, see `reference/README.md`) is the authority; T20 extracts frame strips for each transition. Until then use these starting rules:
+The reference video (`reference` release asset, see `reference/README.md`) is the authority. T20 measured it frame by frame: frame numbers, durations and strips are in `reference/motion/index.md`; the values below are rounded from there.
 
-- Things appear by **glitching in**: 3 or 4 discrete steps over ~220ms where the element is drawn offset horizontally by up to 14px in slices, with a 3px red/cyan split, then snaps to place. Not a fade and not a slide.
-- Text can **type on** (12ms per character, capped at 400ms) for titles and toasts.
-- Hover is instant: colour change plus a 2-flash blink (60ms each) of the selection frame. No easing on hover.
-- Tab change: outgoing content cuts out, incoming glitches in; the active-tab glow moves immediately.
-- Exits are faster than entrances (~120ms), a single collapse to a horizontal line, then gone.
-- Idle life: scanlines drift slowly, microtext occasionally changes a digit, one random element gets a single-frame glitch every 8 to 20 seconds. Idle motion stops entirely when animations are off or on battery.
-- Upstream rules still apply: durations through `Style.duration()`, nothing over 300ms except the login intro, no bounce.
+- **Values swap instantly.** Toggle, selector, slider step and settings tab: one frame, no slide, no fade. Commit on the press frame.
+- **Selection is bracket travel.** The four corner brackets travel to the new row in ~80ms; outline and text colour swap on the next frame. First selection: brackets open out from the row's right end in ~65ms.
+- **Fill flash** follows a selection arrival by ~130ms: full-row cyan fill (1 or 2 frames to full), held ~65ms, drained to the selected tint and cleared. On a desktop it plays over the already-changed control and never delays it.
+- **Hub tabs** swap label colours at once, cut the page and fade it in; the underline slides to the new tab (longer moves take longer). Settings tabs do not slide.
+- **Dialogs unfold** in order: backdrop dims, left accent bar grows vertically, box widens from the left, content fades, buttons fade last. Scaled to 300ms total, focusable from the first frame.
+- **Preview flash:** a dialog or toast shows its finished state for one frame, vanishes, then builds.
+- **Block-cursor reveal:** toast labels are revealed by a solid block running ahead of the characters; not a plain type-on.
+- **Slice glitch with colour split is for the logo/wordmark only** (~130ms, horizontal bands offset with colour fringing). Nothing else glitches in or splits colour. One exception: the holographic object icon (`NcHoloIcon`) shows a plain 2px colour split on appear, no slice bands, that settles in ~130ms.
+- **Blink** only on toasts: the label goes off for 2 frames after its reveal; the title dims briefly after it appears.
+- **Exits are faster than entrances:** dialogs fade out in ~100 to 170ms, toasts in ~170ms; submenus show a 3-frame ghost offset left, then cut.
+- **Idle life:** a faint streak steps under bottom microtext (~12 steps/s) and edge microtext flickers for single frames. All idle motion stops when animations are off, on battery, or with a fullscreen window.
+- **Upstream rules still apply:** durations through `Style.duration()`, nothing over 300ms except the login intro and the toast build (it never blocks input), no bounce, no ease-in.
 
 ## 7. Sound
 

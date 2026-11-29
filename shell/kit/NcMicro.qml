@@ -39,13 +39,15 @@ Column {
         required property var modelData
 
         width: Nc.line(Tokens.shape.stroke) * (modelData.w + modelData.gap)
-        height: parent.height
+        // The pitch, not parent.height: a bar made while the seed changes has
+        // no parent yet.
+        height: root.pitch
 
         Rectangle {
           visible: bar.modelData.on
           color: root.color
           width: Nc.line(Tokens.shape.stroke) * bar.modelData.w
-          height: parent.height
+          height: bar.height
         }
       }
     }
