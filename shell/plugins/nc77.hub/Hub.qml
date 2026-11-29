@@ -90,11 +90,15 @@ Item {
     root.opened = false
   }
 
+  // Hiding the hub unloads it, so the shell is asked once the key or click
+  // that closed it is done with the hub.
   function dismiss() {
     root.sfx("close")
     root.opened = false
-    if (root.shell && typeof root.shell.hide === "function")
-      root.shell.hide((root.manifest && root.manifest.id) || "nc77.hub")
+    let shell = root.shell, id = (root.manifest && root.manifest.id) || "nc77.hub"
+    Qt.callLater(function() {
+      if (shell && typeof shell.hide === "function") shell.hide(id)
+    })
   }
 
   function select(index) {
@@ -113,6 +117,16 @@ Item {
 
   function step(by) {
     select((current + by + tabs.length) % tabs.length)
+  }
+
+  // The keys go to the frame, or to the text of a field row under the
+  // cursor (KEY BINDINGS' filter), once the row exists.
+  function settleFocus() {
+    Qt.callLater(function() {
+      if (!root.opened) return
+      let row = column.currentRow
+      if (!(root.cursorShown && row && row.takeKeys())) keys.forceActiveFocus()
+    })
   }
 
   // Up/Down: through the strip (-1) and the rows that take input.
@@ -195,6 +209,17 @@ Item {
     Quickshell.execDetached(argv)
   }
 
+  // Runs a command that changes the shell's own settings (shell.json,
+  // shell.toml). The shell reloads its plugins when those change, which
+  // unloads the hub; once the command is done the hub is opened again on the
+  // tab that ran it, if it went.
+  function runAndReturn(argv) {
+    let tab = tabs[current] ? tabs[current].id : ""
+    Quickshell.execDetached(["bash", "-c", "t=$1; shift; \"$@\"; sleep 1\n"
+      + "omarchy-shell nc77.hub state 2>/dev/null | grep -q '\"opened\":true' || omarchy-shell shell summon nc77.hub \"{\\\"tab\\\":\\\"$t\\\"}\"",
+      "nc77-hub", tab].concat(argv))
+  }
+
   // Interface sounds, through the nc77.sfx service when it runs.
   function sfx(event) {
     Commons.IpcRegistry.call("nc77.sfx", "play", [event])
@@ -205,12 +230,20 @@ Item {
     let rows = pageRows, out = []
     for (let i = 0; i < rows.length; i++) {
       let r = rows[i]
+      if (typeof r.shown === "function" && r.shown() !== true) continue
       if (r.band !== undefined) {
         out.push({ band: String(r.band) })
         continue
       }
       let item = { label: typeof r.label === "function" ? String(r.label()) : String(r.label || ""), control: String(r.control || "note") }
       if (typeof r.get === "function") item.value = r.get()
+      if (r.control === "stat") item.text = String(typeof r.text === "function" ? r.text() : r.text)
+      if (r.control === "keys") {
+        let chords = typeof r.keys === "function" ? r.keys() : (r.keys || [])
+        item.text = chords.map(function(chord) {
+          return chord.map(function(k) { return k.label ? String(k.label) : "MOUSE" }).join(" + ")
+        }).join(" / ")
+      }
       if (r.control === "selector") {
         let options = typeof r.options === "function" ? r.options() : (r.options || [])
         item.text = String(options[item.value] || "")
@@ -314,7 +347,7 @@ Item {
           return
         }
         // A key that asked a question leaves the keys with the dialog.
-        if (!asker.shown) keys.forceActiveFocus()
+        if (!asker.shown) root.settleFocus()
         event.accepted = true
       }
 
@@ -476,7 +509,7 @@ Item {
         anchors.fill: parent
         onConfirmed: root.answered(true)
         onCanceled: root.answered(false)
-        onClosed: if (root.opened) keys.forceActiveFocus()
+        onClosed: if (root.opened) root.settleFocus()
       }
 
       Timer {

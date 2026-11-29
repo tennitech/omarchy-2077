@@ -26,6 +26,11 @@ Item {
     flush()
   }
 
+  // Reads the file again, after something that may have replaced it.
+  function reload() {
+    file.reload()
+  }
+
   // Changes some keys and keeps the rest.
   function update(change) {
     write(Object.assign({}, content, change))
