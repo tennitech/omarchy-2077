@@ -9,6 +9,7 @@
 # failed checks. Covers: doctor on a good install; uninstall to stock; fresh
 # install over a user's own starship.toml, GTK CSS, menu extension and bar
 # setting; install twice; safe mode on and off by hand; the post-update hook;
+# the post-boot hook showing the title screen once, and not when it is off;
 # a plugin that does not load (doctor reports and changes nothing, doctor
 # --fix turns safe mode on, install takes it off); uninstall leaving the home
 # as it was; installs killed part way, then run again or uninstalled; no
@@ -47,6 +48,13 @@ eventually() {
 shell_ready() { eventually 60 omarchy-shell shell ping >/dev/null 2>&1; }
 not_installed() { [[ ! -e $state/manifest.json ]]; }
 no_safe_file() { [[ ! -e $state/safe.json ]]; }
+title_up() { layer nc77-title; }
+title_hide() {
+  omarchy-shell shell hide nc77.title >/dev/null 2>&1 || true
+  eventually 15 eval '! title_up' || true
+}
+# The post-boot script's once-per-login marks (shell/plugins/nc77.title/post-boot.sh).
+title_marks_clear() { rm -f "${XDG_RUNTIME_DIR:-/tmp}"/nc77-title-*; }
 theme_is() { [[ $(cat ~/.local/state/omarchy/current/theme.name 2>/dev/null) == "$1" ]]; }
 
 # Runs the installer, prints its output, and checks the exit status.
@@ -172,6 +180,25 @@ omarchy-hook post-update 2>&1 | sed 's/^/  | /'
 check "the hook left safe mode off" no_safe_file
 check "our bar is still in use" bar_is_ours
 
+step "the post-boot hook and the title screen"
+check "the title plugin's post-boot script is installed" test -f "$plugins_dir/nc77.title/post-boot.sh"
+title_marks_clear
+omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+check "the post-boot hook shows the title screen" eventually 20 title_up
+title_hide
+omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+check "a second post-boot in the same login does not show it again" eval '! eventually 5 title_up'
+title_hide
+title_marks_clear
+run "title off" title off
+check "title off writes enabled false" eval "jq -e '.enabled == false' ~/.config/omarchy-2077/title.json >/dev/null"
+omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+check "with the title off the post-boot hook does not show it" eval '! eventually 5 title_up'
+title_hide
+run "title on" title on
+check "title on writes enabled true" eval "jq -e '.enabled == true' ~/.config/omarchy-2077/title.json >/dev/null"
+title_marks_clear
+
 step "a plugin that does not load"
 printf '}\n' >>"$plugins_dir/nc77.bar/Bar.qml"
 omarchy-restart-shell 2>&1 | sed 's/^/  | /'
@@ -198,6 +225,8 @@ step "uninstall leaves the home as it was"
 run "uninstall" uninstall --yes
 shell_ready
 check "no manifest left" not_installed
+check "uninstall removed the title switch" test ! -e ~/.config/omarchy-2077/title.json
+check "uninstall removed the title plugin and its post-boot script" test ! -e "$plugins_dir/nc77.title"
 check "the home is as it was before install" same_home
 
 step "installs killed part way"
