@@ -19,7 +19,7 @@ Item {
   readonly property bool band: kind === "band"
   readonly property bool usable: kind !== "band" && kind !== "note" && (typeof entry.enabled === "function" ? entry.enabled() : true)
   // The control the frame's keys act on.
-  readonly property NcControl control: kind === "selector" ? selector : kind === "slider" ? slider : kind === "toggle" ? toggle : kind === "picture" ? picture : null
+  readonly property NcControl control: kind === "selector" ? selector : kind === "slider" ? slider : kind === "toggle" ? toggle : kind === "picture" ? picture : kind === "item" ? item : null
   readonly property var options: kind === "selector" ? (typeof entry.options === "function" ? entry.options() : (entry.options || [])) : []
 
   readonly property real columnX: Nc.px(Tokens.shape.settings.bandX)
@@ -37,6 +37,11 @@ Item {
     if (kind === "selector") selector.currentIndex = Qt.binding(function() { return row.kind === "selector" ? row.entry.get() : 0 })
     else if (kind === "slider") slider.value = Qt.binding(function() { return row.kind === "slider" ? row.entry.get() : 0 })
     else if (kind === "toggle") toggle.checked = Qt.binding(function() { return row.kind === "toggle" ? row.entry.get() === true : false })
+  }
+
+  // A list row's label or value: a string, or a function giving one.
+  function itemText(spec): string {
+    return String(typeof spec === "function" ? spec() : spec)
   }
 
   function textOf(spec, value) {
@@ -66,6 +71,7 @@ Item {
   }
 
   NcLabel {
+    visible: row.kind !== "item"
     x: Nc.px(row.band ? Tokens.shape.settings.bandText : Tokens.shape.labelColumnX) - row.columnX
     y: Nc.px(row.band ? Tokens.shape.settings.bandBaseline : Tokens.shape.settings.labelBaseline) - baselineOffset
     width: row.band || row.kind === "note" ? row.width - x : Nc.px(Tokens.shape.controlColumnX - Tokens.shape.labelColumnX - Tokens.shape.chamfer.md)
@@ -135,5 +141,30 @@ Item {
     source: row.kind === "picture" && typeof row.entry.source === "function" ? row.entry.source() : ""
     onActivated: if (typeof row.entry.activate === "function") row.entry.activate()
     onActiveFocusChanged: if (activeFocus) row.picked()
+  }
+
+  // A row of a list (a network, a device): the whole width from the band's
+  // text to the controls' right edge; under the cursor it is the selected
+  // row, solid. Enter runs its first action (HubTab.qml).
+  NcListRow {
+    id: item
+
+    x: Nc.px(Tokens.shape.settings.bandText) - row.columnX
+    width: Nc.px(Tokens.shape.controlColumnX + Tokens.shape.controlWidth - Tokens.shape.settings.bandText)
+    height: Nc.px(Tokens.shape.controlHeight)
+    visible: row.kind === "item"
+    enabled: row.usable
+    selected: row.current
+    activeFocusOnTab: false
+    text: row.kind === "item" ? row.itemText(row.entry.label) : ""
+    value: row.kind === "item" && row.entry.value !== undefined ? row.itemText(row.entry.value) : ""
+    active: row.kind === "item" && typeof row.entry.active === "function" ? row.entry.active() === true : false
+    locked: row.kind === "item" && typeof row.entry.locked === "function" ? row.entry.locked() === true : row.entry.locked === true
+    bars: row.kind === "item" && typeof row.entry.bars === "function" ? row.entry.bars() : -1
+    onActivated: {
+      row.picked()
+      let acts = row.kind === "item" && typeof row.entry.actions === "function" ? row.entry.actions() : []
+      if (acts.length > 0) acts[0].run()
+    }
   }
 }

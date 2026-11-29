@@ -11,6 +11,15 @@
 //   { control: "picture", source, activate, span }       a framed picture
 //                                                        `span` rows tall; Enter
 //                                                        or a click activate()s it
+//   { label, control: "item", value, locked, bars, active, actions }
+//                                                        a list row (NcListRow,
+//                                                        the column's width):
+//                                                        value text, lock mark,
+//                                                        strength bars 0..4;
+//                                                        actions() gives
+//                                                        [{ key, label, run }],
+//                                                        the first on Enter, the
+//                                                        rest on their keys
 // get() and set(value) read and write the real state; get() is read in a
 // binding, so the control follows changes made elsewhere. options and text
 // (and label) may be functions. Optional on any control: enabled() (false dims the row
@@ -23,7 +32,8 @@
 import QtQuick
 
 Item {
-  // The frame (Hub.qml): t(key, english) for strings, run(argv), sfx(event).
+  // The frame (Hub.qml): t(key, english) for strings, run(argv), sfx(event),
+  // ask(spec, yes, no) for a question (NcConfirm), preview (test rows).
   property var hub: null
   property var rows: []
   property var side: []

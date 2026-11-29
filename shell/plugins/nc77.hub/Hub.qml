@@ -10,8 +10,10 @@
 // Keys: 1 and 3 (or Left/Right on the strip) change the tab; Up/Down move the
 // cursor through the rows, Left/Right change the value, Enter/Space flip or
 // step it, Home/End take a slider to its ends; F1 restores the tab's
-// defaults; the side buttons' keys run them; Esc closes, and the window that
-// had focus gets it back.
+// defaults; the side buttons' keys run them; on a list row (a network, a
+// device) Enter and the keys its hints show run its actions; Esc closes, and
+// the window that had focus gets it back. A tab asks before anything that
+// disconnects or may leave no picture through ask() (NcConfirm).
 pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Wayland
@@ -43,6 +45,20 @@ Item {
   readonly property var pageRows: page ? page.rows : []
   readonly property var pageSide: page ? page.side : []
   readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
+  // Sample rows for hardware the machine lacks, from a test
+  // (omarchy-shell nc77.hub preview '{"wifi":[...],"bluetooth":[...]}');
+  // a tab shows them in place of the real ones. {} is none.
+  property var preview: ({})
+  // The open question's answers (ask()).
+  property var askYes: null
+  property var askNo: null
+  // What the row under the cursor can do: a list row's actions, the first on
+  // Enter, each on its key; the hint bar shows them.
+  readonly property var rowActions: {
+    let row = column.currentRow
+    if (!cursorShown || !row || row.kind !== "item" || typeof row.entry.actions !== "function") return []
+    return row.entry.actions() || []
+  }
 
   function t(key, english) {
     return strings.t(key, english)
@@ -109,6 +125,52 @@ Item {
     }
   }
 
+  // The row's action bound to this key, run; false if there is none.
+  function runRowAction(key: int): bool {
+    let acts = rowActions
+    for (let i = 0; i < acts.length; i++) {
+      let k = String(acts[i].key || "")
+      if (k.length === 1 && k.toUpperCase().charCodeAt(0) === key) {
+        sfx("select")
+        acts[i].run()
+        return true
+      }
+    }
+    return false
+  }
+
+  // Asks through the confirm dialog: spec { text, detail, kind, icon,
+  // confirmText, cancelText, input, placeholder, timeout (ms; unanswered by
+  // then is a no) }. yes(text) gets what was typed in an input field.
+  function ask(spec, yes, no) {
+    asker.text = String(spec.text || "")
+    asker.detail = String(spec.detail || "")
+    asker.kind = String(spec.kind || "destructive")
+    asker.icon = String(spec.icon || "")
+    asker.input = String(spec.input || "")
+    asker.placeholder = String(spec.placeholder || "")
+    asker.confirmText = String(spec.confirmText || t("confirm", "Confirm"))
+    asker.cancelText = String(spec.cancelText || t("cancel", "Cancel"))
+    root.askYes = yes || null
+    root.askNo = no || null
+    askTimer.stop()
+    if (spec.timeout > 0) {
+      askTimer.interval = spec.timeout
+      askTimer.start()
+    }
+    sfx("open")
+    asker.open()
+  }
+
+  function answered(yes: bool) {
+    askTimer.stop()
+    let f = yes ? root.askYes : root.askNo
+    let typed = asker.inputText
+    root.askYes = null
+    root.askNo = null
+    if (typeof f === "function") f(typed)
+  }
+
   // Every row of the tab that has a `reset` value gets it (DEFAULTS, F1).
   function restoreDefaults() {
     let rows = pageRows
@@ -153,12 +215,22 @@ Item {
         let options = typeof r.options === "function" ? r.options() : (r.options || [])
         item.text = String(options[item.value] || "")
       }
+      if (r.control === "item") {
+        if (r.value !== undefined) item.text = String(typeof r.value === "function" ? r.value() : r.value)
+        if (typeof r.bars === "function") item.bars = r.bars()
+        item.locked = typeof r.locked === "function" ? r.locked() === true : r.locked === true
+        if (typeof r.active === "function") item.active = r.active() === true
+        if (typeof r.actions === "function") item.actions = r.actions().map(function(a) { return String(a.label) })
+      }
       if (typeof r.enabled === "function") item.enabled = r.enabled()
       out.push(item)
     }
     return {
       opened: opened, tab: tabs[current].id, cursor: cursorShown ? cursor : null,
-      fx: fxLevel, info: page ? page.info : null, rows: out, side: pageSide.map(function(s) { return String(s.label) })
+      fx: fxLevel, info: page ? page.info : null, rows: out, side: pageSide.map(function(s) { return String(s.label) }),
+      hints: rowActions.map(function(a) { return String(a.key) + " " + String(a.label) }),
+      asking: asker.shown ? { text: asker.text, input: asker.input, focus: asker.current === 0 ? "confirm" : "cancel" } : null,
+      preview: Object.keys(preview).length > 0
     }
   }
 
@@ -188,6 +260,16 @@ Item {
     function state(): string {
       return JSON.stringify(root.describe())
     }
+
+    // Test only: sample rows for hardware the machine lacks; "{}" clears.
+    function preview(json: string): string {
+      try {
+        root.preview = JSON.parse(json || "{}") || {}
+      } catch (e) {
+        return "bad json"
+      }
+      return "ok"
+    }
   }
 
   OverlayWindow {
@@ -215,6 +297,7 @@ Item {
         else if (k === Qt.Key_1) root.step(-1)
         else if (k === Qt.Key_3) root.step(1)
         else if (k === Qt.Key_F1) root.restoreDefaults()
+        else if (root.cursor >= 0 && shown && root.runRowAction(k)) root.cursorShown = true
         else if (k === Qt.Key_Z) root.runSide(0)
         else if (k === Qt.Key_X) root.runSide(1)
         else if (k === Qt.Key_Up || k === Qt.Key_Backtab) { if (shown) root.move(-1) }
@@ -370,15 +453,35 @@ Item {
         lens: Tokens.shape.lens.menu
         x: Nc.px(keys.settings.hintsRight) - width
         y: Nc.px(keys.settings.hintsY) - height / 2
-        model: [
+        model: root.rowActions.map(function(a) { return { key: String(a.key), label: String(a.label) } }).concat([
           { key: "ESC", label: root.t("hint.close", "Close") },
           { key: "F1", label: root.t("hint.restore", "Restore Defaults") },
           { icon: Qt.resolvedUrl("kit/icons/mouse.svg"), label: root.t("hint.select", "Select") }
-        ]
+        ])
         onTriggered: function(index) {
-          if (index === 0) root.dismiss()
-          else if (index === 1) root.restoreDefaults()
+          let acts = root.rowActions
+          if (index < acts.length) {
+            root.sfx("select")
+            acts[index].run()
+          } else if (index === acts.length) root.dismiss()
+          else if (index === acts.length + 1) root.restoreDefaults()
         }
+      }
+
+      // The question a tab asks (ask()): over everything, with the keys.
+      NcConfirm {
+        id: asker
+
+        anchors.fill: parent
+        onConfirmed: root.answered(true)
+        onCanceled: root.answered(false)
+        onClosed: if (root.opened) keys.forceActiveFocus()
+      }
+
+      Timer {
+        id: askTimer
+
+        onTriggered: asker.answer(false)
       }
     }
   }

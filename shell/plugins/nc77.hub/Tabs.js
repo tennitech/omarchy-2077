@@ -10,8 +10,8 @@
 // strip is complete; their tasks replace the file name.
 var list = [
   { id: "sound", title: "Sound", file: "SoundTab.qml" },
-  { id: "network", title: "Network", file: "StubTab.qml" },
-  { id: "display", title: "Display", file: "StubTab.qml" },
+  { id: "network", title: "Network", file: "NetworkTab.qml" },
+  { id: "display", title: "Display", file: "DisplayTab.qml" },
   { id: "graphics", title: "Graphics", file: "GraphicsTab.qml" },
   { id: "power", title: "Power", file: "StubTab.qml" },
   { id: "interface", title: "Interface", file: "StubTab.qml" },
