@@ -44,7 +44,13 @@ eventually() {
   for _ in $(seq $((secs * 4))); do "$@" && return 0; sleep 0.25; done
   return 1
 }
-shell_ready() { eventually 60 omarchy-shell shell ping >/dev/null 2>&1; }
+# The shell answers three pings in a row: right after a restart it answers
+# one, then drops calls while its plugins load.
+pings3() { omarchy-shell shell ping >/dev/null 2>&1 && sleep 0.2 && omarchy-shell shell ping >/dev/null 2>&1 && sleep 0.2 && omarchy-shell shell ping >/dev/null 2>&1; }
+shell_ready() { eventually 60 pings3 || echo "  (the shell did not answer three pings in a row within 60 s)"; }
+# The shell holds what shell.json says (a change through Omarchy's commands
+# reaches the shell when it reloads the file, a moment later).
+config_held() { [[ $(omarchy-shell shell listShellConfig 2>/dev/null | jq -S -c . 2>/dev/null) == "$(jq -S -c . ~/.config/omarchy/shell.json 2>/dev/null)" ]]; }
 not_installed() { [[ ! -e $state/manifest.json ]]; }
 no_safe_file() { [[ ! -e $state/safe.json ]]; }
 theme_is() { [[ $(cat ~/.local/state/omarchy/current/theme.name 2>/dev/null) == "$1" ]]; }
@@ -96,6 +102,12 @@ same_home() {
   snapshot >/tmp/nc77-after
   if d=$(diff /tmp/nc77-before /tmp/nc77-after); then return 0; fi
   sed 's/^/  | /' <<<"$d" | head -n 60
+  if grep -q 'shell.json' <<<"$d"; then
+    echo "  | shell.json, before and now (keys sorted):"
+    diff <(jq -S . /tmp/nc77-shell-before.json 2>&1) <(jq -S . ~/.config/omarchy/shell.json 2>&1) | sed 's/^/  |   /' | head -n 30
+    echo "  | shell.json, before and now (as written):"
+    diff /tmp/nc77-shell-before.json ~/.config/omarchy/shell.json | sed 's/^/  |   /' | head -n 30
+  fi
   return 1
 }
 
@@ -121,10 +133,12 @@ mkdir -p ~/.config/omarchy/extensions
 printf '{\n  "mine": {"label":"Mine","action":"true"},\n}\n' >~/.config/omarchy/extensions/omarchy-menu.jsonc
 if command -v omarchy-bar >/dev/null && omarchy-bar background opaque >/dev/null 2>&1; then
   pass "set the stock bar opaque with omarchy bar background"
+  check "the shell holds the change before the snapshot" eventually 10 config_held
 else
   echo "  (omarchy bar background is not available; shell.json left as it is)"
 fi
 snapshot >/tmp/nc77-before
+cp ~/.config/omarchy/shell.json /tmp/nc77-shell-before.json 2>/dev/null || true
 echo "  $(wc -l </tmp/nc77-before) entries in the home snapshot"
 
 step "fresh install"
