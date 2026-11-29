@@ -22,7 +22,8 @@ say() { echo "hub-sound: $*" >&2; }
 expect() { # expect <what> <got> <wanted>
   if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; failures=$((failures + 1)); fi
 }
-hub_state() { vm_sh 'omarchy-shell nc77.hub state 2>/dev/null'; }
+# An IPC failure ("omarchy-shell is not responding") goes to the log.
+hub_state() { vm_sh 'omarchy-shell nc77.hub state'; }
 row_value() { hub_state | jq -r --arg l "$1" --arg k "${2:-value}" '[.rows[] | select(.label == $l)] | if length == 0 then "missing" else (.[0][$k] | tostring) end'; }
 volume() { vm_sh 'wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null'; }
 default_sink() { vm_sh 'wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed -n "s/.*node.name = \"\(.*\)\"/\1/p" | head -1'; }
@@ -70,12 +71,18 @@ make_audio() {
     node() { pw-dump 2>/dev/null | jq -r --arg n "$1" "first(.[] | select(.info.props[\"node.name\"]? == \$n) | .id) // empty"; }
     [[ -n $(node nc77-speakers) ]] || pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=nc77-speakers node.description=\"Speakers\" media.class=Audio/Sink object.linger=true audio.position=[FL FR] }" >/dev/null
     [[ -n $(node nc77-headphones) ]] || pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=nc77-headphones node.description=\"Headphones\" media.class=Audio/Sink object.linger=true audio.position=[FL FR] }" >/dev/null
-    sleep 0.5
+    until_ok() { for _ in $(seq 100); do "$@" && return 0; sleep 0.1; done; log "timed out waiting for: $*"; return 1; }
+    has() { [[ -n $(node "$1") ]]; }
+    until_ok has nc77-speakers; until_ok has nc77-headphones
     [[ -n $(node nc77-mic) ]] || pactl load-module module-remap-source master=nc77-speakers.monitor source_name=nc77-mic source_properties=device.description=Microphone >/dev/null
-    sleep 0.5
+    until_ok has nc77-mic
     sink=$(node nc77-speakers) mic=$(node nc77-mic)
     [[ -n $sink ]] && wpctl set-default "$sink" && wpctl set-volume "$sink" 0.62 && wpctl set-mute "$sink" 0
     [[ -n $mic ]] && { pactl set-default-source nc77-mic || wpctl set-default "$mic"; wpctl set-volume "$mic" 0.80; wpctl set-mute "$mic" 0; }
+    # The session manager makes them the defaults after the request: wait for it.
+    is_default() { wpctl inspect "$1" 2>/dev/null | grep -q "node.name = \"$2\""; }
+    until_ok is_default @DEFAULT_AUDIO_SINK@ nc77-speakers
+    [[ -z $mic ]] || until_ok is_default @DEFAULT_AUDIO_SOURCE@ nc77-mic
     log "default source: $(wpctl inspect @DEFAULT_AUDIO_SOURCE@ 2>&1 | grep -m1 node.name)"
     [[ -s /tmp/nc77-silence.wav ]] || ffmpeg -v error -y -f lavfi -i anullsrc=r=8000:cl=mono -t 600 -c:a pcm_s16le /tmp/nc77-silence.wav
     systemctl --user stop nc77-play >/dev/null 2>&1 || true
@@ -110,6 +117,14 @@ setup() {
   local before after
   before=$(vm_sh 'hyprctl activewindow -j | jq -r .address')
   summon sound
+  # The checks read the shell's view of the defaults (Pipewire.defaultAudioSink,
+  # .defaultAudioSource): start once it is the one made above.
+  if (( audio )) && ! wait_for 20 "omarchy-shell nc77.hub state | jq -e '.info.sink == \"nc77-speakers\" and .info.sinkBound and .info.source == \"nc77-mic\"'"; then
+    say "the shell's defaults are not the ones made: $(hub_state | jq -c '.info | {sink, sinkBound, source}')"
+    vm_sh 'pw-metadata 0 2>&1 | grep -i default
+      echo "nodes named nc77-*: $(pw-dump 2>/dev/null | jq -c "[.[] | select(.type == \"PipeWire:Interface:Node\") | select(.info.props[\"node.name\"]? // \"\" | startswith(\"nc77\")) | {id, name: .info.props[\"node.name\"], class: .info.props[\"media.class\"]}]")"
+      journalctl --user -b -t omarchy-shell --no-pager -o cat 2>/dev/null | grep -i "default s" | tail -20' | sed 's/^/hub-sound: diag: /' >&2 || true
+  fi
   say "info: $(hub_state | jq -c .info)"
   expect "opens on the tab asked for" "$(hub_state | jq -r .tab)" sound
 

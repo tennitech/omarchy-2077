@@ -111,6 +111,12 @@ set_res() {
     die "could not set the monitor to $res"
 }
 
+# The shell answers one ping, then drops calls while plugins load: wait for three in a row.
+shell_wait() {
+  vm_sh 'n=0; for _ in $(seq 120); do if omarchy-shell shell ping >/dev/null 2>&1; then n=$((n+1)); (( n >= 3 )) && exit 0; else n=0; fi; sleep 0.5; done; exit 1' ||
+    log "warning: omarchy-shell did not answer pings"
+}
+
 up() {
   local channel=stable res=1920x1080 scale=1 dir disk port keys t0 t_ssh t_desk
   while (( $# )); do
@@ -159,9 +165,7 @@ up() {
     sleep 0.2
   done
   vm_sh 'systemd-run --user --quiet --collect --wait omarchy-toggle-idle stay-awake' >/dev/null || die "could not keep the session awake"
-  # The shell answers one ping, then drops calls while plugins load: wait for three in a row.
-  vm_sh 'n=0; for _ in $(seq 120); do if omarchy-shell shell ping >/dev/null 2>&1; then n=$((n+1)); (( n >= 3 )) && exit 0; else n=0; fi; sleep 0.5; done; exit 1' ||
-    log "warning: omarchy-shell did not answer pings"
+  shell_wait
   set_res "$res" "$scale"
   settle
   t_desk=$(( $(ms) - t0 ))
@@ -186,6 +190,8 @@ sync_tree() {
         if [[ -d shell/kit ]]; then rsync -a --delete shell/kit/ \"\$d/kit/\"; fi
       done"
   fi
+  # The installer restarts the shell (new fonts): the scenes start once it answers.
+  shell_wait
   log "synced"
 }
 

@@ -4,7 +4,8 @@
 # on top; the gap; markup in a body is shown as the literal characters; a
 # long title without spaces stays one card wide; 50 notifications in a
 # second are all taken (count) while the shell keeps answering (IPC round
-# trips measured against a quiet baseline), and none is left behind after
+# trips measured against a baseline taken under the same load on the VM
+# without the shell's part), and none is left behind after
 # dismissAll (upstream's probe and count). The capture holds the six.
 # shellcheck shell=bash disable=SC2034
 REF=job-objectives
@@ -27,21 +28,29 @@ setup() {
   toast_ready || true
 
   # ---- a flood ----
-  local quiet busy
+  local quiet control busy
   quiet=$(toast_pings)
+  # The baseline: the same fifty bus calls from the same loop, answered by
+  # the bus itself instead of the shell. The pings during it pay what the
+  # flood costs the VM (two vCPUs, one sender process per call) but not
+  # what it costs the shell, so the slowest of them is the bound's zero.
+  vm_sh 'for i in $(seq 50); do busctl --user -- call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.freedesktop.Notifications >/dev/null; done' &
+  control=$(toast_pings)
+  wait
   # Fifty in about a second, one after another as a chatty sender would.
   vm_sh 's=$(date +%s%N); for i in $(seq 50); do busctl --user -- call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Notify "susssasa{sv}i" Flood 0 "" "Flood $i" "Line $i" 0 1 urgency y 1 0 >/dev/null; done; echo "sent 50 in $(( ($(date +%s%N) - s) / 1000000 )) ms" >&2' &
   busy=$(toast_pings)
   wait
   sleep 1
-  toast_say "ping median/max ms: quiet $quiet, during the flood $busy"
+  toast_say "ping median/max ms: quiet $quiet, under the same load without the shell $control, during the flood $busy"
   toast_expect "all 50 taken" "$(vm_sh 'omarchy-shell notifications count 2>/dev/null')" 50
   toast_true "four drawn of 50, +46" '(.cards | map(select(.hidden | not)) | length) == 4 and .chip.text == "+46"'
-  local qmax=${quiet#* } bmax=${busy#* }
-  if [[ $qmax =~ ^[0-9]+$ && $bmax =~ ^[0-9]+$ ]] && (( bmax - qmax < 200 )); then
-    toast_say "ok      the shell kept answering during the flood (slowest round trip ${bmax} ms, quiet ${qmax} ms)"
+  local qmax=${quiet#* } cmax=${control#* } bmax=${busy#* } base=${quiet#* }
+  if [[ $cmax =~ ^[0-9]+$ && $qmax =~ ^[0-9]+$ ]] && (( cmax > qmax )); then base=$cmax; fi
+  if [[ $base =~ ^[0-9]+$ && $bmax =~ ^[0-9]+$ ]] && (( bmax - base < 200 )); then
+    toast_say "ok      the shell kept answering during the flood (slowest round trip ${bmax} ms, ${base} ms under the same load without the shell, ${qmax} ms quiet)"
   else
-    toast_fail "the shell stalled during the flood: slowest round trip ${bmax} ms against ${qmax} ms quiet"
+    toast_fail "the shell stalled during the flood: slowest round trip ${bmax} ms against ${base} ms under the same load without the shell (${qmax} ms quiet)"
   fi
   vm_sh 'omarchy-shell -q notifications dismissAll >/dev/null 2>&1 || true'
   sleep 1
