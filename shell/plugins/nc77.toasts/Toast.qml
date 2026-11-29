@@ -214,8 +214,11 @@ Item {
   readonly property real padX: Nc.px(Tokens.shape.toast.padX)
   readonly property real padY: Nc.px(Tokens.shape.toast.padY)
   // The bottom of whatever the template draws, before its buttons.
+  // The template drawn, read through a var: qmllint knows a Loader's item
+  // only as a QObject.
+  readonly property var faceItem: face.item
   // A card the stack does not draw (past the fourth) builds nothing.
-  readonly property real contentBottom: face.item ? face.item.bottom : 0
+  readonly property real contentBottom: card.faceItem ? card.faceItem.faceBottom : 0
   readonly property bool buttonsShown: card.allDeeds.length > 0 && !card.place.hidden
   readonly property real buttonsHeight: buttonsShown ? Nc.px(Tokens.shape.toast.buttonsTop) + buttons.implicitHeight + card.padY : 0
 
@@ -262,7 +265,7 @@ Item {
     from: 0
     to: 1
     duration: Commons.Style.duration(Tokens.motion.toast.cardBuildMs)
-    onFinished: if (face.item) face.item.play()
+    onFinished: if (card.faceItem) card.faceItem.facePlay()
   }
 
   NcBlink {
@@ -314,10 +317,10 @@ Item {
       key: String(row.key || ""),
       template: card.template,
       urgency: Number(row.urgency),
-      category: face.item ? face.item.shownCategory : "",
-      title: face.item ? face.item.shownTitle : "",
-      body: face.item ? face.item.shownBody : "",
-      bodyLines: face.item ? face.item.lines : 0,
+      category: card.faceItem ? card.faceItem.faceCategory : "",
+      title: card.faceItem ? card.faceItem.faceTitle : "",
+      body: card.faceItem ? card.faceItem.faceBody : "",
+      bodyLines: card.faceItem ? card.faceItem.faceLines : 0,
       percent: card.template === "progress" ? card.percent : -1,
       buttons: card.allDeeds.map(function(d, i) { return (i < 2 ? String(i + 1) + " " : "") + String(d.label || "") }),
       hidden: place.hidden === true,
@@ -345,7 +348,7 @@ Item {
     NcCutRect {
       width: tilt.width
       height: card.contentBottom + card.buttonsHeight
-      visible: face.item !== null && (card.template === "info" || card.template === "message" || card.template === "progress")
+      visible: card.faceItem !== null && (card.template === "info" || card.template === "message" || card.template === "progress")
       chamfer: Nc.px(Tokens.shape.chamfer.md)
       fill: card.tint(Tokens.color.bg, Tokens.shape.toast.backAlpha)
       outline: card.selected ? Tokens.color.cyan : Tokens.color.redDark
@@ -371,16 +374,16 @@ Item {
       id: infoView
 
     Item {
-      readonly property real bottom: Math.max(iconBox.y + iconBox.height, card.template === "progress" ? progress.y + progress.height : card.hasBody ? infoBody.y + infoBody.height : title.y + title.height) + card.padY
-      readonly property real buttonsX: catBox.x
-      readonly property string shownCategory: categoryLabel.text
-      readonly property string shownTitle: title.text
-      readonly property string shownBody: card.hasBody ? infoBody.text : ""
-      readonly property int lines: infoBody.lines
-      function play() { categoryLabel.play() }
+      readonly property real faceBottom: Math.max(iconBox.y + iconBox.height, card.template === "progress" ? progress.y + progress.height : card.hasBody ? infoBody.y + infoBody.height : title.y + title.height) + card.padY
+      readonly property real faceButtonsX: catBox.x
+      readonly property string faceCategory: categoryLabel.text
+      readonly property string faceTitle: title.text
+      readonly property string faceBody: card.hasBody ? infoBody.text : ""
+      readonly property int faceLines: infoBody.wrapped
+      function facePlay() { categoryLabel.play() }
 
       width: tilt.width
-      height: bottom
+      height: faceBottom
 
       NcPortrait {
         id: iconBox
@@ -459,7 +462,7 @@ Item {
       NcLabel {
         id: infoBody
 
-        readonly property int lines: card.hasBody ? 1 : 0
+        readonly property int wrapped: card.hasBody ? 1 : 0
 
         x: title.x
         y: title.y + title.height + Nc.px(Tokens.shape.toast.lineGap)
@@ -494,16 +497,16 @@ Item {
       id: messageView
 
     Item {
-      readonly property real bottom: Math.max(portrait.y + portrait.height, card.hasBody ? messageBody.y + messageBody.height : nameBox.y + nameBox.height) + card.padY
-      readonly property real buttonsX: nameLip.x
-      readonly property string shownCategory: sourceLabel.text
-      readonly property string shownTitle: nameLabel.text
-      readonly property string shownBody: card.hasBody ? messageBody.text : ""
-      readonly property int lines: messageBody.lines
-      function play() { sourceLabel.play() }
+      readonly property real faceBottom: Math.max(portrait.y + portrait.height, card.hasBody ? messageBody.y + messageBody.height : nameBox.y + nameBox.height) + card.padY
+      readonly property real faceButtonsX: nameLip.x
+      readonly property string faceCategory: sourceLabel.text
+      readonly property string faceTitle: nameLabel.text
+      readonly property string faceBody: card.hasBody ? messageBody.text : ""
+      readonly property int faceLines: messageBody.wrapped
+      function facePlay() { sourceLabel.play() }
 
       width: tilt.width
-      height: bottom
+      height: faceBottom
 
       NcPortrait {
         id: portrait
@@ -574,7 +577,7 @@ Item {
       NcLabel {
         id: messageBody
 
-        readonly property int lines: card.hasBody ? Math.max(1, Math.round(height / Math.max(1, oneBody.implicitHeight))) : 0
+        readonly property int wrapped: card.hasBody ? Math.max(1, Math.round(height / Math.max(1, oneBody.implicitHeight))) : 0
 
         x: nameLip.x
         y: nameBox.y + nameBox.height + Nc.px(Tokens.shape.toast.lineGap)
@@ -605,13 +608,13 @@ Item {
       id: successView
 
     NcBanner {
-      readonly property real bottom: height
-      readonly property real buttonsX: 0
-      readonly property string shownCategory: card.source
-      readonly property string shownTitle: text
-      readonly property string shownBody: detail
-      readonly property int lines: 0
-      function play() {}
+      readonly property real faceBottom: implicitHeight
+      readonly property real faceButtonsX: 0
+      readonly property string faceCategory: card.source
+      readonly property string faceTitle: text
+      readonly property string faceBody: detail
+      readonly property int faceLines: 0
+      function facePlay() {}
 
       width: tilt.width
       icon: Qt.resolvedUrl("kit/icons/chevron.svg")
@@ -627,13 +630,13 @@ Item {
       id: criticalView
 
     Item {
-      readonly property real bottom: (card.hasBody ? attentionBody.y + attentionBody.height : band.y + band.height) + card.padY
-      readonly property real buttonsX: box.x + card.padX
-      readonly property string shownCategory: attentionLabel.text
-      readonly property string shownTitle: bandLabel.text
-      readonly property string shownBody: card.hasBody ? attentionBody.text : ""
-      readonly property int lines: attentionBody.lines
-      function play() {}
+      readonly property real faceBottom: (card.hasBody ? attentionBody.y + attentionBody.height : band.y + band.height) + card.padY
+      readonly property real faceButtonsX: box.x + card.padX
+      readonly property string faceCategory: attentionLabel.text
+      readonly property string faceTitle: bandLabel.text
+      readonly property string faceBody: card.hasBody ? attentionBody.text : ""
+      readonly property int faceLines: attentionBody.wrapped
+      function facePlay() {}
 
       width: tilt.width
       height: card.contentBottom + card.buttonsHeight
@@ -741,7 +744,7 @@ Item {
         NcLabel {
           id: attentionBody
 
-          readonly property int lines: card.hasBody ? Math.max(1, Math.round(height / Math.max(1, oneLine.implicitHeight))) : 0
+          readonly property int wrapped: card.hasBody ? Math.max(1, Math.round(height / Math.max(1, oneLine.implicitHeight))) : 0
 
           x: band.x
           y: band.y + band.height + Nc.px(Tokens.shape.toast.lineGap)
@@ -763,10 +766,10 @@ Item {
     Flow {
       id: buttons
 
-      x: face.item ? face.item.buttonsX : 0
+      x: card.faceItem ? card.faceItem.faceButtonsX : 0
       y: card.contentBottom + Nc.px(Tokens.shape.toast.buttonsTop) - (card.template === "success" ? 0 : card.padY)
       width: tilt.width - x - card.padX
-      visible: card.buttonsShown && face.item !== null
+      visible: card.buttonsShown && card.faceItem !== null
       spacing: Nc.px(Tokens.shape.toast.buttonGap)
 
       Repeater {
