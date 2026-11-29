@@ -497,6 +497,13 @@ QtObject {
     readonly property int h: 87
   }
 
+  component ShapeStrengthTokens: QtObject {
+    readonly property int bars: 4
+    readonly property int w: 4
+    readonly property int gap: 2
+    readonly property int h: 18
+  }
+
   component ShapeSettingsTokens: QtObject {
     readonly property int tabsY: 51
     readonly property int ruleX: 40
@@ -581,6 +588,7 @@ QtObject {
     readonly property ShapeDialogTokens dialog: ShapeDialogTokens {}
     readonly property ShapeOsdTokens osd: ShapeOsdTokens {}
     readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
+    readonly property ShapeStrengthTokens strength: ShapeStrengthTokens {}
     readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
   }
 
@@ -604,6 +612,10 @@ QtObject {
   component MotionHoloTokens: QtObject {
     readonly property int settleMs: 133
     readonly property int driftMs: 1000
+  }
+
+  component MotionKeepModeTokens: QtObject {
+    readonly property int ms: 15000
   }
 
   component MotionValueTokens: QtObject {
@@ -708,6 +720,7 @@ QtObject {
     readonly property MotionTypeOnTokens typeOn: MotionTypeOnTokens {}
     readonly property MotionHoverBlinkTokens hoverBlink: MotionHoverBlinkTokens {}
     readonly property MotionHoloTokens holo: MotionHoloTokens {}
+    readonly property MotionKeepModeTokens keepMode: MotionKeepModeTokens {}
     readonly property MotionValueTokens value: MotionValueTokens {}
     readonly property MotionSelectTokens select: MotionSelectTokens {}
     readonly property MotionFillTokens fill: MotionFillTokens {}
