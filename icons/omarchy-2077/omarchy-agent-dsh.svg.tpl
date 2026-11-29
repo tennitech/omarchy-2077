@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <title>DeepSeek Harness</title>
-  <path d="M5 5H59V49L49 59H5Z" fill="{{ icon_body }}" stroke="{{ icon_edge }}" stroke-width="2"/>
+  <path d="M5 5H59V49L49 59H5Z" fill="{{ icon_body }}" stroke="{{ icon_red }}" stroke-width="2"/>
   <g fill="none" stroke="{{ icon_main }}" stroke-width="3" stroke-linecap="square">
-    <path d="M14 15H50V49H14Z M14 22H50"/><path d="M18 37L24 30H36L45 26V34L40 43H24Z"/>
+    <path d="M14 38L23 27H38L50 20V34L43 47H23Z"/>
   </g>
-  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M29 35V37"/>
+  <path fill="none" stroke="{{ icon_mark }}" stroke-linecap="square" stroke-width="3" d="M27 35V37"/>
 </svg>

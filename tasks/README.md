@@ -40,7 +40,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
 | T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a done (terminal); b, c todo |
 | T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | in review: #44, fix list in #45 |
-| T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27); UI glyphs in `shell/kit/icons/` to come after the kit |
+| T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27), #28 distinctness and red slot edge in review; UI glyphs in `shell/kit/icons/` to come after the kit |
 | T18 | Cursor theme | P1 | 3 | Fusion | in review: #30, fix list in #31 |
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI merged (#29); kit and surface wiring to follow |
 | T20 | Motion pass | P1 | 3 | Normal | partial: measured index (#64), timing tokens and kit motion parts (#69) merged; frame timing not verified (the test VM delivers about 2 distinct frames a second), surfaces adopt the parts as they are built |
