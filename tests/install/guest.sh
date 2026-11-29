@@ -90,7 +90,8 @@ doctor() {
 # notification list, and theme.generation, which every omarchy theme set
 # bumps (switching to our theme and back must change it). Also gvfsd-metadata's
 # journal (~/.local/share/gvfs-metadata), which that daemon rewrites on its
-# own; nothing of ours sets file metadata.
+# own (nothing of ours sets file metadata), and the dictation usage file the
+# stock session fetches into ~/.config/superwhisper some time after login.
 snapshot() {
   (
     cd ~ || exit 1
@@ -99,7 +100,7 @@ snapshot() {
       -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history
       -o -path ./.local/state/omarchy/agents/usage -o -path ./.local/state/omarchy/notifications/live.json
       -o -path ./.local/state/omarchy/current/theme.generation
-      -o -path ./.local/share/gvfs-metadata \) -prune)
+      -o -path ./.local/share/gvfs-metadata -o -path ./.config/superwhisper/cloud-usage.json \) -prune)
     {
       find . -xdev "${skip[@]}" -o -type d -printf 'd %p\n' -o -type l -printf 'l %p -> %l\n'
       find . -xdev "${skip[@]}" -o -type f -print0 | xargs -0 -r sha256sum |
