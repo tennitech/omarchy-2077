@@ -390,7 +390,7 @@ WlrLayershell {
       id: tickers
 
       x: frame.width - Nc.px(Tokens.shape.hud.ticker.side) - width
-      y: frame.height - Nc.px(Tokens.shape.hud.ticker.bottom) - tickerRow.baseline
+      y: frame.height - Nc.px(Tokens.shape.hud.ticker.bottom) - tickerRow.baseY
       width: tickerRow.width
       height: tickerRow.height
       lens: frame.lens
@@ -398,7 +398,7 @@ WlrLayershell {
 
       NcMicro {
         x: tickerRow.width - width
-        y: tickerRow.baseline - Nc.px(Tokens.shape.hud.ticker.microGap) - height
+        y: tickerRow.baseY - Nc.px(Tokens.shape.hud.ticker.microGap) - height
         seed: "nc77-hud-ticker-" + win.monitorName
         lines: 1
         chars: 22
@@ -416,7 +416,7 @@ WlrLayershell {
       Row {
         id: tickerRow
 
-        readonly property real baseline: tickMetric.baselineOffset
+        readonly property real baseY: tickMetric.baselineOffset
 
         spacing: Nc.px(Tokens.shape.hud.ticker.itemGap)
 
@@ -427,7 +427,6 @@ WlrLayershell {
             id: tick
 
             required property var modelData
-            readonly property real baseline: tickName.baselineOffset
 
             width: tickDelta.visible ? tickDelta.x + tickDelta.width : tickName.width
             height: tickName.height
