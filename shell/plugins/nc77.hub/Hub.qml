@@ -313,7 +313,8 @@ Item {
           root.cursorShown = shown
           return
         }
-        keys.forceActiveFocus()
+        // A key that asked a question leaves the keys with the dialog.
+        if (!asker.shown) keys.forceActiveFocus()
         event.accepted = true
       }
 

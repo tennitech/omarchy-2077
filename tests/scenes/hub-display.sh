@@ -51,7 +51,7 @@ summon() {
   sleep 1
 }
 mon() { vm_sh "hyprctl monitors -j | jq -r '.[0] | $1'"; }
-mode() { mon '"\(.width)x\(.height)@\(.refreshRate)"'; }
+mode() { vm_sh "hyprctl monitors -j | jq -r '.[0] | \"\\(.width)x\\(.height)@\\(.refreshRate)\"'" | awk -F@ '{ printf "%s@%.2f\n", $1, $2 }'; }
 night() { vm_sh 'omarchy-toggle-nightlight --status 2>/dev/null | jq -r .enabled'; }
 
 setup() {

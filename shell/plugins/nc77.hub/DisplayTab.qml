@@ -345,7 +345,7 @@ HubTab {
 
   info: ({
     monitors: monitors.map(function(m) {
-      return { name: m.name, mode: m.width + "x" + m.height + "@" + m.refreshRate, scale: m.scale, transform: m.transform, focused: m.focused }
+      return { name: m.name, mode: m.width + "x" + m.height + "@" + (m.refreshRate || 0).toFixed(2), scale: m.scale, transform: m.transform, focused: m.focused }
     }),
     brightness: brightness, brightRead: brightRead, night: night, nightRead: nightRead
   })
