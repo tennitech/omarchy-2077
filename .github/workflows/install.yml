@@ -1,0 +1,98 @@
+name: install
+
+# The installer's tests (T21, tests/install/guest.sh) in the stable Omarchy VM:
+# install, doctor, safe mode, hooks, uninstall to a byte-identical home,
+# killed installs. Its own job so the scene suite keeps its time budget.
+on:
+  pull_request:
+    paths:
+      - "bin/**"
+      - "hooks/**"
+      - "install.sh"
+      - "uninstall.sh"
+      - "apps/**"
+      - "compat/**"
+      - "tests/install/**"
+      - "tools/vm"
+      - ".github/workflows/install.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: install-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://nightly.omarchy.org
+
+jobs:
+  install:
+    # Same runner as upstream's test.yml: its /dev/shm holds the 4 GB image.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install tools
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            qemu-system-x86 qemu-utils socat aria2 zstd ffmpeg python3-pil jq rsync
+
+      # Same fetch as upstream's test workflow: straight into RAM.
+      - name: Fetch the VM image
+        run: |
+          curl -fsS --retry 3 -o /tmp/latest.json "$SITE/stable/latest.json"
+          # Upstream fetches into /dev/shm. A private-repo runner (2 CPUs, 7 GiB)
+          # cannot hold the 4 GB image in RAM next to the guest (growing the
+          # tmpfs fails with "Disk quota exceeded"), so it falls back to disk.
+          need=$(( $(jq -r .vm.size /tmp/latest.json) / 1048576 + 512 ))
+          if (( $(df -m --output=avail /dev/shm | tail -1) >= need )); then
+            dir=/dev/shm/image
+          else
+            dir=$RUNNER_TEMP/image
+          fi
+          echo "NC77_IMAGE_DIR=$dir" >>"$GITHUB_ENV"
+          echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem/ {print $2}') GiB RAM, /dev/shm $(df -h --output=size /dev/shm | tail -1 | tr -d ' '), image in $dir" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$dir" && cd "$dir"
+          mv /tmp/latest.json .
+          jq -r '"Image: Omarchy \(.omarchy_version), kernel \(.kernel)"' latest.json | tee -a "$GITHUB_STEP_SUMMARY"
+          unpacked=$(jq -r .vm.unpacked latest.json)
+          for file in vmlinuz initrd cmdline; do
+            curl -fsS --retry 3 -o "$file" "$unpacked$file"
+          done
+          url=$(jq -r .vm.url latest.json)
+          started=$SECONDS
+          aria2c --console-log-level=warn --summary-interval=0 --file-allocation=none -x 16 -s 16 -o base.qcow2 "$url"
+          echo "Fetched $(stat -c %s base.qcow2) bytes in $(( SECONDS - started )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$(jq -r .vm.sha256 latest.json)  base.qcow2" | sha256sum -c -
+
+      - name: Boot
+        run: |
+          set -o pipefail
+          MEM=$(( $(free -m | awk '/^Mem/ {print $2}') / 2 ))M SMP=$(nproc) tools/vm up 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install the mod
+        run: tools/vm sync
+
+      - name: Install tests
+        run: tools/vm sh 'bash ~/omarchy-2077/tests/install/guest.sh' 2>&1 | tee install-tests.log; exit "${PIPESTATUS[0]}"
+
+      - name: Summary
+        if: always()
+        run: |
+          [[ -f install-tests.log ]] || exit 0
+          { echo '### Install tests'; echo; echo '```'; grep -E '^(PASS|FAIL|==)|check\(s\) failed' install-tests.log; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Shut down
+        if: always()
+        run: tools/vm down || true
