@@ -378,6 +378,7 @@ QtObject {
   component ShapeRuleTokens: QtObject {
     readonly property int notch: 16
     readonly property int fadeLength: 120
+    readonly property real hair: 1.4
   }
 
   component ShapeBarRuleTokens: QtObject {

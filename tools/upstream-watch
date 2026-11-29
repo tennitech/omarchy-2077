@@ -1,0 +1,460 @@
+#!/usr/bin/env python3
+"""Report what changed upstream in the files Omarchy 2077 depends on (T22).
+
+usage: tools/upstream-watch --upstream DIR [--base REV | --base-dir DIR] [--head REV]
+                            [--out FILE] [--merge-dir DIR] [--max-diff-lines N]
+
+  --upstream DIR    an Omarchy checkout (basecamp/omarchy, branch quattro). If it
+                    is a git repository, both sides are read from git: the base
+                    defaults to compat/pin, the head to HEAD.
+  --base REV        upstream commit to compare from (default: compat/pin)
+  --base-dir DIR    compare from a plain directory instead (for example an
+                    unpacked release); the head is then DIR given to --upstream,
+                    read from disk unless --head is given
+  --head REV        upstream commit to compare to (default: HEAD, or the files on
+                    disk when --base-dir is used)
+  --out FILE        write the markdown report there instead of stdout
+  --merge-dir DIR   write the three-way merge of every cloned plugin there
+                    (<plugin id>/<file>, with conflict markers where it failed)
+  --max-diff-lines  lines of diff shown per file (default 40); the whole report
+                    stays under GitHub's issue size limit
+
+What it reports (tasks/T22-upstream-watch.md):
+  - every path in compat/watch.txt that changed, was added or removed, with a
+    short diff; a path ending in / is a directory and covers every file in it
+  - fields added to or removed from the built-in plugin manifests
+  - [section] keys in default/themed/shell.toml.tpl that are new and that our
+    theme/shell.toml does not set, and removed keys it does set
+  - built-in plugins added or removed upstream, and whether we clone them
+  - for each of our plugins with omarchy.clonedFrom, a three-way merge of our
+    copy (ours) with the upstream source at base (base) and head (theirs)
+
+Exit status: 0 nothing we depend on changed, 1 drift found, 2 usage or git error.
+The first line of the report is an HTML comment with the compared commits.
+Python 3.9+ standard library and git only; nothing is fetched or written
+outside --out and --merge-dir.
+"""
+import argparse
+import difflib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GITHUB_BODY_LIMIT = 60000  # GitHub caps an issue body at 65536 characters.
+TOML_TPL = "default/themed/shell.toml.tpl"
+PLUGINS = "shell/plugins/"
+
+
+class UsageError(Exception):
+    pass
+
+
+def run_git(repo, *args, binary=False):
+    r = subprocess.run(["git", "-C", repo] + list(args), capture_output=True)
+    if r.returncode:
+        raise UsageError("git %s: %s" % (" ".join(args), r.stderr.decode(errors="replace").strip()))
+    return r.stdout if binary else r.stdout.decode("utf-8", errors="replace")
+
+
+class DirTree:
+    def __init__(self, root):
+        self.root = os.path.abspath(root)
+        self.label = self.root
+        self.rev = None
+        self._files = None
+
+    def files(self):
+        if self._files is None:
+            out = set()
+            for d, dirs, names in os.walk(self.root):
+                dirs[:] = [x for x in dirs if x != ".git"]
+                for n in names:
+                    out.add(os.path.relpath(os.path.join(d, n), self.root).replace(os.sep, "/"))
+            self._files = out
+        return self._files
+
+    def read(self, path):
+        try:
+            with open(os.path.join(self.root, path), "rb") as f:
+                return f.read()
+        except OSError:
+            return None
+
+
+class GitTree:
+    def __init__(self, repo, rev):
+        self.repo = repo
+        self.rev = run_git(repo, "rev-parse", "--verify", rev + "^{commit}").strip()
+        self.label = "%s (%s)" % (self.rev[:12], rev) if rev != self.rev else self.rev[:12]
+        self._files = None
+
+    def files(self):
+        if self._files is None:
+            out = run_git(self.repo, "ls-tree", "-r", "--name-only", "-z", self.rev)
+            self._files = set(p for p in out.split("\0") if p)
+        return self._files
+
+    def read(self, path):
+        if path not in self.files():
+            return None
+        return run_git(self.repo, "show", "%s:%s" % (self.rev, path), binary=True)
+
+
+def text(data):
+    if data is None or b"\0" in data[:8192]:
+        return None
+    return data.decode("utf-8", errors="replace")
+
+
+def under(tree, entry):
+    if entry.endswith("/"):
+        return set(p for p in tree.files() if p.startswith(entry))
+    return {entry} if entry in tree.files() else set()
+
+
+def read_watch(path):
+    entries = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            entry, _, reason = line.partition("#")
+            entries.append((entry.strip(), reason.strip()))
+    return entries
+
+
+def short_diff(a, b, path, limit):
+    ta, tb = text(a), text(b)
+    if (a is not None and ta is None) or (b is not None and tb is None):
+        return ["(binary file changed)"]
+    lines = list(difflib.unified_diff((ta or "").splitlines(), (tb or "").splitlines(),
+                                      "a/" + path, "b/" + path, lineterm="", n=2))
+    if len(lines) > limit:
+        more = len(lines) - limit
+        lines = lines[:limit] + ["... %d more diff lines" % more]
+    return lines
+
+
+def flat_keys(obj, prefix=""):
+    keys = set()
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            p = prefix + "." + k if prefix else k
+            keys.add(p)
+            keys |= flat_keys(v, p)
+    elif isinstance(obj, list):
+        for v in obj:
+            keys |= flat_keys(v, prefix + "[]")
+    return keys
+
+
+def manifests(tree):
+    """{plugin id: (dir, parsed manifest)} for every built-in plugin manifest."""
+    out = {}
+    for p in sorted(tree.files()):
+        if p.startswith(PLUGINS) and p.endswith("/manifest.json"):
+            try:
+                m = json.loads(text(tree.read(p)) or "")
+            except ValueError:
+                continue
+            if isinstance(m, dict) and isinstance(m.get("id"), str):
+                out[m["id"]] = (p[: -len("manifest.json")], m)
+    return out
+
+
+TOML_SECTION = re.compile(r"^\s*\[([^\]]+)\]\s*(?:#.*)?$")
+TOML_KEY = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*=")
+
+
+def toml_keys(src):
+    """Set of 'section.key' from TOML-like text (templates do not parse as TOML)."""
+    keys, section = set(), ""
+    for line in (src or "").splitlines():
+        m = TOML_SECTION.match(line)
+        if m:
+            section = m.group(1).strip()
+            continue
+        m = TOML_KEY.match(line)
+        if m:
+            keys.add("%s.%s" % (section, m.group(1)) if section else m.group(1))
+    return keys
+
+
+def our_clones():
+    """[(our plugin dir, our id, upstream id)] for plugins with omarchy.clonedFrom."""
+    out = []
+    base = os.path.join(ROOT, PLUGINS)
+    for d in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        p = os.path.join(base, d, "manifest.json")
+        try:
+            with open(p, encoding="utf-8") as f:
+                m = json.load(f)
+        except (OSError, ValueError):
+            continue
+        src = (m.get("omarchy") or {}).get("clonedFrom")
+        if src:
+            out.append((os.path.join(base, d), m.get("id", d), src))
+    return out
+
+
+def merge3(ours, base, theirs):
+    """(merged text, conflict count) via git merge-file; no repository needed."""
+    with tempfile.TemporaryDirectory() as tmp:
+        names = []
+        for name, data in (("ours", ours), ("base", base), ("theirs", theirs)):
+            p = os.path.join(tmp, name)
+            with open(p, "wb") as f:
+                f.write(data)
+            names.append(p)
+        r = subprocess.run(["git", "merge-file", "-p", "-L", "ours (omarchy-2077)", "-L", "base (compat/pin)",
+                            "-L", "theirs (upstream head)"] + names, capture_output=True)
+        if r.returncode < 0 or r.returncode > 127:
+            raise UsageError("git merge-file failed: %s" % r.stderr.decode(errors="replace"))
+        return r.stdout, r.returncode
+
+
+def build(base, head, args):
+    limit = args.max_diff_lines
+    drift = False
+    out = []
+    checklist = []
+    # Per-file diffs are the bulky part; they get whatever room the rest leaves.
+    diff_budget = [args.diff_budget]
+
+    def diff_block(a, b, path):
+        lines = short_diff(a, b, path, limit)
+        cost = sum(len(x) + 1 for x in lines)
+        if cost > diff_budget[0]:
+            return ["", "(diff left out to keep the report under the issue size limit; run "
+                    "`tools/upstream-watch` locally to see it)", ""]
+        diff_budget[0] -= cost
+        return ["", "```diff"] + lines + ["```", ""]
+
+    # 1. Watched paths.
+    sec = []
+    for entry, reason in read_watch(os.path.join(ROOT, "compat/watch.txt")):
+        bf, hf = under(base, entry), under(head, entry)
+        if not bf and not hf:
+            sec.append("- `%s`: **missing on both sides**; fix `compat/watch.txt` (%s)" % (entry, reason))
+            checklist.append("`compat/watch.txt`: `%s` does not exist upstream" % entry)
+            drift = True
+            continue
+        changed = []
+        for p in sorted(bf | hf):
+            a, b = base.read(p), head.read(p)
+            if a == b:
+                continue
+            kind = "added" if a is None else "removed" if b is None else "changed"
+            changed.append((p, kind, a, b))
+        if not changed:
+            continue
+        drift = True
+        if entry.endswith("/") and not hf:
+            sec.append("- `%s` **removed upstream** (%s)" % (entry, reason))
+        else:
+            sec.append("- `%s`: %d file(s) (%s)" % (entry, len(changed), reason))
+        checklist.append("`%s`: %s" % (entry, reason))
+        for p, kind, a, b in changed:
+            sec.append("  - `%s` %s" % (p, kind))
+        for p, kind, a, b in changed:
+            if kind == "changed" or (kind == "added" and not entry.endswith("/")):
+                sec.append("<details><summary><code>%s</code></summary>" % p)
+                sec += diff_block(a, b, p)
+                sec.append("</details>")
+    out.append("## Watched files")
+    out.append("")
+    out += sec or ["No watched path changed."]
+    out.append("")
+
+    # 2. Manifest fields.
+    bm, hm = manifests(base), manifests(head)
+    bkeys = set().union(*[flat_keys(m) for _, m in bm.values()]) if bm else set()
+    hkeys = set().union(*[flat_keys(m) for _, m in hm.values()]) if hm else set()
+    added_k, removed_k = sorted(hkeys - bkeys), sorted(bkeys - hkeys)
+    out.append("## Plugin manifest fields")
+    out.append("")
+    if added_k or removed_k:
+        drift = True
+        out += ["- new field `%s`" % k for k in added_k]
+        out += ["- removed field `%s`" % k for k in removed_k]
+        checklist.append("plugin manifests (`shell/plugins/nc77.*/manifest.json`, `tools/check` manifest "
+                         "schema): fields %s" % ", ".join("`%s`" % k for k in added_k + removed_k))
+    else:
+        out.append("No manifest field added or removed.")
+    out.append("")
+
+    # 3. shell.toml keys.
+    tb, th = toml_keys(text(base.read(TOML_TPL))), toml_keys(text(head.read(TOML_TPL)))
+    try:
+        with open(os.path.join(ROOT, "theme/shell.toml"), encoding="utf-8") as f:
+            ours = toml_keys(f.read())
+    except OSError:
+        ours = set()
+    new_unset = sorted(k for k in th - tb if k not in ours)
+    removed_set = sorted(k for k in tb - th if k in ours)
+    out.append("## shell.toml keys")
+    out.append("")
+    if new_unset or removed_set:
+        drift = True
+        out += ["- new upstream key `%s`, not set in `theme/shell.toml`" % k for k in new_unset]
+        out += ["- removed upstream key `%s`, still set in `theme/shell.toml`" % k for k in removed_set]
+        if new_unset:
+            checklist.append("`theme/src/shell.toml.in` (then `tools/gen-tokens`): set %s"
+                             % ", ".join("`%s`" % k for k in new_unset))
+        if removed_set:
+            checklist.append("`theme/src/shell.toml.in` (then `tools/gen-tokens`): drop or rename %s"
+                             % ", ".join("`%s`" % k for k in removed_set))
+    elif tb == th:
+        out.append("`%s` keys unchanged." % TOML_TPL)
+    else:
+        out.append("Keys changed, but none we must add or drop (%d added, %d removed upstream)."
+                   % (len(th - tb), len(tb - th)))
+    out.append("")
+
+    # 4. Built-in plugins.
+    clones = our_clones()
+    cloned_ids = {src for _, _, src in clones}
+    out.append("## Built-in plugins")
+    out.append("")
+    new_p, gone_p = sorted(set(hm) - set(bm)), sorted(set(bm) - set(hm))
+    if new_p or gone_p:
+        drift = True
+        for pid in new_p:
+            out.append("- new built-in plugin `%s` in `%s`: decide whether it needs a styled clone "
+                       "(docs/SURFACES.md)" % (pid, hm[pid][0]))
+            checklist.append("new built-in plugin `%s`: style it or record why not" % pid)
+        for pid in gone_p:
+            note = " **we clone it**" if pid in cloned_ids else ""
+            out.append("- removed built-in plugin `%s`%s" % (pid, note))
+            if pid in cloned_ids:
+                checklist.append("removed built-in `%s`: our clone has no source any more" % pid)
+    else:
+        out.append("No built-in plugin added or removed.")
+    out.append("")
+
+    # 5. Cloned plugins: three-way merge of our copy with upstream base -> head.
+    out.append("## Cloned plugins")
+    out.append("")
+    if not clones:
+        out.append("We clone no built-in plugin.")
+    for our_dir, our_id, src in clones:
+        bdir = bm.get(src, (None,))[0]
+        hdir = hm.get(src, (None,))[0]
+        if not hdir:
+            out.append("- `%s` (from `%s`): source not found at head" % (our_id, src))
+            continue
+        bdir = bdir or hdir
+        files = sorted(set(p[len(bdir):] for p in base.files() if p.startswith(bdir))
+                       | set(p[len(hdir):] for p in head.files() if p.startswith(hdir)))
+        rows = []
+        for rel in files:
+            a, b = base.read(bdir + rel), head.read(hdir + rel)
+            if a == b:
+                continue
+            mine_path = os.path.join(our_dir, rel)
+            mine = open(mine_path, "rb").read() if os.path.isfile(mine_path) else None
+            if rel == "manifest.json":
+                rows.append(("`%s` upstream manifest changed; compare by hand with ours" % rel, None))
+                continue
+            if mine is None:
+                rows.append(("`%s` %s upstream; we have no copy, review whether we need it"
+                             % (rel, "added" if a is None else "changed" if b is not None else "removed"), None))
+                continue
+            if b is None:
+                rows.append(("`%s` removed upstream; we still ship it" % rel, rel))
+                continue
+            merged, conflicts = merge3(mine, a or b"", b)
+            if args.merge_dir:
+                dest = os.path.join(args.merge_dir, our_id, rel)
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with open(dest, "wb") as f:
+                    f.write(merged)
+            if conflicts:
+                rows.append(("`%s`: three-way merge has **%d conflict(s)**" % (rel, conflicts), rel))
+            else:
+                rows.append(("`%s`: three-way merge is clean (apply upstream's change to our copy)" % rel, rel))
+        if not rows:
+            out.append("- `%s` (from `%s`): source unchanged" % (our_id, src))
+            continue
+        drift = True
+        out.append("- `%s` (from `%s`, upstream `%s`):" % (our_id, src, hdir))
+        for line, rel in rows:
+            out.append("  - " + line)
+            if rel:
+                checklist.append("`%s%s/%s`: merge upstream's change" % (PLUGINS, our_id, rel))
+    out.append("")
+
+    head_rev = head.rev or ""
+    head_txt = "`%s`" % head.label
+    lines = ["<!-- upstream-watch base=%s head=%s -->" % (base.rev or "dir", head_rev or "dir"),
+             "# Upstream drift" if drift else "# Upstream watch: no drift",
+             "",
+             "Compared upstream Omarchy (`basecamp/omarchy`, branch `quattro`) from `%s` (base, normally "
+             "`compat/pin`) to %s (head). The paths come from `compat/watch.txt`." % (base.label, head_txt),
+             ""]
+    if drift:
+        lines += ["This report is written to be a complete work order. To fix it: read `AGENTS.md` and "
+                  "`docs/MAINTAINING.md`, work in one branch, tick every box below, run `tools/check` and "
+                  "the scenes, and in the same PR set `compat/pin` to the head commit above.", "",
+                  "## Checklist", ""]
+        lines += ["- [ ] " + c for c in checklist] + ["- [ ] `compat/pin`: set to the head commit", ""]
+    else:
+        lines += ["Nothing we depend on changed. `compat/pin` can move to the head commit by hand "
+                  "(nothing here changes it).", ""]
+    report = "\n".join(lines + out).rstrip() + "\n"
+    return report, drift
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--upstream")
+    ap.add_argument("--base")
+    ap.add_argument("--base-dir")
+    ap.add_argument("--head")
+    ap.add_argument("--out")
+    ap.add_argument("--merge-dir")
+    ap.add_argument("--max-diff-lines", type=int, default=40)
+    ap.add_argument("-h", "--help", action="store_true")
+    args = ap.parse_args(argv)
+    if args.help or not args.upstream:
+        print(__doc__.strip())
+        return 0 if args.help else 2
+    if args.base and args.base_dir:
+        raise UsageError("give --base or --base-dir, not both")
+    up = os.path.abspath(args.upstream)
+    if not os.path.isdir(up):
+        raise UsageError("not a directory: %s" % up)
+    is_git = subprocess.run(["git", "-C", up, "rev-parse", "--git-dir"], capture_output=True).returncode == 0
+    if args.base_dir:
+        base = DirTree(args.base_dir)
+        head = GitTree(up, args.head) if args.head else DirTree(up)
+    else:
+        if not is_git:
+            raise UsageError("%s is not a git checkout; give --base-dir with the tree at compat/pin" % up)
+        with open(os.path.join(ROOT, "compat/pin"), encoding="utf-8") as f:
+            pin = f.read().strip()
+        base = GitTree(up, args.base or pin)
+        head = GitTree(up, args.head or "HEAD")
+    args.diff_budget = GITHUB_BODY_LIMIT - 20000  # leave room for the lists and checklist
+    report, drift = build(base, head, args)
+    if len(report) > GITHUB_BODY_LIMIT:
+        report = report[:GITHUB_BODY_LIMIT] + "\n\n(report cut at %d characters)\n" % GITHUB_BODY_LIMIT
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            f.write(report)
+    else:
+        sys.stdout.write(report)
+    return 1 if drift else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except UsageError as e:
+        print("upstream-watch: %s" % e, file=sys.stderr)
+        sys.exit(2)
