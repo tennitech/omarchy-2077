@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.title",
+  "name": "Omarchy 2077 title splash",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "The title screen shown once after login: the OMARCHY title art, PRESS SPACE TO CONTINUE., then a short boot strip with the real kernel and session, then it glitches out to the desktop. Cosmetic only: it runs after authentication and never takes part in it. Summon with: omarchy-shell shell summon nc77.title '{}'.",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Title.qml"
+  }
+}
