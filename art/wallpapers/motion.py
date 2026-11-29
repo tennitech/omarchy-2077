@@ -14,7 +14,7 @@ loop is periodic in its phase so it repeats without a seam, and the intro's last
 the still. Everything is a pure function of the frame number: no clock, fixed seeds.
 Colours come from design/tokens.json. Needs python3 with numpy and Pillow (render time only).
 """
-import argparse, glob, json, math, multiprocessing, os, sys
+import argparse, collections, concurrent.futures, glob, json, math, os, sys
 import numpy as np
 from PIL import Image
 
@@ -222,9 +222,16 @@ def main():
         Image.fromarray(LIGHT.frame(JOB['still']['emit'], JOB['still']['detail'], 0.0)).save(a.out)
         return
     sink = sys.stdout.buffer
-    with multiprocessing.Pool(a.jobs, _init, (a.src, job)) as pool:
-        for raw in pool.imap(_loop if a.mode == 'loop' else _intro, range(a.frames), 1):
-            sink.write(raw)
+    render = _loop if a.mode == 'loop' else _intro
+    # A worker that dies (out of memory) breaks the pool and fails the run instead of hanging it.
+    with concurrent.futures.ProcessPoolExecutor(a.jobs, initializer=_init, initargs=(a.src, job)) as pool:
+        ahead = collections.deque()
+        for i in range(a.frames):
+            ahead.append(pool.submit(render, i))
+            if len(ahead) > 2 * a.jobs:
+                sink.write(ahead.popleft().result())
+        while ahead:
+            sink.write(ahead.popleft().result())
 
 
 if __name__ == '__main__':
