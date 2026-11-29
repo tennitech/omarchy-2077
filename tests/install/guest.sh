@@ -1,0 +1,227 @@
+#!/bin/bash
+# Install tests (T21), run inside the test VM against the synced tree
+# (tools/vm sync), from the desktop session's environment:
+#
+#   tools/vm sh 'bash ~/omarchy-2077/tests/install/guest.sh'
+#
+# Starts from the mod as tools/vm sync installed it and ends with it installed
+# again. Each check prints PASS or FAIL; the exit status is the number of
+# failed checks. Covers: doctor on a good install; uninstall to stock; fresh
+# install over a user's own starship.toml, GTK CSS, menu extension and bar
+# setting; install twice; safe mode on and off by hand; the post-update hook;
+# a plugin that does not load (doctor reports and changes nothing, doctor
+# --fix turns safe mode on, install takes it off); uninstall leaving the home
+# as it was; installs killed part way, then run again or uninstalled; no
+# write under /usr or /etc.
+set -uo pipefail
+
+src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+bin=$src/bin/omarchy-2077
+state=$HOME/.local/state/omarchy-2077
+plugins_dir=$HOME/.config/omarchy/plugins
+failed=0
+marker=/tmp/nc77-install-marker
+
+pass() { echo "PASS  $*"; }
+fail() { echo "FAIL  $*"; failed=$((failed + 1)); }
+check() {
+  local what=$1
+  shift
+  if "$@"; then pass "$what"; else fail "$what"; fi
+}
+step() { printf '\n== %s\n' "$*"; }
+
+bar_id() { omarchy-shell shell listShellConfig 2>/dev/null | jq -r '.bar.id // ""'; }
+bar_is_ours() { [[ $(bar_id) == nc77.bar ]]; }
+bar_is_stock() { [[ $(bar_id) == "" || $(bar_id) == omarchy.bar ]]; }
+listed() { omarchy-shell shell listPlugins 2>/dev/null | jq -e --arg id "$1" 'any(.[]; .id == $id)' >/dev/null; }
+none_listed() { ! omarchy-shell shell listPlugins 2>/dev/null | jq -e 'any(.[]; .id | startswith("nc77."))' >/dev/null; }
+layer() { hyprctl layers -j | jq -e --arg n "$1" '[.. | objects | select(.namespace? == $n)] | length > 0' >/dev/null; }
+# waits up to <secs> for "<command...>" to succeed
+eventually() {
+  local secs=$1
+  shift
+  for _ in $(seq $((secs * 4))); do "$@" && return 0; sleep 0.25; done
+  return 1
+}
+shell_ready() { eventually 60 omarchy-shell shell ping >/dev/null 2>&1; }
+not_installed() { [[ ! -e $state/manifest.json ]]; }
+no_safe_file() { [[ ! -e $state/safe.json ]]; }
+theme_is() { [[ $(cat ~/.local/state/omarchy/current/theme.name 2>/dev/null) == "$1" ]]; }
+
+# Runs the installer, prints its output, and checks the exit status.
+run() {
+  local what=$1 code
+  shift
+  "$bin" "$@" 2>&1 | sed 's/^/  | /'
+  code=${PIPESTATUS[0]}
+  check "$what (exit $code)" test "$code" -eq 0
+}
+
+# doctor <expected exit codes, e.g. "0 1"> [args]: prints the report.
+doctor_out=""
+doctor() {
+  local want=$1 code
+  shift
+  doctor_out=$("$bin" doctor "$@" 2>&1)
+  code=$?
+  sed 's/^/  | /' <<<"$doctor_out"
+  check "doctor $* exits with one of: $want (got $code)" grep -qw "$code" <<<"$want"
+}
+
+# The home directory as a listing: type, path, link target or content hash.
+# Left out: caches, the synced tree, our state directory (which uninstall
+# removes), and files that the session itself keeps rewriting.
+snapshot() {
+  (
+    cd ~ || exit 1
+    find . -xdev \( -path ./.cache -o -path ./omarchy-2077 -o -path ./.local/state/omarchy-2077 \
+      -o -path ./.local/state/wireplumber -o -path ./.local/share/recently-used.xbel \
+      -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history \) -prune -o -print0 |
+      sort -z | while IFS= read -r -d '' f; do
+        if [[ -L $f ]]; then echo "l $f -> $(readlink "$f")"
+        elif [[ -d $f ]]; then echo "d $f"
+        elif [[ -f $f ]]; then echo "f $f $(sha256sum <"$f" | cut -c1-16)"
+        fi
+      done
+  )
+}
+
+same_home() {
+  local d
+  snapshot >/tmp/nc77-after
+  if d=$(diff /tmp/nc77-before /tmp/nc77-after); then return 0; fi
+  sed 's/^/  | /' <<<"$d" | head -n 60
+  return 1
+}
+
+touch "$marker"
+shell_ready
+
+step "the synced install"
+doctor "0 1"
+check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
+check "doctor turned nothing on" no_safe_file
+
+step "uninstall to stock"
+run "uninstall" uninstall --yes
+check "no manifest left" not_installed
+check "the stock bar is in use" eventually 20 bar_is_stock
+check "our state directory is gone" test ! -e "$state"
+
+step "a user's own files"
+printf '# mine\n' >~/.config/starship.toml
+mkdir -p ~/.config/gtk-3.0
+printf '/* mine */\n' >>~/.config/gtk-3.0/gtk.css
+mkdir -p ~/.config/omarchy/extensions
+printf '{\n  "mine": {"label":"Mine","action":"true"},\n}\n' >~/.config/omarchy/extensions/omarchy-menu.jsonc
+if command -v omarchy-bar >/dev/null && omarchy-bar background opaque >/dev/null 2>&1; then
+  pass "set the stock bar opaque with omarchy bar background"
+else
+  echo "  (omarchy bar background is not available; shell.json left as it is)"
+fi
+snapshot >/tmp/nc77-before
+echo "  $(wc -l </tmp/nc77-before) entries in the home snapshot"
+
+step "fresh install"
+run "install" install --dev --yes
+shell_ready
+check "the theme is ours" theme_is omarchy-2077
+check "our bar is in use" eventually 20 bar_is_ours
+check "the bar is on screen" eventually 30 layer nc77-bar
+check "the user's menu entry is still there" grep -q '"mine"' ~/.config/omarchy/extensions/omarchy-menu.jsonc
+check "the Omarchy 2077 submenu is in the menu extension" grep -q '"setup.omarchy-2077"' ~/.config/omarchy/extensions/omarchy-menu.jsonc
+check "the menu extension still parses" eval "grep -v '^[[:space:]]*//' ~/.config/omarchy/extensions/omarchy-menu.jsonc | tr '\n' ' ' | sed -E 's/,[[:space:]]*}/}/g' | jq -e . >/dev/null"
+for type in post-update post-boot theme-set; do
+  check "the $type hook is installed" test -x ~/.config/omarchy/hooks/$type.d/omarchy-2077
+done
+check "the user's starship.toml is kept in the backup" eval "grep -rqx '# mine' '$state/backup'"
+doctor "0 1"
+check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
+
+step "install twice"
+run "install again" install --dev --yes
+shell_ready
+check "the user's starship.toml is still in the backup" eval "grep -rqx '# mine' '$state/backup'"
+check "one submenu block in the menu extension" test "$(grep -c '"setup.omarchy-2077"' ~/.config/omarchy/extensions/omarchy-menu.jsonc)" -eq 1
+doctor "0 1"
+check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
+
+step "safe mode by hand"
+run "safe on" safe on
+check "safe mode is recorded" test -f "$state/safe.json"
+check "the stock bar is in use" eventually 20 bar_is_stock
+check "our bar is off the screen" eventually 30 eval '! layer nc77-bar'
+check "the shell lists none of our plugins" eventually 20 none_listed
+check "the theme is still ours" theme_is omarchy-2077
+doctor "1"
+run "safe off" safe off
+shell_ready
+check "our bar is in use again" eventually 20 bar_is_ours
+check "the bar is on screen again" eventually 30 layer nc77-bar
+check "the shell lists our menu again" eventually 20 listed nc77.menu
+doctor "0 1"
+check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
+
+step "the post-update hook on a good install"
+omarchy-hook post-update 2>&1 | sed 's/^/  | /'
+check "the hook left safe mode off" no_safe_file
+check "our bar is still in use" bar_is_ours
+
+step "a plugin that does not load"
+printf '}\n' >>"$plugins_dir/nc77.bar/Bar.qml"
+omarchy-restart-shell 2>&1 | sed 's/^/  | /'
+shell_ready
+doctor "2"
+check "doctor names the bar" grep -q "nc77.bar did not load" <<<"$doctor_out"
+check "doctor without --fix changed nothing" no_safe_file
+check "doctor without --fix left the plugin in place" test -d "$plugins_dir/nc77.bar"
+doctor "2" --fix --quiet
+check "doctor --fix turned safe mode on" test -f "$state/safe.json"
+check "the reason names the bar" eval "jq -e '.reason | test(\"nc77.bar\")' '$state/safe.json' >/dev/null"
+check "the stock bar is in use" eventually 20 bar_is_stock
+check "the shell lists none of our plugins" eventually 20 none_listed
+check "the theme is still ours" theme_is omarchy-2077
+run "install again (the way back after an update)" install --dev --yes
+shell_ready
+check "safe mode is off" no_safe_file
+check "our bar is in use" eventually 20 bar_is_ours
+check "the bar is on screen" eventually 30 layer nc77-bar
+doctor "0 1"
+check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
+
+step "uninstall leaves the home as it was"
+run "uninstall" uninstall --yes
+shell_ready
+check "no manifest left" not_installed
+check "the home is as it was before install" same_home
+
+step "installs killed part way"
+for secs in 2 5; do
+  timeout -s KILL "$secs" "$bin" install --dev --yes >/dev/null 2>&1
+  echo "  killed install after $secs s"
+  run "uninstall after a killed install" uninstall --yes
+  shell_ready
+  check "the home is as it was (killed after $secs s, then uninstalled)" same_home
+done
+timeout -s KILL 4 "$bin" install --dev --yes >/dev/null 2>&1
+echo "  killed install after 4 s"
+run "install after a killed install" install --dev --yes
+shell_ready
+check "our bar is in use" eventually 20 bar_is_ours
+doctor "0 1"
+check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
+run "uninstall" uninstall --yes
+shell_ready
+check "the home is as it was before install (after kill and re-run)" same_home
+
+step "no write outside the home"
+outside=$(find /usr /etc -xdev -newer "$marker" 2>/dev/null | head -n 20)
+[[ -z $outside ]] || sed 's/^/  | /' <<<"$outside"
+check "nothing under /usr or /etc changed during the tests" test -z "$outside"
+
+step "back to the synced install"
+run "install" install --dev --yes
+
+printf '\n%d check(s) failed\n' "$failed"
+exit "$((failed > 100 ? 100 : failed))"
