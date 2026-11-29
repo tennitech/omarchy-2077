@@ -37,15 +37,20 @@ src=$tmp/neon
 mkdir -p "$src"
 for part in emit detail grime calm; do shot "$src/$part.png" "$size" neon-bars --part "$part"; done
 
-# encode <frames> <out.mp4> <crf>   raw rgb24 on stdin
+# encode <frames> <out.mp4> <crf>   raw rgb24 on stdin; the clip lands in $tmp, see place
 encode() {
-  mkdir -p "$(dirname "$2")"
   ffmpeg -hide_banner -loglevel error -y -f rawvideo -pix_fmt rgb24 -s "$size" -r "$fps" -i - \
     -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" \
     -c:v libx264 -preset slow -crf "$3" -tune animation \
     -x264-params "keyint=$1:min-keyint=$1:scenecut=0:bframes=0:open-gop=0" \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
-    -an -movflags +faststart "$2"
+    -an -movflags +faststart "$tmp/$2"
+}
+
+# place <name.mp4> <dest>   only a finished encode replaces the clip in the repo
+place() {
+  mkdir -p "$(dirname "$2")"
+  mv -f -- "$tmp/$1" "$2"
   echo "$2"
 }
 
@@ -60,14 +65,16 @@ if [[ $mode != loop ]]; then
       while (( $(jobs -rp | wc -l) >= jobs_max )); do wait -n; done
     done
   done
-  wait
+  for pid in $(jobs -p); do wait "$pid"; done                  # a failed frame fails the render
   : >"$src/emit-$(printf %04d $((steps - 1))).png"          # the last step is the still's masks
   python3 "$here/motion.py" intro "$src" --frames "$frames" --fps "$fps" |
-    encode "$frames" "$root/theme/backgrounds/intros/1-neon-bars.mp4" 24
+    encode "$frames" intro.mp4 24
+  place intro.mp4 "$root/theme/backgrounds/intros/1-neon-bars.mp4"
 fi
 
 if [[ $mode != intro ]]; then
   frames=$((loop_s * fps))
   python3 "$here/motion.py" loop "$src" --frames "$frames" |
-    encode "$frames" "$root/theme/backgrounds/loops/1-neon-bars.mp4" 20
+    encode "$frames" loop.mp4 20
+  place loop.mp4 "$root/theme/backgrounds/loops/1-neon-bars.mp4"
 fi
