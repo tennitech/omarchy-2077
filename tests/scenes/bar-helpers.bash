@@ -42,13 +42,23 @@ bar_report() {
   vm_sh "$shell_log_fn"' shell_log | grep -E "nc77\.bar|plugins/nc77\.bar|nc77-bar" | tail -n 40' >&2 || true
 }
 
-# open_on <workspace> <clients after> <command...>: opens an app on a workspace.
+# open_on <workspace> <clients after> <command...>: opens an app on a
+# workspace. Waits for that app's window, by class, on that workspace, then
+# for the count.
 open_on() {
-  local ws=$1 count=$2
+  local ws=$1 count=$2 class
   shift 2
+  case $1 in
+    nautilus) class=nautilus ;;
+    *) class='alacritty|ghostty|kitty|foot' ;;
+  esac
   vm_sh "hyprctl dispatch 'hl.dsp.focus({ workspace = $ws })' >/dev/null"
   vm_sh "setsid uwsm-app -- $* >/dev/null 2>&1 &"
-  wait_for 25 "hyprctl clients -j | jq -e 'length == $count'"
+  if ! wait_for 60 "hyprctl clients -j | jq -e --arg c '$class' 'any(.[]; .workspace.id == $ws and (.class | test(\$c; \"i\")))'" ||
+    ! wait_for 10 "hyprctl clients -j | jq -e 'length == $count'"; then
+    bar_log "windows: $(vm_sh 'hyprctl clients -j | jq -c "[.[] | {class, workspace: .workspace.id}]"')"
+    return 1
+  fi
 }
 
 # Terminal on 1, file manager on 2, terminal on 3: three workspaces occupied.
