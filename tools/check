@@ -181,6 +181,20 @@ def qmllint_image():
     return docker, image
 
 
+def qmllint_json_warnings(report):
+    """One line per warning in a `qmllint --json -` report; "" when it has none or does not parse."""
+    try:
+        data = json.loads(report[report.index("{"):])
+    except ValueError:
+        return ""
+    lines = []
+    for f in data.get("files", []):
+        for w in f.get("warnings", []):
+            message = (w.get("message") or "").strip().split("\n")[0]
+            lines.append(f"{f.get('filename')}:{w.get('line')}:{w.get('column')}: {message} [{w.get('id')}]")
+    return "\n".join(lines)
+
+
 def check_qmllint():
     qml = [f for f in files(".qml") if not f.startswith(("reference/", "tests/fixtures/")) and not generated(read(f))]
     if not qml:
@@ -210,11 +224,19 @@ def check_qmllint():
             for p in os.listdir(plugins):
                 if os.path.isdir(os.path.join(plugins, p)):
                     shutil.copytree(kit, os.path.join(plugins, p, "kit"), dirs_exist_ok=True)
-        r = subprocess.run([docker, "run", "--rm", "--network", "none", "-u", f"{os.getuid()}:{os.getgid()}",
-                            "-v", f"{stage}:/src:ro", "-w", "/src", image, "-W", "0"] + [f"/src/{f}" for f in qml],
-                           capture_output=True, text=True)
+        run = [docker, "run", "--rm", "--network", "none", "-u", f"{os.getuid()}:{os.getgid()}",
+               "-v", f"{stage}:/src:ro", "-w", "/src", image]
+        paths = [f"/src/{f}" for f in qml]
+        r = subprocess.run(run + ["-W", "0"] + paths, capture_output=True, text=True)
+        said = (r.stdout + r.stderr).strip()
+        if r.returncode and not said:
+            # qmllint counts some warnings against -W that its text output never
+            # prints (block-scope-var-declaration, missing-property on a QtObject
+            # group, a comment read as a lint directive): the JSON report has them.
+            j = subprocess.run(run + ["--json", "-"] + paths, capture_output=True, text=True)
+            said = qmllint_json_warnings(j.stdout) or "qmllint failed and reported nothing, in text or in --json"
     if r.returncode:
-        fail("qmllint", (r.stdout + r.stderr).strip().replace("/src/", ""))
+        fail("qmllint", said.replace("/src/", ""))
 
 
 def is_bash(rel):
