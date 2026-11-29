@@ -11,12 +11,22 @@
 //   { control: "picture", source, activate, span }       a framed picture
 //                                                        `span` rows tall; Enter
 //                                                        or a click activate()s it
+//   { label, control: "field", get, set, placeholder }   a line of text; set(text)
+//                                                        as it is typed; the
+//                                                        cursor on it gives it the keys
+//   { label, control: "stat", text, level }              a reading (NcReadout),
+//                                                        level 0..1 draws its bar
+//   { label, control: "keys", keys }                     a key binding: chords,
+//                                                        each a list of { label }
+//                                                        or { icon }
 // get() and set(value) read and write the real state; get() is read in a
-// binding, so the control follows changes made elsewhere. options and text
-// (and label) may be functions. Optional on any control: enabled() (false dims the row
-// and skips it), reset (the value DEFAULTS and F1 set). Build the list from
-// structure only (which devices exist), never from values, so it is not
-// rebuilt while a value changes.
+// binding, so the control follows changes made elsewhere. options, text,
+// level, keys, placeholder (and label) may be functions. Optional on any
+// row: enabled() (false dims the row and skips it), shown() (false takes it
+// out of the column, for a filter), reset (the value DEFAULTS and F1 set).
+// Build the list from structure only (which devices exist), never from
+// values, so it is not rebuilt while a value changes; a filter hides rows
+// with shown() instead.
 //
 // side: up to two buttons right of the column, [{ label, key, run }]; the
 // key works from the keyboard too.

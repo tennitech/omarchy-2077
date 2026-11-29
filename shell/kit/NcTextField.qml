@@ -13,12 +13,19 @@ NcControl {
   property alias maximumLength: input.maximumLength
   property alias readOnly: input.readOnly
 
+  // Whether the text takes the keys (the field itself never holds the focus).
+  readonly property bool inputFocus: input.activeFocus
   readonly property var spec: Tokens.type.control
   readonly property real pad: Nc.px(Tokens.shape.chamfer.field)
   readonly property real fontPx: Math.max(Math.ceil(Tokens.type.bodyMin.px / Nc.dpr), Math.round(spec.px * Nc.s))
 
   signal accepted()
   signal edited(string text)
+
+  // Gives the keys to the text, for a surface that moves its own cursor.
+  function focusInput() {
+    input.forceActiveFocus(Qt.TabFocusReason)
+  }
 
   implicitWidth: Nc.px(Tokens.shape.controlWidth)
   implicitHeight: Nc.px(Tokens.shape.controlHeight)
