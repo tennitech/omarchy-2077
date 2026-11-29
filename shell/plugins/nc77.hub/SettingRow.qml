@@ -205,14 +205,15 @@ Item {
   }
 
   // A row of a list (a network, a device): the whole width from the band's
-  // text to the controls' right edge; under the cursor it is the selected
+  // left edge (its title then lines up with the labels) to the controls'
+  // right edge; under the cursor it is the selected
   // row, solid. Enter runs its first action (HubTab.qml).
   Component {
     id: itemPart
 
     NcListRow {
-      x: Nc.px(Tokens.shape.settings.bandText - Tokens.shape.controlColumnX)
-      width: Nc.px(Tokens.shape.controlColumnX + Tokens.shape.controlWidth - Tokens.shape.settings.bandText)
+      x: Nc.px(Tokens.shape.settings.bandX - Tokens.shape.controlColumnX)
+      width: Nc.px(Tokens.shape.controlColumnX + Tokens.shape.controlWidth - Tokens.shape.settings.bandX)
       height: Nc.px(Tokens.shape.controlHeight)
       enabled: row.live
       selected: row.current

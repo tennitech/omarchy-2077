@@ -137,9 +137,10 @@ setup() {
     if [[ $(night) == true ]]; then
       say "ok      Right on Night Light turns it on"
       expect "the row shows it" "$(row "Night Light")" true
+      say "hyprsunset before warmth: $(vm_sh 'pgrep -a hyprsunset; hyprctl hyprsunset temperature 2>&1; hyprctl hyprsunset temperature 4100 2>&1; sleep 1; pgrep -a hyprsunset; hyprctl hyprsunset temperature 2>&1; hyprctl hyprsunset temperature 4000 >/dev/null 2>&1; journalctl --user -b --no-pager -o cat 2>/dev/null | grep -i hyprsunset | tail -8' | tr '\n' ' ')"
       key down; key left; sleep 2.5
       expect "Left on Warmth makes it cooler" "$(vm_sh 'omarchy-toggle-nightlight --status | jq -r .temperature')" 4150
-      say "hyprsunset: $(vm_sh 'pgrep -a hyprsunset; hyprctl hyprsunset temperature 2>&1' | tr '\n' ' ')"
+      say "hyprsunset after warmth: $(vm_sh 'pgrep -a hyprsunset; hyprctl hyprsunset temperature 2>&1; journalctl --user -b --no-pager -o cat 2>/dev/null | grep -i hyprsunset | tail -8' | tr '\n' ' ')"
       key up; key left; sleep 3
       expect "Left turns it off" "$(night)" false
       # Elsewhere -> hub, on the next open.
