@@ -1,0 +1,157 @@
+name: upstream-watch
+
+# Daily check of upstream Omarchy against compat/pin (T22). Reports only: it
+# opens or updates one open issue titled "Upstream drift" (label drift), and
+# closes it once nothing drifts any more. It never commits, never opens a PR
+# and never changes compat/pin. Cheap by design: no VM, two shallow fetches,
+# and it stops after `git ls-remote` when upstream and our inputs are the same
+# as in the open issue.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Upstream commit to compare from instead of compat/pin (testing, e.g. an older commit to simulate drift)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Only write the report to the job summary; do not touch issues"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  UPSTREAM: https://github.com/basecamp/omarchy.git
+  BRANCH: quattro
+  TITLE: Upstream drift
+  LABEL: drift
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      INPUT_BASE: ${{ inputs.base }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide whether anything changed
+        id: plan
+        run: |
+          set -euo pipefail
+          base=${INPUT_BASE:-$(cat compat/pin)}
+          if ! [[ $base =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::base must be a full 40-character commit id, got '$base'"
+            exit 1
+          fi
+          head=$(git ls-remote "$UPSTREAM" "refs/heads/$BRANCH" | cut -f1)
+          [[ $head =~ ^[0-9a-f]{40}$ ]] || { echo "::error::cannot read upstream $BRANCH"; exit 1; }
+          # Our side of the comparison: the watch list, the theme keys and our plugins.
+          ours=$(git rev-parse HEAD:compat HEAD:theme HEAD:shell/plugins HEAD:tools/upstream-watch | sha256sum | cut -c1-16)
+          key="base=$base head=$head ours=$ours"
+          # By exact title, not by label: the label may not exist yet, and a
+          # failed lookup must stop the run rather than open a duplicate.
+          issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --limit 50 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")] | sort_by(.number) | .[0].number // empty")
+          {
+            echo "base=$base"
+            echo "head=$head"
+            echo "key=$key"
+            echo "issue=$issue"
+          } >> "$GITHUB_OUTPUT"
+          skip=false
+          if [[ $head == "$base" && -z $issue ]]; then
+            echo "Upstream $BRANCH is still at $base." >> "$GITHUB_STEP_SUMMARY"
+            skip=true
+          elif [[ -n $issue && $DRY_RUN != true ]] \
+            && gh issue view "$issue" --json body --jq .body | grep -qF "<!-- watch-key $key -->"; then
+            echo "Issue #$issue already reports $key; nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the two upstream commits
+        if: steps.plan.outputs.skip != 'true'
+        env:
+          BASE: ${{ steps.plan.outputs.base }}
+          HEAD_SHA: ${{ steps.plan.outputs.head }}
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/upstream"
+          cd "$RUNNER_TEMP/upstream"
+          git remote add origin "$UPSTREAM"
+          git fetch -q --depth=1 --no-tags origin "$HEAD_SHA" "$BASE"
+          git checkout -q --detach "$HEAD_SHA"
+
+      - name: Run tools/upstream-watch
+        id: watch
+        if: steps.plan.outputs.skip != 'true'
+        env:
+          BASE: ${{ steps.plan.outputs.base }}
+        run: |
+          set -uo pipefail
+          tools/upstream-watch --upstream "$RUNNER_TEMP/upstream" --base "$BASE" \
+            --merge-dir "$RUNNER_TEMP/merge" --out "$RUNNER_TEMP/report.md"
+          rc=$?
+          if (( rc > 1 )); then exit "$rc"; fi
+          echo "drift=$([[ $rc == 1 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the three-way merges
+        if: steps.watch.outputs.drift == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-merge
+          path: ${{ runner.temp }}/merge
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Open, update or close the drift issue
+        if: steps.watch.outputs.drift != '' && inputs.dry_run != true
+        env:
+          DRIFT: ${{ steps.watch.outputs.drift }}
+          ISSUE: ${{ steps.plan.outputs.issue }}
+          KEY: ${{ steps.plan.outputs.key }}
+          HEAD_SHA: ${{ steps.plan.outputs.head }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          body=$RUNNER_TEMP/body.md
+          {
+            echo "<!-- watch-key $KEY -->"
+            cat "$RUNNER_TEMP/report.md"
+            echo
+            echo "---"
+            echo "Written by the [upstream-watch run]($RUN_URL) (three-way merges of the clones are in its \`upstream-merge\` artifact for 14 days). Scenes and \`doctor\` against the new upstream are not run on schedule; run the \`scenes\` workflow by hand on the fixing branch."
+          } > "$body"
+          if [[ $DRIFT == true ]]; then
+            gh label create "$LABEL" --color B60205 --description "Upstream Omarchy changed something we depend on" 2>/dev/null || true
+            if [[ -n $ISSUE ]]; then
+              gh issue edit "$ISSUE" --body-file "$body"
+              gh issue comment "$ISSUE" --body "Report updated for upstream \`$HEAD_SHA\` ($RUN_URL)."
+              echo "Updated issue #$ISSUE." >> "$GITHUB_STEP_SUMMARY"
+            else
+              url=$(gh issue create --title "$TITLE" --label "$LABEL" --body-file "$body")
+              echo "Opened $url." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          elif [[ -n $ISSUE ]]; then
+            gh issue comment "$ISSUE" --body "No drift against upstream \`$HEAD_SHA\` any more ($RUN_URL). Closing."
+            gh issue close "$ISSUE"
+            echo "Closed issue #$ISSUE." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No drift. \`compat/pin\` can move to \`$HEAD_SHA\` by hand." >> "$GITHUB_STEP_SUMMARY"
+          fi
