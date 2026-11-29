@@ -262,6 +262,26 @@ Sheet {
               fx: root.fx
             }
           }
+
+          // A message list (messages-2): titles cyan at rest, a group's gold
+          // count after its name, the tag right after the title.
+          NcListRow {
+            width: root.rowWidth
+            text: root.t("list.0")
+            count: "3"
+            cool: true
+            fx: root.fx
+          }
+
+          NcListRow {
+            width: root.rowWidth
+            text: root.t("list.1")
+            tag: root.t("list.tag")
+            tagAfter: true
+            cool: true
+            selected: true
+            fx: root.fx
+          }
         }
       }
 

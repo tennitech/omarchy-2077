@@ -644,8 +644,9 @@ QtObject {
     readonly property int ruleY: 270
     readonly property int metaBaseline: 296
     readonly property int bubbleY: 318
-    readonly property int bubbleW: 640
+    readonly property int bubbleW: 545
     readonly property int bubblePad: 30
+    readonly property int bubbleLine: 31
     readonly property int bubbleTail: 22
     readonly property int actionsGap: 26
     readonly property int actionGap: 16

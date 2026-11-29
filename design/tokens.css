@@ -414,8 +414,9 @@
   --nc-shape-journal-rule-y: 270px;
   --nc-shape-journal-meta-baseline: 296px;
   --nc-shape-journal-bubble-y: 318px;
-  --nc-shape-journal-bubble-w: 640px;
+  --nc-shape-journal-bubble-w: 545px;
   --nc-shape-journal-bubble-pad: 30px;
+  --nc-shape-journal-bubble-line: 31px;
   --nc-shape-journal-bubble-tail: 22px;
   --nc-shape-journal-actions-gap: 26px;
   --nc-shape-journal-action-gap: 16px;

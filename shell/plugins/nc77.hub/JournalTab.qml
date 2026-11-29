@@ -418,45 +418,28 @@ HubTab {
             width: Nc.px(tab.j.listW - modelData.x)
             height: Nc.px(tab.j.itemH)
             activeFocusOnTab: false
-            selected: cell.index === tab.currentIndex
-            // The title is drawn here, cyan at rest as in messages-2, with
-            // a header's count set smaller after the name.
-            text: ""
+            // An open group's header is solid, as the selected row is
+            // (messages-2 REGINA JONES); the keyboard on a header outlines it.
+            selected: cell.header ? cell.modelData.open : cell.index === tab.currentIndex
+            hasCursor: cell.header && cell.index === tab.currentIndex
+            cool: true
+            text: cell.header ? cell.modelData.group.name : cell.modelData.entry.summary
+            count: cell.header ? String(cell.modelData.group.entries.length) : ""
             tag: !cell.header && cell.modelData.entry.unread ? tab.t("journal.new", "New").toUpperCase() : ""
+            tagAfter: true
             onActivated: {
               if (cell.header) tab.toggle(cell.modelData.group)
               else tab.select(cell.index)
-            }
-
-            NcLabel {
-              id: name
-
-              x: Nc.px(Tokens.shape.selectedEdgeBar + Tokens.shape.strokeStrong * 2 + Tokens.shape.chamfer.lg)
-              y: Nc.snap((parent.height + Nc.px(Tokens.shape.strokeStrong * 2) - height) / 2)
-              width: Math.min(implicitWidth, parent.width - x - Nc.px(cell.header ? tab.j.chevronRight * 2 : Tokens.shape.rowPitch * 2))
-              elide: Text.ElideRight
-              text: cell.header ? cell.modelData.group.name : cell.modelData.entry.summary
-              style: "label"
-              color: cell.hovered && !cell.selected ? Tokens.color.cyanHot : Tokens.color.cyan
-            }
-
-            NcLabel {
-              visible: cell.header
-              anchors.left: name.right
-              anchors.leftMargin: Nc.px(Tokens.shape.chamfer.md)
-              anchors.baseline: name.baseline
-              text: cell.header ? String(cell.modelData.group.entries.length) : ""
-              style: "bodySm"
-              color: Tokens.color.cyan
             }
 
             NcIcon {
               visible: cell.header
               x: parent.width - Nc.px(tab.j.chevronRight) - width / 2
               anchors.verticalCenter: parent.verticalCenter
-              source: Qt.resolvedUrl("kit/icons/arrow.svg")
-              rotation: cell.header && cell.modelData.open ? 90 : 0
-              color: cell.selected ? Tokens.color.cyan : Tokens.color.cyanDim
+              // The filled triangle: down when the group is open.
+              source: Qt.resolvedUrl("kit/icons/chevron.svg")
+              rotation: cell.header && cell.modelData.open ? 180 : 90
+              color: Tokens.color.cyan
             }
           }
         }
@@ -536,6 +519,8 @@ HubTab {
               wrapMode: Text.Wrap
               text: pane.entry ? pane.entry.body : ""
               style: "message"
+              // The game's line pitch (messages-2: 31).
+              lineHeight: tab.j.bubbleLine / Tokens.type.message.line
               color: pane.ink
             }
           }
