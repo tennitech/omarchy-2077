@@ -92,6 +92,23 @@ fx_setup() {
   expect "damage tracking" "$(vm_sh 'hyprctl -j getoption debug:damage_tracking | jq -r .int')" "$([[ $level == full ]] && echo 1 || echo 2)"
   shader_log
 
+  # A switch turned off in fx.json reaches the shader; safe mode loads none.
+  if [[ $level != off ]]; then
+    vm_sh 'f=~/.config/omarchy-2077/fx.json; jq ".scanlines = false" "$f" >/tmp/nc77-fx.json && cp /tmp/nc77-fx.json "$f"'
+    vm_sh "$fx_cli apply"
+    expect "Scanlines off in fx.json defines NC_SCANLINES 0.0" \
+      "$(vm_sh 'grep -c "^#define NC_SCANLINES 0.0" ~/.local/state/omarchy-2077/fx/screen-*.frag')" 1
+    vm_sh 'mkdir -p ~/.config/omarchy-2077; [[ -f ~/.config/omarchy-2077/safe-mode.json ]] && cp ~/.config/omarchy-2077/safe-mode.json /tmp/nc77-safe.json
+      echo "{\"enabled\": true}" >~/.config/omarchy-2077/safe-mode.json'
+    vm_sh "$fx_cli apply"
+    expect "safe mode loads no shader" "$(readback)" none
+    vm_sh 'hyprctl reload >/dev/null'; sleep 2
+    expect "safe mode, after hyprctl reload" "$(readback)" none
+    vm_sh 'if [[ -f /tmp/nc77-safe.json ]]; then mv /tmp/nc77-safe.json ~/.config/omarchy-2077/safe-mode.json; else rm -f ~/.config/omarchy-2077/safe-mode.json; fi'
+    vm_sh "$fx_cli $level"
+    expect "level $level again" "$(readback)" "$want"
+  fi
+
   # Pointer mapping: the test pattern, captured both ways.
   vm_sh 'systemctl --user stop nc77-fx-grid >/dev/null 2>&1; systemd-run --user --quiet --collect --unit nc77-fx-grid quickshell -p ~/omarchy-2077/tests/fixtures/fx-grid.qml'
   if layer_present fx-grid-test 20; then

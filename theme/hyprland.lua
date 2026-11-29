@@ -89,7 +89,7 @@ hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 0.9, bezier = "nc
 -- the switches of fx.json applied and records it in
 -- ~/.local/state/omarchy-2077/fx/current (the level, then the path); before
 -- that has run, the level's own shader in the installed tree is used. Level
--- off, or Omarchy's animations off (its toggle, or a session that renders on
+-- off, safe mode, or Omarchy's animations off (its toggle, or a session that renders on
 -- the CPU), loads none.
 do
   local home = os.getenv("HOME") or ""
@@ -116,9 +116,11 @@ do
     if source then shader = source .. "/fx/" .. level .. ".frag" end
   end
 
-  local animations_off = read(home .. "/.local/state/omarchy/toggles/hypr/no-animations.lua") ~= nil
+  -- Safe mode (T21) turns every effect off.
+  local safe = (read(config:gsub("fx%.json$", "safe-mode.json")) or ""):match('"enabled"%s*:%s*true') ~= nil
+  local held = safe or read(home .. "/.local/state/omarchy/toggles/hypr/no-animations.lua") ~= nil
     or (o ~= nil and o.software_rendering_defaults ~= nil and o.software_rendering_defaults())
-  if animations_off or (shader ~= "" and read(shader) == nil) then shader = "" end
+  if held or (shader ~= "" and read(shader) == nil) then shader = "" end
 
   local fx = { decoration = { screen_shader = shader } }
   -- A pixel of the curved picture shows what is drawn elsewhere: damage is
