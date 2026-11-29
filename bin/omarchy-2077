@@ -12,6 +12,7 @@
 #   omarchy-2077 safe [on|off]     safe mode: the stock bar and menu, none of our plugins, the theme kept
 #   omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]
 #                                  interface sounds: switch, level, pick or import a pack
+#   omarchy-2077 title [on|off]    the title screen once per login (nc77.title), on or off
 #
 # Writes only under ~/.config, ~/.local/share and ~/.local/state/omarchy-2077
 # (docs/ARCHITECTURE.md). Every change is recorded in
@@ -40,6 +41,9 @@ manifest=$state/manifest.json
 backups=$state/backup
 sounds=$data/omarchy-2077/sounds
 sfx_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/sfx.json
+# The title screen's switch ({"enabled": false} turns it off), read by
+# shell/plugins/nc77.title/post-boot.sh and the hub's GRAPHICS tab.
+title_config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/title.json
 # Set when install puts new or different font files in place.
 fonts_changed=0
 # Safe mode (omarchy-2077 safe): its record, and where our plugin directories
@@ -66,6 +70,7 @@ plugins=(
   "nc77.osd enable"
   "nc77.title enable"
   "nc77.toasts enable"
+  "nc77.hud enable"
 )
 
 # Plugins the desktop can do without: when one of these fails to load, doctor
@@ -676,7 +681,7 @@ uninstall() {
     gsettings set org.gnome.desktop.interface cursor-theme "$cursor_prev" 2>/dev/null || true
   fi
 
-  rm -f "$sfx_config"
+  rm -f "$sfx_config" "$title_config"
   rmdir "$(dirname "$sfx_config")" 2>/dev/null || true
   local own=("$sounds"/*/)
   (( ${#own[@]} == 0 )) || log "kept the imported sound packs in $sounds"
@@ -975,6 +980,31 @@ theme_follow() {
   fi
 }
 
+# post-boot: the title screen, through the installed plugin's own script
+# (once per login, off by title.json; ADR-009). Not in safe mode, where our
+# plugins are parked, and not when the plugin is not installed.
+title_at_login() {
+  local script=$config/plugins/nc77.title/post-boot.sh
+  [[ -f $safe_file || ! -f $script ]] && return 0
+  bash "$script" || true
+}
+
+title() {
+  local current='{}'
+  case ${1:-} in
+    on | off)
+      command -v jq >/dev/null || die "jq is required"
+      [[ -f $title_config ]] && current=$(<"$title_config")
+      mkdir -p "$(dirname "$title_config")"
+      jq --argjson on "$([[ $1 == on ]] && echo true || echo false)" '.enabled = $on' <<<"$current" >"$title_config.tmp" ||
+        { rm -f "$title_config.tmp"; die "could not update $title_config"; }
+      mv "$title_config.tmp" "$title_config"
+      ;;
+    "") if [[ -f $title_config ]]; then cat "$title_config"; else echo '{}'; fi ;;
+    *) die "usage: omarchy-2077 title [on|off]" ;;
+  esac
+}
+
 # What the installed hooks run. Quiet while install or uninstall is running,
 # and once the mod is gone.
 run_hook() {
@@ -982,7 +1012,11 @@ run_hook() {
   shift || true
   [[ -z ${NC77_INSTALLER:-} && -f $manifest ]] || return 0
   case $name in
-    post-update | post-boot) doctor --quiet --fix --wait || true ;;
+    post-update) doctor --quiet --fix --wait || true ;;
+    post-boot)
+      doctor --quiet --fix --wait || true
+      title_at_login
+      ;;
     theme-set) theme_follow "$@" ;;
     *) die "unknown hook $name" ;;
   esac
@@ -1085,5 +1119,6 @@ case $cmd in
   safe) safe "$@" ;;
   hook) run_hook "$@" ;;
   sfx) sfx "$@" ;;
-  *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  title) title "$@" ;;
+  *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
