@@ -31,7 +31,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T06 | Menu and launcher | P0 | 2 | Normal | done (#74): nc77.menu clone of omarchy.menu with the main-menu view, and the launcher grid; scenes menu-root, menu-sub, menu-filter, menu-mouse, menu-extension, launcher green. Follow-ups in #83 (glass, scrollbar, wordmark size, launcher slots) |
 | T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | done (#71): frame, SOUND and GRAPHICS; scenes hub-sound and hub-graphics green with their state checks. Follow-ups in #75 |
 | T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | partial: slice A (POWER, INTERFACE, KEY BINDINGS) done (#77), follow-ups in #80; slice B (NETWORK, DISPLAY) in review, draft #79 |
-| T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | in progress: draft #PR, branch t09-hub-journal |
+| T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | in progress: draft #93, branch t09-hub-journal |
 | T10 | Notification toasts | P0 | 2 | Normal | todo |
 | T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) todo |
 | T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | todo |
