@@ -1,5 +1,6 @@
 // The kit's line glyphs (icons/*.svg) at the hub tab and bar sizes, each in
-// its resting and live colour, and the pip row (NcPips) in each state.
+// its resting and live colour, the pip row (NcPips) in each state, and the
+// parts of a notification toast (NcHazard, NcBanner, NcPortrait, NcCountChip).
 pragma ComponentBehavior: Bound
 import QtQuick
 import "kit"
@@ -13,7 +14,7 @@ Item {
   readonly property real pitch: Nc.px(Tokens.shape.rowPitch)
   readonly property real gap: Nc.px(Tokens.shape.rowPitch / 2)
   readonly property var kinds: ["terminal", "browser", "files", "editor", "media", "chat", "app", "empty"]
-  readonly property var status: ["signal", "signal-off", "ethernet", "volume", "volume-mute", "battery", "battery-charge", "memory", "media", "update", "arrow", "grid"]
+  readonly property var status: ["signal", "signal-off", "ethernet", "volume", "volume-mute", "battery", "battery-charge", "memory", "media", "update", "arrow", "grid", "chevron", "attention", "plus"]
 
   function t(key) {
     return strings ? strings.t(key) : ""
@@ -141,6 +142,70 @@ Item {
             model: [2, 0, 1, 0, 1, 0]
             color: Tokens.color.red
             dimColor: Tokens.color.redMid
+          }
+        }
+      }
+    }
+
+    Section {
+      name: "NcHazard  NcBanner  NcPortrait  NcCountChip"
+      width: parent.width
+      height: implicitHeight
+
+      Row {
+        spacing: root.pitch
+
+        Specimen {
+          caption: "NcHazard"
+          width: root.pitch * 3
+          height: root.pitch * 4
+
+          NcHazard {
+            width: Nc.px(Tokens.shape.toast.lip)
+            height: root.pitch * 3
+          }
+        }
+
+        Specimen {
+          caption: "NcBanner"
+          width: Nc.px(Tokens.shape.toast.w) + root.pitch
+          height: root.pitch * 4
+
+          NcBanner {
+            icon: Qt.resolvedUrl("kit/icons/chevron.svg")
+            text: "Backup complete"
+            detail: "1204 files"
+          }
+        }
+
+        Specimen {
+          caption: "NcPortrait"
+          width: root.pitch * 6
+          height: root.pitch * 4
+
+          Row {
+            spacing: root.gap
+
+            NcPortrait {
+              letter: "R"
+            }
+
+            NcPortrait {
+              frame: "brackets"
+              color: Tokens.color.gold
+              size: Nc.px(Tokens.shape.toast.icon)
+              glyph: "\u{f0e7}"
+            }
+          }
+        }
+
+        Specimen {
+          caption: "NcCountChip"
+          width: root.pitch * 3
+          height: root.pitch * 4
+
+          NcCountChip {
+            count: 2
           }
         }
       }
