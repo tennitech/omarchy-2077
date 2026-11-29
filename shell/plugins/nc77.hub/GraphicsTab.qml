@@ -6,7 +6,9 @@
 // read: { "level": "off" | "subtle" | "full", "filmGrain",
 // "chromaticAberration", "scanlines", "curvature", "idleMotion" }. Picking a
 // level sets the four switches to that level's values (Tokens.fx: a value
-// above 0 is on); a switch changed after that keeps its own value.
+// above 0 is on); a switch changed after that keeps its own value. Each write
+// is followed by `omarchy-2077 fx apply` (fx/omarchy-2077-fx), which sets the
+// screen shader to match.
 // Animations is Omarchy's own switch (omarchy-toggle-animations, read back
 // through Style.reduceMotion); Login Intro is Omarchy's background intro
 // switch (omarchy-theme-bg-intro, the toggle file it keeps).
@@ -85,6 +87,9 @@ HubTab {
     id: fxFile
 
     path: tab.fxPath
+    // The screen shader follows (T14): the installed tree is the one the
+    // install manifest names.
+    onWritten: Quickshell.execDetached(["sh", "-c", "src=$(jq -r '.source // empty' \"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077/manifest.json\" 2>/dev/null) && [ -x \"$src/fx/omarchy-2077-fx\" ] && exec \"$src/fx/omarchy-2077-fx\" apply"])
   }
 
   // Made if missing, so the listing below can watch it.
@@ -153,6 +158,13 @@ HubTab {
       label: t("graphics.curvature", "Curvature"), control: "toggle",
       get: function() { return tab.effect("curvature") },
       set: function(on) { tab.setFx({ curvature: on }) }
+    },
+    {
+      // Measured in the fx-full scene (T14): the screen shader bends the
+      // picture, the pointer stays where it is.
+      label: t("graphics.curvature.offset", "Full curvature draws the picture up to 32 px from the pointer near the corners"),
+      control: "note",
+      shown: function() { return tab.level === "full" && tab.effect("curvature") }
     },
     { band: t("graphics.motion", "Motion") },
     {

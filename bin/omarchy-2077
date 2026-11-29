@@ -515,5 +515,6 @@ case $cmd in
   uninstall) uninstall ;;
   status) status ;;
   sfx) sfx "$@" ;;
+  fx) exec "$root/fx/omarchy-2077-fx" "$@" ;;
   *) sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

@@ -4,8 +4,8 @@ name: qsb
 # the Qt that Omarchy ships at compat/pin, the same package set as the
 # tools/qmllint image, and uploads them as the artifact "qsb". Source and .qsb
 # must change together: a builder without qsb pushes the source, downloads the
-# artifact and commits the .qsb files. The summary says which committed .qsb
-# files differ from a fresh bake.
+# artifact and commits the .qsb files. The bake is byte-for-byte repeatable, so
+# the job fails while a committed .qsb differs from a fresh bake of its source.
 
 on:
   push:
@@ -40,14 +40,16 @@ jobs:
                 "$qsb" --qt6 -o "out/qsb/$(basename "$f").qsb" "$f"
               done
               chown -R "$OWNER" out'
-          {
-            echo "### qsb bake"
-            for f in out/qsb/*.qsb; do
-              n=shell/kit/shaders/$(basename "$f")
-              if cmp -s "$f" "$n"; then echo "- same: $n"; else echo "- **differs or missing: $n**"; fi
-            done
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          stale=0
+          echo "### qsb bake" >>"$GITHUB_STEP_SUMMARY"
+          for f in out/qsb/*.qsb; do
+            n=shell/kit/shaders/$(basename "$f")
+            if cmp -s "$f" "$n"; then echo "- same: $n"; else echo "- **differs or missing: $n** (commit it from the artifact)"; stale=1; fi
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q differs "$GITHUB_STEP_SUMMARY" && stale=1
+          exit "$stale"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: qsb
           path: out/qsb/

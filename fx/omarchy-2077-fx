@@ -1,0 +1,137 @@
+#!/bin/bash
+# Screen effects (T14, ADR-006). Reached as `omarchy-2077 fx ...`.
+#
+#   omarchy-2077 fx                     the level, the effective level and why, the shader in use
+#   omarchy-2077 fx off|subtle|full     set the level (and its four switches, as the hub does), then apply
+#   omarchy-2077 fx apply               apply ~/.config/omarchy-2077/fx.json as it is (the hub calls this)
+#
+# fx.json is shared with the hub's GRAPHICS tab and every surface's effects
+# switch: { "level", "filmGrain", "chromaticAberration", "scanlines",
+# "curvature", "idleMotion", "capture" }. A switch set to false turns that
+# effect off in the screen shader too; vignette has no switch of its own.
+#
+# The screen shader is fx/<level>.frag with a #define for each switch that is
+# off, written to ~/.local/state/omarchy-2077/fx/screen-<level>.frag and set
+# at once with hyprctl eval. theme/hyprland.lua sets the same file on every
+# Hyprland reload, so it survives reloads and theme switches and goes away
+# with another theme. Surfaces watch fx.json themselves: that write is how
+# the shell hears of a change.
+#
+# The effective level drops to off, with no shader loaded, while Omarchy's
+# animations are off (its toggle, or a session that renders on the CPU) or
+# the power profile is power-saver. Hyprland itself leaves the screen shader
+# out of screencopy and portal capture, so Omarchy's screenshots and
+# wf-recorder or portal recordings never show it, whatever "capture" says.
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
+config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-2077/fx.json
+shaders=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077/fx
+tokens=$root/design/tokens.json
+
+die() { echo "omarchy-2077 fx: $*" >&2; exit 1; }
+
+# The switches, and the #define each one turns off.
+declare -A switch_define=(
+  [scanlines]=NC_SCANLINES
+  [filmGrain]=NC_GRAIN
+  [chromaticAberration]=NC_FRINGE
+  [curvature]=NC_CURVATURE
+)
+
+read_config() { if [[ -s $config ]]; then cat "$config"; else echo '{}'; fi; }
+
+level_of() {
+  local level
+  level=$(read_config | jq -r '.level // empty' 2>/dev/null || true)
+  [[ $level == off || $level == subtle || $level == full ]] || level=$(jq -r '.fx.default' "$tokens")
+  echo "$level"
+}
+
+# Why effects are held off right now, or nothing.
+held_by() {
+  if command -v omarchy-hyprland-animations-off >/dev/null && omarchy-hyprland-animations-off 2>/dev/null; then
+    echo "animations are off"
+  elif [[ $(powerprofilesctl get 2>/dev/null || true) == power-saver ]]; then
+    echo "the power profile is power-saver"
+  fi
+}
+
+# The shader for a level with the switches in fx.json, written to the state
+# directory; prints its path.
+write_shader() {
+  local level=$1 out=$shaders/screen-$1.frag defines="" key on
+  for key in "${!switch_define[@]}"; do
+    on=$(read_config | jq -r --arg k "$key" 'if .[$k] == false then "off" else "on" end' 2>/dev/null || echo on)
+    [[ $on == off ]] && defines+="#define ${switch_define[$key]} 0.0"$'\n'
+  done
+  mkdir -p "$shaders"
+  DEFINES=$defines awk '{ print } /^#version/ && !done { printf "%s", ENVIRON["DEFINES"]; done = 1 }' \
+    "$root/fx/$level.frag" >"$out.tmp"
+  mv "$out.tmp" "$out"
+  echo "$out"
+}
+
+lua_string() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
+
+# Sets the shader in the running Hyprland, if there is one. Damage is tracked
+# per monitor at level full, where a pixel shows what is drawn elsewhere.
+set_hyprland() {
+  local path=$1 tracking=$2
+  [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || return 0
+  hyprctl eval "hl.config({ decoration = { screen_shader = $(lua_string "$path") }, debug = { damage_tracking = $tracking } })" >/dev/null ||
+    die "hyprctl eval failed"
+}
+
+apply() {
+  local level held path="" tracking=2
+  level=$(level_of)
+  held=$(held_by)
+  mkdir -p "$shaders"
+  rm -f "$shaders"/screen-*.frag
+  [[ $level == off ]] || path=$(write_shader "$level")
+  # What theme/hyprland.lua sets on the next reload: the level it was written
+  # for, then the shader ("" for none). The hold is not recorded: the Lua
+  # checks the animations switch itself, and a reload while on power-saver
+  # brings the shader back until the next apply (no service watches the
+  # profile yet).
+  printf '%s\n%s\n' "$level" "$path" >"$shaders/current"
+  if [[ -n $held ]]; then
+    path=""
+  elif [[ $level == full ]]; then
+    tracking=1
+  fi
+  set_hyprland "$path" "$tracking"
+}
+
+set_level() {
+  local level=$1 current
+  current=$(read_config)
+  mkdir -p "$(dirname "$config")"
+  # As the hub's Effects Level row: each switch takes the level's value.
+  jq --arg l "$level" --slurpfile t "$tokens" '
+      .level = $l
+      | reduce ("filmGrain", "chromaticAberration", "scanlines", "curvature") as $k (.;
+          .[$k] = ($l != "off" and (($t[0].fx[$k][$l] // 0) > 0)))' <<<"$current" >"$config.tmp" ||
+    { rm -f "$config.tmp"; die "could not update $config"; }
+  mv "$config.tmp" "$config"
+  apply
+}
+
+status() {
+  local level held shader
+  level=$(level_of)
+  held=$(held_by)
+  shader=$(hyprctl -j getoption decoration:screen_shader 2>/dev/null | jq -r '.str // empty' 2>/dev/null || true)
+  [[ $shader == "[[EMPTY]]" ]] && shader=""
+  echo "level: $level"
+  if [[ -n $held ]]; then echo "effective: off ($held)"; else echo "effective: $level"; fi
+  echo "screen shader: ${shader:-none}"
+}
+
+case ${1:-} in
+  off | subtle | full) set_level "$1" ;;
+  apply) apply ;;
+  "") status ;;
+  *) die "usage: omarchy-2077 fx [off|subtle|full|apply]" ;;
+esac
