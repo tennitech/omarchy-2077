@@ -215,7 +215,9 @@ Item {
 
           width: parent.width
           height: parent.height
-          source: Qt.resolvedUrl("title.png")
+          // Decoded only while the splash is open: a login without it, and
+          // every shell start or restart, never reads the art.
+          source: root.opened ? Qt.resolvedUrl("title.png") : ""
           fillMode: Image.PreserveAspectCrop
           asynchronous: true
           cache: false

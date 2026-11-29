@@ -34,7 +34,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | in progress: draft #93, branch `t09-hub-journal` |
 | T10 | Notification toasts | P0 | 2 | Normal | done (#87): `nc77.toasts`, five templates (info, message, success, critical, progress) and the stack; six toast scenes green. Follow-ups in #96 (card backing, banner text, emblems; motion not exercised) |
 | T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) in review, draft #86 |
-| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | partial: slice 1 done (#90): `nc77.title` splash and boot strip, lock and boot by theme tokens only (ADR-009). Slice 2 (post-boot hook, `title on|off`, hub row) and follow-ups in #104 |
+| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | partial: slice 1 done (#90): `nc77.title` splash and boot strip, lock and boot by theme tokens only (ADR-009). Slice 2 (post-boot hook, `title on/off`, hub row) in review, draft #106; follow-ups in #104 |
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | in progress: draft #97, branch `t13-hud-widgets` (`nc77.hud`; slice 1 widgets, ornaments later) |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
