@@ -4,9 +4,12 @@
 // and omarchy-menu-select all land in this file.
 //
 // The model, guards, providers, select/input modes and IPC are upstream's
-// shell/plugins/menu/Menu.qml at compat/pin, kept line for line down to the
-// "nc77: the view" marker, but for the keybindings records command (marked
-// "nc77:"); MenuModel.js is byte-identical, BarWidget.qml all but one line.
+// shell/plugins/menu/Menu.qml at compat/pin, kept statement for statement
+// down to the "nc77: the view" marker, with three kinds of edit: loops
+// declare their counters with let and functions that return a value say so
+// (": var"), which tools/check's qmllint needs (it exits without a word on
+// upstream's form), and the keybindings records command (marked "nc77:").
+// MenuModel.js is byte-identical, BarWidget.qml all but one line.
 // Only the view under the marker is ours.
 pragma ComponentBehavior: Bound
 import Quickshell
@@ -54,7 +57,7 @@ Item {
     root.cancel()
   }
 
-  function refresh() {
+  function refresh(): var {
     defaultMenuFile.reload()
     userMenuFile.reload()
     languageFile.reload()
@@ -63,7 +66,7 @@ Item {
     return "ok"
   }
 
-  function ping() { return "ok" }
+  function ping(): var { return "ok" }
 
   property string fontFamily: Style.font.menuFamily
   // JSONC menu definitions. The shell parses both at startup and merges
@@ -203,7 +206,7 @@ Item {
 
   // Menu rows only surface their detail while a search is narrowing them;
   // dmenu rows carry caller-supplied subtext that must always be visible.
-  function rowHeightForDetail(detail) {
+  function rowHeightForDetail(detail): var {
     return (root.filterText || root.dmenuActive) && detail ? root.detailRowHeight : root.baseRowHeight
   }
 
@@ -211,7 +214,7 @@ Item {
   // past the frozen top edge once a search has pinned the card in place.
   // Uses panel.cardTop rather than effectiveCardTop: the centered top is
   // derived from the card height, which this value feeds.
-  function availableRowsHeight() {
+  function availableRowsHeight(): var {
     var top = panel.cardTop >= 0 ? panel.cardTop : Style.gapsOut
     var available = panel.height - top - Style.gapsOut - root.contentMargin * 2 - root.headerHeight - root.contentSpacing
     // The starting menu sets the ceiling along with the offset: drilling into
@@ -224,7 +227,7 @@ Item {
   // When every row fits, the list gets its full height. When they don't,
   // the card must end mid-row: a clipped row is what tells the eye there is
   // more below the fold, so never come out even on a row boundary.
-  function foldedListHeight(totals, available) {
+  function foldedListHeight(totals, available): var {
     var count = totals.length
     if (count === 0) return root.baseRowHeight
     if (totals[count - 1] <= available) return totals[count - 1]
@@ -238,7 +241,7 @@ Item {
     return totals[full - 1] + root.rowSpacing + peek
   }
 
-  function rowListHeight(_serial, _filter, _divider) {
+  function rowListHeight(_serial, _filter, _divider): var {
     var rows = root.displayRows
     if (rows.length === 0) return root.baseRowHeight
 
@@ -246,7 +249,7 @@ Item {
     var total = 0
     var previousSection = ""
 
-    for (var i = 0; i < rows.length; i++) {
+    for (let i = 0; i < rows.length; i++) {
       var row = rows[i]
       if (i > 0) total += root.rowSpacing
       if (row.section === "drilldown" && previousSection !== "drilldown") total += root.dividerHeight
@@ -258,7 +261,7 @@ Item {
     return foldedListHeight(totals, availableRowsHeight())
   }
 
-  function dmenuRowListHeight(_serial, _filter) {
+  function dmenuRowListHeight(_serial, _filter): var {
     if (root.mode === "input") return 0
     var rows = root.displayRows
     if (rows.length === 0) return root.baseRowHeight
@@ -268,7 +271,7 @@ Item {
 
     var totals = []
     var total = 0
-    for (var i = 0; i < rows.length; i++) {
+    for (let i = 0; i < rows.length; i++) {
       if (i > 0) total += root.rowSpacing
       total += root.rowHeightForDetail(rows[i].detail)
       totals.push(total)
@@ -277,7 +280,7 @@ Item {
     return foldedListHeight(totals, available)
   }
 
-  function item(id) {
+  function item(id): var {
     return root.items[id] || null
   }
 
@@ -286,23 +289,23 @@ Item {
   // the on-disk authoring format stays untouched.
   // ------------------------------------------------------------------
 
-  function stripJsonc(raw) {
+  function stripJsonc(raw): var {
     return MenuModel.stripJsonc(raw)
   }
 
-  function normalizeAliases(value) {
+  function normalizeAliases(value): var {
     return MenuModel.normalizeAliases(value)
   }
 
-  function normalizeItem(id, raw) {
+  function normalizeItem(id, raw): var {
     return MenuModel.normalizeItem(id, raw)
   }
 
-  function parseMenuJsonc(raw) {
+  function parseMenuJsonc(raw): var {
     return MenuModel.parseMenuJsonc(raw)
   }
 
-  function parseCatalog(raw) {
+  function parseCatalog(raw): var {
     try {
       var parsed = JSON.parse(raw || "{}")
       return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : ({})
@@ -392,7 +395,7 @@ Item {
     }
   })
 
-  function slugify(value) {
+  function slugify(value): var {
     return MenuModel.slugify(value)
   }
 
@@ -404,7 +407,7 @@ Item {
 
     var rows = root.appLibrary.sortedEntries("")
     var appRows = []
-    for (var j = 0; j < rows.length; j++) {
+    for (let j = 0; j < rows.length; j++) {
       var entry = rows[j].entry
       var appId = String(entry.id || "")
       if (!appId) continue
@@ -467,7 +470,7 @@ Item {
     var lines = String(rows || "").split("\n")
     var providerRows = []
     var takenIds = ({})
-    for (var i = 0; i < lines.length; i++) {
+    for (let i = 0; i < lines.length; i++) {
       var line = lines[i].trim()
       if (!line) continue
       var parts = line.split("\t")
@@ -551,7 +554,7 @@ Item {
   function loadProvidersForSearch() {
     var active = root.item(root.activeMenu) ? root.activeMenu : "root"
 
-    for (var i = 0; i < root.itemOrder.length; i++) {
+    for (let i = 0; i < root.itemOrder.length; i++) {
       var entry = root.item(root.itemOrder[i])
       if (!entry || !entry.provider || root.providersLoaded[entry.id]) continue
       if (active !== "root" && entry.id !== active && !root.isDescendantOf(entry.id, active)) continue
@@ -560,81 +563,81 @@ Item {
     }
   }
 
-  function depthFor(id) {
+  function depthFor(id): var {
     return MenuModel.depthFor(root.items, id)
   }
 
-  function pathFor(id) {
+  function pathFor(id): var {
     return MenuModel.pathFor(root.items, id)
   }
 
-  function parentPathFor(id) {
+  function parentPathFor(id): var {
     return MenuModel.parentPathFor(root.items, id)
   }
 
-  function isDescendantOf(id, ancestorId) {
+  function isDescendantOf(id, ancestorId): var {
     return MenuModel.isDescendantOf(root.items, id, ancestorId)
   }
 
-  function childCount(id) {
+  function childCount(id): var {
     return MenuModel.childCount(root.items, root.itemOrder, id)
   }
 
   // Guarded items are hidden when their `when:` evaluates false. Static
   // submenus are also hidden when none of their descendants are visible;
   // provider-backed menus stay visible because their rows load on demand.
-  function isVisible(entry) {
+  function isVisible(entry): var {
     return MenuModel.isVisible(root.items, root.itemOrder, root.whenResults, entry)
   }
 
   // Label with the ✓ marker baked in when `checked:` or `disabled:` evaluated
   // truthy.
-  function labelFor(entry) {
+  function labelFor(entry): var {
     return MenuModel.labelFor(entry, root.checkedResults, root.disabledResults)
   }
 
-  function searchableToken(value) {
+  function searchableToken(value): var {
     return MenuModel.searchableToken(value)
   }
 
-  function leafIdFor(id) {
+  function leafIdFor(id): var {
     return MenuModel.leafIdFor(id)
   }
 
-  function nameSearchText(entry) {
+  function nameSearchText(entry): var {
     return MenuModel.nameSearchText(entry)
   }
 
-  function termInSearchWords(term, text) {
+  function termInSearchWords(term, text): var {
     return MenuModel.termInSearchWords(term, text)
   }
 
-  function descriptionTextMatches(query, text) {
+  function descriptionTextMatches(query, text): var {
     return MenuModel.descriptionTextMatches(query, text)
   }
 
   // Rows whose `disabled:` evaluated truthy stay listed but dimmed, and the
   // cursor steps over them.
-  function isDisabled(entry) {
+  function isDisabled(entry): var {
     return MenuModel.isDisabled(root.disabledResults, entry)
   }
 
   // A disabled row earns its place in the submenu it belongs to, where the
   // list around it is the point. Search is a list of what you can do, so it
   // leaves them out.
-  function matchesQuery(entry, query) {
+  function matchesQuery(entry, query): var {
     return MenuModel.matchesQuery(entry, query, root.isVisible(entry) && !root.isDisabled(entry))
   }
 
-  function searchScore(entry, query) {
+  function searchScore(entry, query): var {
     return MenuModel.searchScore(root.items, entry, query)
   }
 
-  function displayRow(entry, detail, score, section) {
+  function displayRow(entry, detail, score, section): var {
     return MenuModel.displayRow(root.items, root.itemOrder, root.checkedResults, root.disabledResults, entry, detail, score, section)
   }
 
-  function rowSelectable(index) {
+  function rowSelectable(index): var {
     if (index < 0 || index >= displayModel.count) return false
     return !displayModel.get(index).disabled
   }
@@ -642,13 +645,13 @@ Item {
   // First selectable row at or past `from`, continuing in the direction of
   // travel and wrapping. -1 when every row is disabled, which leaves the menu
   // with no cursor at all rather than one parked on a row Enter won't run.
-  function nextSelectable(from, direction) {
+  function nextSelectable(from, direction): var {
     var count = displayModel.count
     if (count === 0) return -1
 
     var step = direction < 0 ? -1 : 1
     var index = ((from % count) + count) % count
-    for (var i = 0; i < count; i++) {
+    for (let i = 0; i < count; i++) {
       if (root.rowSelectable(index)) return index
       index = (index + step + count) % count
     }
@@ -685,7 +688,7 @@ Item {
       })
     }
     var query = root.filterText.trim().toLowerCase()
-    for (var i = 0; i < root.dmenuOptions.length; i++) {
+    for (let i = 0; i < root.dmenuOptions.length; i++) {
       // An option is "<label>", "<glyph>\t<label>", or
       // "<glyph>\t<label>\t<subtext>". The glyph never comes back with the
       // selection; the subtext renders under the label, filters alongside it,
@@ -730,7 +733,7 @@ Item {
   }
 
   function updateDmenuChecks() {
-    for (var i = 0; i < displayModel.count; i++) {
+    for (let i = 0; i < displayModel.count; i++) {
       var row = displayModel.get(i)
       if (row.itemId === "dmenu.apply") {
         displayModel.setProperty(i, "detail", Commons.I18n.tn("menu.selectedCount", root.dmenuSelected.length).arg(Commons.I18n.formatNumber(root.dmenuSelected.length)))
@@ -741,7 +744,7 @@ Item {
     }
   }
 
-  function rebuildDisplay() {
+  function rebuildDisplay(): var {
     if (root.dmenuActive) {
       root.rebuildDmenuDisplay()
       return
@@ -761,7 +764,7 @@ Item {
       var currentRows = []
       var drilldownRows = []
 
-      for (var i = 0; i < root.itemOrder.length; i++) {
+      for (let i = 0; i < root.itemOrder.length; i++) {
         var entry = root.item(root.itemOrder[i])
         if (!entry || entry.id === "root") continue
         if (!root.isDescendantOf(entry.id, active)) continue
@@ -782,13 +785,13 @@ Item {
       drilldownRows.sort(searchSort)
       root.searchDivider = currentRows.length > 0 && drilldownRows.length > 0
       if (root.searchDivider) {
-        for (var d = 0; d < drilldownRows.length; d++) drilldownRows[d].section = "drilldown"
+        for (let d = 0; d < drilldownRows.length; d++) drilldownRows[d].section = "drilldown"
       }
       rows = currentRows.concat(drilldownRows)
     } else {
       // A Alt stand-in shows in place of its row, never beside it.
       var altVariants = MenuModel.altVariantIds(root.items, root.itemOrder)
-      for (var j = 0; j < root.itemOrder.length; j++) {
+      for (let j = 0; j < root.itemOrder.length; j++) {
         var child = root.item(root.itemOrder[j])
         if (!child || child.parent !== active) continue
         if (altVariants[child.id]) continue
@@ -887,7 +890,7 @@ Item {
     root.loadProviderForMenu(id)
   }
 
-  function goBack() {
+  function goBack(): var {
     if (root.activeMenu === "root") return false
 
     if (root.navStack.length > 0) {
@@ -958,7 +961,7 @@ Item {
     }
   }
 
-  function altVariantFor(id) {
+  function altVariantFor(id): var {
     return MenuModel.altVariant(root.items, root.whenResults, root.disabledResults, root.item(id))
   }
 
@@ -1040,7 +1043,7 @@ Item {
     Qt.callLater(function() { filterInput.forceActiveFocus() })
   }
 
-  function openDmenu(payload) {
+  function openDmenu(payload): var {
     requestSerial += 1
     mode = payload.mode === "input" ? "input" : "select"
     dmenuPrompt = String(payload.prompt || (mode === "input" ? Commons.I18n.t("menu.inputPrompt") : Commons.I18n.t("menu.selectPrompt")))
@@ -1070,7 +1073,7 @@ Item {
     Qt.callLater(function() { filterInput.forceActiveFocus() })
   }
 
-  function keybindingsTitle() {
+  function keybindingsTitle(): var {
     var entry = root.item("learn.keybindings")
     return (entry && entry.label) ? entry.label : "Keybindings"
   }
@@ -1130,11 +1133,11 @@ Item {
   // Callers may pass a real id (`system`, `setup.power`) or an alias declared
   // in JSONC (`power`, `reminder-set`). Unknown strings fall through to the
   // id-as-route behavior so misspellings still attempt to open the literal id.
-  function resolveRoute(input) {
+  function resolveRoute(input): var {
     return MenuModel.resolveRoute(root.items, root.itemOrder, input)
   }
 
-  function openRoute(initialMenu) {
+  function openRoute(initialMenu): var {
     var id = root.resolveRoute(initialMenu)
     var entry = root.items[id]
     // If the resolved id is an action (i.e. the user invoked an alias for
@@ -1197,8 +1200,8 @@ Item {
     property var queue: []
     property string collected: ""
 
-    function requestedSelection() {
-      for (var i = queue.length - 1; i >= 0; i--) {
+    function requestedSelection(): var {
+      for (let i = queue.length - 1; i >= 0; i--) {
         if (queue[i].key === root.dmenuChangeKey) return queue[i].selected
       }
       if (running && changeKey === root.dmenuChangeKey) return selected
@@ -1435,7 +1438,7 @@ Item {
       var nextChecked = ({})
       var nextDisabled = ({})
       var lines = guardProc.collected.split("\n")
-      for (var i = 0; i < lines.length; i++) {
+      for (let i = 0; i < lines.length; i++) {
         var line = lines[i].trim()
         if (!line) continue
         var colon = line.lastIndexOf(":")
