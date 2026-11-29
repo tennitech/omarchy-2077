@@ -1,7 +1,8 @@
 // Calibration: the `confirm-save` reference: the dimmed screen with its title
-// and bowed rule, the dialog card with its holo icon and two lines of text,
-// the two dialog buttons under it and the footer hints. `ref` holds the reference
-// positions in canvas px (reference/measurements.md).
+// and bowed rule, the dialog (NcConfirm: the card with its holo icon and two
+// lines of text, the two dialog buttons under it) and the footer hints. `ref`
+// holds the reference positions in canvas px (reference/measurements.md); the
+// dialog's own layout is Tokens.shape.dialog.
 pragma ComponentBehavior: Bound
 import QtQuick
 import "kit"
@@ -14,11 +15,7 @@ Sheet {
   readonly property var ref: ({
     title: { x: 871, text: 916, baseline: 69 },
     rule: { x: 40, y: 47, w: 1835 },
-    card: { x: 620, y: 299, w: 679, h: 122, lip: 46 },
-    icon: { x: 707, y: 324, w: 108, h: 65 },
-    text: { x: 870, baseline: 331, w: 424 },
-    buttons: [{ x: 983, key: "ENTER", label: "sample.confirm" }, { x: 1151, key: "ESC", label: "sample.cancel" }],
-    button: { y: 445, w: 163 },
+    card: { y: 299 },  // nc77-lint: allow reference position
     hints: { right: 1832, y: 1010, gap: 25 }  // nc77-lint: allow reference position
   })
 
@@ -59,48 +56,21 @@ Sheet {
     color: Tokens.color.redMid
   }
 
-  NcCard {
-    id: card
+  // The dialog itself, at rest where the reference has its card; its own
+  // backdrop is the page's. Answering it plays the close and opens it again.
+  NcConfirm {
+    id: dialog
 
-    x: Nc.px(root.ref.card.x)
-    y: Nc.px(root.ref.card.y)
-    width: Nc.px(root.ref.card.w)
-    height: Nc.px(root.ref.card.h)
-    lip: Nc.px(root.ref.card.lip)
-    fx: root.fx
-  }
-
-  // The storage card, centred on the reference icon (108x65 of ink in a
-  // Tokens.shape.holo.size box).
-  NcHoloIcon {
-    x: Nc.snap(Nc.px(root.ref.icon.x + root.ref.icon.w / 2) - width / 2)
-    y: Nc.snap(Nc.px(root.ref.icon.y + root.ref.icon.h / 2) - height / 2)
-    name: "storage-card"
-  }
-
-  NcLabel {
-    x: Nc.px(root.ref.text.x)
-    y: Nc.px(root.ref.text.baseline) - baselineOffset
-    width: Nc.px(root.ref.text.w)
+    anchors.fill: parent
+    cardY: Nc.px(root.ref.card.y)
+    dim: 0
+    shown: true
+    icon: "storage-card"
     text: root.t("dialog.ask")
-    style: "message"
-    wrapMode: Text.WordWrap
-  }
-
-  Repeater {
-    model: root.ref.buttons
-
-    NcButton {
-      required property var modelData
-
-      x: Nc.px(modelData.x)
-      y: Nc.px(root.ref.button.y)
-      width: Nc.px(root.ref.button.w)
-      text: root.t(modelData.label)
-      variant: "dialog"
-      keyLabel: modelData.key
-      fx: root.fx
-    }
+    confirmText: root.t("sample.confirm")
+    cancelText: root.t("sample.cancel")
+    fx: root.fx
+    onClosed: Qt.callLater(dialog.open)
   }
 
   NcHintBar {

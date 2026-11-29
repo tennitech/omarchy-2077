@@ -447,6 +447,51 @@ QtObject {
     readonly property real haloAlpha: 0.8
   }
 
+  component ShapeDialogWellTokens: QtObject {
+    readonly property int x: 58
+    readonly property int y: 12
+    readonly property int w: 168
+    readonly property int h: 95
+  }
+
+  component ShapeDialogIconTokens: QtObject {
+    readonly property int x: 141
+    readonly property real y: 57.5
+  }
+
+  component ShapeDialogTextTokens: QtObject {
+    readonly property int x: 250
+    readonly property int baseline: 32
+    readonly property int w: 424
+  }
+
+  component ShapeDialogButtonTokens: QtObject {
+    readonly property int w: 163
+    readonly property int gap: 5
+    readonly property int top: 24
+    readonly property int overhang: 15
+  }
+
+  component ShapeDialogTokens: QtObject {
+    readonly property int w: 679
+    readonly property int h: 122
+    readonly property int lip: 46
+    readonly property ShapeDialogWellTokens well: ShapeDialogWellTokens {}
+    readonly property ShapeDialogIconTokens icon: ShapeDialogIconTokens {}
+    readonly property ShapeDialogTextTokens text: ShapeDialogTextTokens {}
+    readonly property ShapeDialogButtonTokens button: ShapeDialogButtonTokens {}
+    readonly property real dim: 0.72
+  }
+
+  component ShapeOsdTokens: QtObject {
+    readonly property int w: 520
+    readonly property int h: 84
+    readonly property int bottom: 67
+    readonly property int pad: 35
+    readonly property int labelBaseline: 25
+    readonly property int controlTop: 34
+  }
+
   component ShapeThumbTokens: QtObject {
     readonly property int w: 155
     readonly property int h: 87
@@ -533,6 +578,8 @@ QtObject {
     readonly property ShapeGlowTokens glow: ShapeGlowTokens {}
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
     readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
+    readonly property ShapeDialogTokens dialog: ShapeDialogTokens {}
+    readonly property ShapeOsdTokens osd: ShapeOsdTokens {}
     readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
     readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
   }
@@ -646,6 +693,10 @@ QtObject {
     readonly property int marqueePauseMs: 1200
   }
 
+  component MotionOsdTokens: QtObject {
+    readonly property int exitMs: 167
+  }
+
   component MotionTokens: QtObject {
     readonly property int fast: 90
     readonly property int base: 160
@@ -668,6 +719,7 @@ QtObject {
     readonly property MotionSubmenuTokens submenu: MotionSubmenuTokens {}
     readonly property MotionIdleTokens idle: MotionIdleTokens {}
     readonly property MotionBarTokens bar: MotionBarTokens {}
+    readonly property MotionOsdTokens osd: MotionOsdTokens {}
   }
 
   component FxChromaticAberrationTokens: QtObject {
