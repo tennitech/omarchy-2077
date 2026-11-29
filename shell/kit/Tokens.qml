@@ -509,7 +509,7 @@ QtObject {
   }
 
   component ShapePowerTokens: QtObject {
-    readonly property int itemX: 182
+    readonly property int itemX: 183
     readonly property real itemPitch: 61.5
     readonly property int infoY: 1004
     readonly property int edgeX: 37
