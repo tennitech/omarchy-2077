@@ -24,13 +24,13 @@ Item {
   readonly property bool live: typeof entry.enabled === "function" ? entry.enabled() === true : true
   // Takes the keyboard cursor: a control that is shown and enabled. A
   // read-out (stat, keys) is not one.
-  readonly property bool usable: shown && live && (kind === "selector" || kind === "slider" || kind === "toggle" || kind === "picture" || kind === "field")
+  readonly property bool usable: shown && live && (kind === "selector" || kind === "slider" || kind === "toggle" || kind === "picture" || kind === "field" || kind === "item")
   readonly property NcSelector selector: kind === "selector" ? controlLoader.item as NcSelector : null
   readonly property NcSlider slider: kind === "slider" ? controlLoader.item as NcSlider : null
   readonly property NcToggle toggle: kind === "toggle" ? controlLoader.item as NcToggle : null
   readonly property NcTextField field: kind === "field" ? controlLoader.item as NcTextField : null
   // The control the frame's keys act on.
-  readonly property NcControl control: kind === "selector" || kind === "slider" || kind === "toggle" || kind === "picture" || kind === "field" ? controlLoader.item as NcControl : null
+  readonly property NcControl control: kind === "selector" || kind === "slider" || kind === "toggle" || kind === "picture" || kind === "field" || kind === "item" ? controlLoader.item as NcControl : null
   readonly property var options: kind === "selector" ? (typeof entry.options === "function" ? entry.options() : (entry.options || [])) : []
 
   readonly property real columnX: Nc.px(Tokens.shape.settings.bandX)
@@ -58,6 +58,11 @@ Item {
     return true
   }
 
+  // A list row's label or value: a string, or a function giving one.
+  function itemText(spec): string {
+    return String(typeof spec === "function" ? spec() : spec)
+  }
+
   function textOf(spec, value) {
     return typeof spec === "function" ? spec(value) : String(Math.round(value))
   }
@@ -83,13 +88,15 @@ Item {
     visible: row.band
     y: -Nc.snap(row.bow)
     width: parent.width
-    thickness: Nc.line(Tokens.shape.strokeStrong)
+    // Not snapped to whole pixels: the rule is painted by area (NcRule).
+    thickness: Tokens.shape.rule.hair * Nc.s
     color: Tokens.color.cyanDim
     // Bright to both ends (sound: as bright at x 500 and 1400 as at 960).
     lens: Tokens.shape.lens.menu
   }
 
   NcLabel {
+    visible: row.kind !== "item"
     x: Nc.px(row.band ? Tokens.shape.settings.bandText : Tokens.shape.labelColumnX) - row.columnX
     y: Nc.px(row.band ? Tokens.shape.settings.bandBaseline : Tokens.shape.settings.labelBaseline) - baselineOffset
     width: row.band || row.kind === "note" ? row.width - x : Nc.px(Tokens.shape.controlColumnX - Tokens.shape.labelColumnX - Tokens.shape.chamfer.md)
@@ -104,7 +111,7 @@ Item {
 
     x: Nc.px(Tokens.shape.controlColumnX) - row.columnX
     active: !row.band && row.kind !== "note"
-    sourceComponent: row.kind === "selector" ? selectorPart : row.kind === "slider" ? sliderPart : row.kind === "toggle" ? togglePart : row.kind === "picture" ? picturePart : row.kind === "field" ? fieldPart : row.kind === "stat" || row.kind === "keys" ? readoutPart : null
+    sourceComponent: row.kind === "selector" ? selectorPart : row.kind === "slider" ? sliderPart : row.kind === "toggle" ? togglePart : row.kind === "picture" ? picturePart : row.kind === "field" ? fieldPart : row.kind === "stat" || row.kind === "keys" ? readoutPart : row.kind === "item" ? itemPart : null
   }
 
   Component {
@@ -195,6 +202,33 @@ Item {
       text: row.kind === "stat" ? String(row.valueOf(row.entry.text) || "") : ""
       level: row.kind === "stat" && row.entry.level !== undefined ? Number(row.valueOf(row.entry.level)) : -1
       chords: row.kind === "keys" ? row.valueOf(row.entry.keys) || [] : []
+    }
+  }
+
+  // A row of a list (a network, a device): the whole width from the band's
+  // left edge (its title then lines up with the labels) to the controls'
+  // right edge; under the cursor it is the selected
+  // row, solid. Enter runs its first action (HubTab.qml).
+  Component {
+    id: itemPart
+
+    NcListRow {
+      x: Nc.px(Tokens.shape.settings.bandX - Tokens.shape.controlColumnX)
+      width: Nc.px(Tokens.shape.controlColumnX + Tokens.shape.controlWidth - Tokens.shape.settings.bandX)
+      height: Nc.px(Tokens.shape.controlHeight)
+      enabled: row.live
+      selected: row.current
+      activeFocusOnTab: false
+      text: row.itemText(row.entry.label)
+      value: row.entry.value !== undefined ? row.itemText(row.entry.value) : ""
+      active: typeof row.entry.active === "function" ? row.entry.active() === true : false
+      locked: typeof row.entry.locked === "function" ? row.entry.locked() === true : row.entry.locked === true
+      bars: typeof row.entry.bars === "function" ? row.entry.bars() : -1
+      onActivated: {
+        row.picked()
+        let acts = typeof row.entry.actions === "function" ? row.entry.actions() : []
+        if (acts.length > 0) acts[0].run()
+      }
     }
   }
 }

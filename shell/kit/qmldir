@@ -26,6 +26,7 @@ NcTabStrip NcTabStrip.qml
 NcMenuItem NcMenuItem.qml
 NcMenuColumn NcMenuColumn.qml
 NcListRow NcListRow.qml
+NcSignal NcSignal.qml
 NcCard NcCard.qml
 NcConfirm NcConfirm.qml
 NcProgress NcProgress.qml
@@ -43,3 +44,7 @@ NcPreviewFlash NcPreviewFlash.qml
 NcBlockReveal NcBlockReveal.qml
 NcBlink NcBlink.qml
 NcSliceGlitch NcSliceGlitch.qml
+NcHazard NcHazard.qml
+NcBanner NcBanner.qml
+NcPortrait NcPortrait.qml
+NcCountChip NcCountChip.qml
