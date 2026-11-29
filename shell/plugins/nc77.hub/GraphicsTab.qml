@@ -11,7 +11,9 @@
 // screen shader to match.
 // Animations is Omarchy's own switch (omarchy-toggle-animations, read back
 // through Style.reduceMotion); Login Intro is Omarchy's background intro
-// switch (omarchy-theme-bg-intro, the toggle file it keeps).
+// switch (omarchy-theme-bg-intro, the toggle file it keeps). Title Screen is
+// ours, ~/.config/omarchy-2077/title.json { "enabled" }, which the title
+// splash's post-boot script reads (omarchy-2077 title on|off writes it too).
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -25,6 +27,7 @@ HubTab {
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string fxPath: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/omarchy-2077/fx.json"
+  readonly property string titlePath: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/omarchy-2077/title.json"
   readonly property string introOff: home + "/.local/state/omarchy/toggles/background-intros-off"
   readonly property var effects: ["filmGrain", "chromaticAberration", "scanlines", "curvature"]
 
@@ -90,6 +93,12 @@ HubTab {
     // The screen shader follows (T14): the installed tree is the one the
     // install manifest names.
     onWritten: Quickshell.execDetached(["sh", "-c", "src=$(jq -r '.source // empty' \"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077/manifest.json\" 2>/dev/null) && [ -x \"$src/fx/omarchy-2077-fx\" ] && exec \"$src/fx/omarchy-2077-fx\" apply"])
+  }
+
+  JsonFile {
+    id: titleFile
+
+    path: tab.titlePath
   }
 
   // Made if missing, so the listing below can watch it.
@@ -181,6 +190,11 @@ HubTab {
       label: t("graphics.intro", "Login Intro"), control: "toggle", reset: true,
       get: function() { return tab.introOn },
       set: tab.setIntro
+    },
+    {
+      label: t("graphics.title", "Title Screen"), control: "toggle", reset: true,
+      get: function() { return titleFile.content.enabled !== false },
+      set: function(on) { titleFile.update({ enabled: on }) }
     },
     { band: t("graphics.background", "Background") },
     {
