@@ -31,9 +31,9 @@ case $mode in
 esac
 command -v ffmpeg >/dev/null || { echo "art/wallpapers/render-video: need ffmpeg" >&2; exit 1; }
 
-shot "$tmp/base.png" "$size" neon-bars
-shot "$tmp/bars.png" "$size" neon-bars --part bars
-shot "$tmp/calm.png" "$size" neon-bars --part calm
+src=$tmp/neon
+mkdir -p "$src"
+for part in emit detail grime calm; do shot "$src/$part.png" "$size" neon-bars --part "$part"; done
 
 # encode <frames> <out.mp4> <crf>   raw rgb24 on stdin
 encode() {
@@ -50,19 +50,22 @@ encode() {
 if [[ $mode != loop ]]; then
   frames=$((intro_s * fps))
   steps=$(python3 -c "print(round($settle_s * $fps))")
-  mkdir -p "$tmp/intro"
-  for ((i = 0; i < steps; i++)); do
-    t=$(python3 -c "print(min(1.0, $i / ($steps - 1)))")
-    shot "$tmp/intro/f$(printf %04d "$i").png" "$size" neon-bars --t "$t" &
-    while (( $(jobs -rp | wc -l) >= jobs_max )); do wait -n; done
+  for ((i = 0; i < steps - 1; i++)); do
+    t=$(python3 -c "print($i / ($steps - 1))")
+    n=$(printf %04d "$i")
+    for part in emit detail; do
+      shot "$src/$part-$n.png" "$size" neon-bars --part "$part" --t "$t" &
+      while (( $(jobs -rp | wc -l) >= jobs_max )); do wait -n; done
+    done
   done
   wait
-  python3 "$here/motion.py" intro "$tmp/intro" "$tmp/bars.png" "$tmp/calm.png" --frames "$frames" --fps "$fps" |
-    encode "$frames" "$root/theme/backgrounds/intros/1-neon-bars.mp4" 20
+  : >"$src/emit-$(printf %04d $((steps - 1))).png"          # the last step is the still's masks
+  python3 "$here/motion.py" intro "$src" --frames "$frames" --fps "$fps" |
+    encode "$frames" "$root/theme/backgrounds/intros/1-neon-bars.mp4" 24
 fi
 
 if [[ $mode != intro ]]; then
   frames=$((loop_s * fps))
-  python3 "$here/motion.py" loop "$tmp/base.png" "$tmp/bars.png" "$tmp/calm.png" --frames "$frames" |
+  python3 "$here/motion.py" loop "$src" --frames "$frames" |
     encode "$frames" "$root/theme/backgrounds/loops/1-neon-bars.mp4" 20
 fi

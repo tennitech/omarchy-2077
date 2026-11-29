@@ -20,10 +20,10 @@ want=("$@")
 still() {
   local name=$1 size=$2 dest=$3 scene=${1#*-} png=$tmp/$1-$2.png
   if [[ $scene == neon-bars ]]; then
-    shot "$tmp/base-$size.png" "$size" neon-bars
-    shot "$tmp/bars-$size.png" "$size" neon-bars --part bars
-    shot "$tmp/calm-$size.png" "$size" neon-bars --part calm
-    python3 "$here/motion.py" still "$tmp/base-$size.png" "$tmp/bars-$size.png" "$tmp/calm-$size.png" "$png"
+    local d=$tmp/neon-$size part
+    mkdir -p "$d"
+    for part in emit detail grime calm; do shot "$d/$part.png" "$size" neon-bars --part "$part"; done
+    python3 "$here/motion.py" still "$d" "$png"
   else
     shot "$png" "$size" "$scene"
   fi
