@@ -20,7 +20,10 @@ Item {
   readonly property var layout: {
     let ys = [], y = 0
     for (let i = 0; i < rows.length; i++) {
-      if (rows[i].band !== undefined) {
+      // A row the tab hides (shown() false, a filter) takes no room.
+      if (typeof rows[i].shown === "function" && rows[i].shown() !== true) {
+        ys.push(y)
+      } else if (rows[i].band !== undefined) {
         ys.push(y + settings.bandLead)
         y += settings.bandLead + Tokens.shape.sectionBandHeight + settings.bandTail
       } else {
@@ -61,7 +64,7 @@ Item {
   // Left/Right on the row under the cursor.
   function adjust(by) {
     let row = currentRow
-    if (!row || !row.control) return false
+    if (!row || !row.control || row.kind === "field") return false
     if (row.kind === "selector") (row.control as NcSelector).step(by)
     else if (row.kind === "slider") {
       let s = row.control as NcSlider
@@ -82,7 +85,7 @@ Item {
   // Enter/Space on the row under the cursor.
   function activate() {
     let row = currentRow
-    if (!row || !row.control) return false
+    if (!row || !row.control || row.kind === "field") return false
     if (row.kind === "picture") row.entry.activate()
     else if (row.kind === "selector") (row.control as NcSelector).step(1)
     else if (row.kind === "toggle") (row.control as NcToggle).set(!(row.control as NcToggle).checked)

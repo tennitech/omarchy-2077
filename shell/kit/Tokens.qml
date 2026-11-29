@@ -336,6 +336,7 @@ QtObject {
     readonly property real stroke: 1.5
     readonly property int low: 20
     readonly property int mark: 15
+    readonly property int gap: 6
   }
 
   component ShapeBracketTokens: QtObject {
