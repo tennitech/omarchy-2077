@@ -45,7 +45,13 @@ eventually() {
   for _ in $(seq $((secs * 4))); do "$@" && return 0; sleep 0.25; done
   return 1
 }
-shell_ready() { eventually 60 omarchy-shell shell ping >/dev/null 2>&1; }
+# The shell answers three pings in a row: right after a restart it answers
+# one, then drops calls while its plugins load.
+pings3() { omarchy-shell shell ping >/dev/null 2>&1 && sleep 0.2 && omarchy-shell shell ping >/dev/null 2>&1 && sleep 0.2 && omarchy-shell shell ping >/dev/null 2>&1; }
+shell_ready() { eventually 60 pings3 || echo "  (the shell did not answer three pings in a row within 60 s)"; }
+# The shell holds what shell.json says (a change through Omarchy's commands
+# reaches the shell when it reloads the file, a moment later).
+config_held() { [[ $(omarchy-shell shell listShellConfig 2>/dev/null | jq -S -c . 2>/dev/null) == "$(jq -S -c . ~/.config/omarchy/shell.json 2>/dev/null)" ]]; }
 not_installed() { [[ ! -e $state/manifest.json ]]; }
 no_safe_file() { [[ ! -e $state/safe.json ]]; }
 title_up() { layer nc77-title; }
@@ -82,7 +88,10 @@ doctor() {
 # removes), and files that Omarchy and the session keep rewriting whatever we
 # do: the agent usage the stock bar polls (agents/usage), the live
 # notification list, and theme.generation, which every omarchy theme set
-# bumps (switching to our theme and back must change it).
+# bumps (switching to our theme and back must change it). Also gvfsd-metadata's
+# journal (~/.local/share/gvfs-metadata), which that daemon rewrites on its
+# own (nothing of ours sets file metadata), and the dictation usage file the
+# stock session fetches into ~/.config/superwhisper some time after login.
 snapshot() {
   (
     cd ~ || exit 1
@@ -90,7 +99,8 @@ snapshot() {
       -o -path ./.local/state/wireplumber -o -path ./.local/share/recently-used.xbel
       -o -path ./.config/pulse -o -path ./.local/state/lesshst -o -path ./.bash_history
       -o -path ./.local/state/omarchy/agents/usage -o -path ./.local/state/omarchy/notifications/live.json
-      -o -path ./.local/state/omarchy/current/theme.generation \) -prune)
+      -o -path ./.local/state/omarchy/current/theme.generation
+      -o -path ./.local/share/gvfs-metadata -o -path ./.config/superwhisper/cloud-usage.json \) -prune)
     {
       find . -xdev "${skip[@]}" -o -type d -printf 'd %p\n' -o -type l -printf 'l %p -> %l\n'
       find . -xdev "${skip[@]}" -o -type f -print0 | xargs -0 -r sha256sum |
@@ -152,6 +162,7 @@ mkdir -p ~/.config/omarchy/extensions
 printf '{\n  "mine": {"label":"Mine","action":"true"},\n}\n' >~/.config/omarchy/extensions/omarchy-menu.jsonc
 if command -v omarchy-bar >/dev/null && omarchy-bar background opaque >/dev/null 2>&1; then
   pass "set the stock bar opaque with omarchy bar background"
+  check "the shell holds the change before the snapshot" eventually 10 config_held
 else
   echo "  (omarchy bar background is not available; shell.json left as it is)"
 fi
