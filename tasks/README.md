@@ -45,7 +45,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI merged (#29); kit and surface wiring to follow |
 | T20 | Motion pass | P1 | 3 | Normal | partial: measured index (#64), timing tokens and kit motion parts (#69) merged; frame timing not verified (the test VM delivers about 2 distinct frames a second), surfaces adopt the parts as they are built |
 | T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | todo |
-| T22 | Upstream watch | P0 | 4 | Fusion | in progress: draft PR, branch `t22-upstream-watch` |
+| T22 | Upstream watch | P0 | 4 | Fusion | in review: draft #91 (watch tool, daily workflow, MAINTAINING.md; no VM or pin-bump PR on schedule by design) |
 | T23 | Polish, docs, public export, release | P0 | 4 | Normal | todo |
 | — | **Gate C: real machine** | | | human | pending |
 

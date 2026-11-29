@@ -10,11 +10,6 @@ name: upstream-watch
 on:
   schedule:
     - cron: "23 5 * * *"
-  # TEMPORARY (remove before merge): lets the branch exercise the workflow,
-  # since workflow_dispatch needs the file on the default branch first.
-  push:
-    branches: [t22-upstream-watch]
-    paths: [".github/workflows/upstream-watch.yml", "tools/upstream-watch"]
   workflow_dispatch:
     inputs:
       base:
@@ -50,8 +45,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       INPUT_BASE: ${{ inputs.base }}
-      # TEMPORARY (remove before merge): push runs on this branch are dry runs.
-      DRY_RUN: ${{ inputs.dry_run == true || github.event_name == 'push' }}
+      DRY_RUN: ${{ inputs.dry_run == true }}
     steps:
       - uses: actions/checkout@v4
 
