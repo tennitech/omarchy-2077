@@ -73,6 +73,10 @@ QtObject {
     readonly property color brightCyan: "#A6FBFF"
     readonly property color brightBlue: "#7FB4FF"
     readonly property color brightMagenta: "#FF6AC1"
+    readonly property color splashBackground: "#0E0E17"
+    readonly property color splashForeground: "#FF6159"
+    readonly property color splashAccent: "#5EF6FF"
+    readonly property color splashError: "#FFD741"
   }
 
   component FontFamilyTokens: QtObject {
@@ -320,6 +324,42 @@ QtObject {
     readonly property int line: 0
   }
 
+  component TypePromptTokens: QtObject {
+    readonly property string family: "Rajdhani"
+    readonly property int px: 30
+    readonly property int weight: 500
+    readonly property bool caps: true
+    readonly property int tracking: 0
+    readonly property int line: 0
+  }
+
+  component TypeBootTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 26
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.06
+    readonly property int line: 0
+  }
+
+  component TypeBootSmallTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 13
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.08
+    readonly property int line: 0
+  }
+
+  component TypeTagTokens: QtObject {
+    readonly property string family: "Chakra Petch"
+    readonly property int px: 25
+    readonly property int weight: 400
+    readonly property bool caps: true
+    readonly property real tracking: 0.3
+    readonly property int line: 0
+  }
+
   component TypeTokens: QtObject {
     readonly property TypeMicroTokens micro: TypeMicroTokens {}
     readonly property TypeMicroLabelTokens microLabel: TypeMicroLabelTokens {}
@@ -346,6 +386,10 @@ QtObject {
     readonly property TypeToastLabelTokens toastLabel: TypeToastLabelTokens {}
     readonly property TypeToastTitleTokens toastTitle: TypeToastTitleTokens {}
     readonly property TypeToastNameTokens toastName: TypeToastNameTokens {}
+    readonly property TypePromptTokens prompt: TypePromptTokens {}
+    readonly property TypeBootTokens boot: TypeBootTokens {}
+    readonly property TypeBootSmallTokens bootSmall: TypeBootSmallTokens {}
+    readonly property TypeTagTokens tag: TypeTagTokens {}
   }
 
   component ShapeChamferTokens: QtObject {
@@ -660,6 +704,36 @@ QtObject {
     readonly property real lipAlpha: 0.75
   }
 
+  component ShapeTitleTokens: QtObject {
+    readonly property int promptX: 803
+    readonly property int promptY: 855
+    readonly property int promptW: 312
+    readonly property int promptH: 48
+    readonly property int promptPad: 17
+    readonly property int promptGap: 8
+    readonly property int keyChip: 25
+    readonly property int captionGap: 3
+    readonly property int legalX: 845
+    readonly property int legalY: 920
+    readonly property int legalW: 229
+    readonly property int legalH: 21
+    readonly property int codeX: 853
+    readonly property int codeY: 946
+    readonly property int ruleX: 432
+    readonly property int ruleY: 965
+    readonly property int ruleW: 1077
+    readonly property int bootX: 866
+    readonly property int bootW: 186
+    readonly property int bootRowGap: 5
+    readonly property int tagX: 745
+    readonly property int tagY: 80
+    readonly property int markX: 1798
+    readonly property int markY: 198
+    readonly property int markSize: 30
+    readonly property real fillAlpha: 0.55
+    readonly property real tagTurn: 6.5
+  }
+
   component ShapeTokens: QtObject {
     readonly property int stroke: 1
     readonly property int strokeStrong: 2
@@ -702,6 +776,7 @@ QtObject {
     readonly property ShapeStrengthTokens strength: ShapeStrengthTokens {}
     readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
     readonly property ShapeToastTokens toast: ShapeToastTokens {}
+    readonly property ShapeTitleTokens title: ShapeTitleTokens {}
   }
 
   component MotionGlitchInTokens: QtObject {
@@ -823,6 +898,13 @@ QtObject {
     readonly property int exitMs: 167
   }
 
+  component MotionTitleTokens: QtObject {
+    readonly property int autoMs: 6000
+    readonly property int bootMs: 1500
+    readonly property int driftMs: 24000
+    readonly property int driftPx: 14
+  }
+
   component MotionTokens: QtObject {
     readonly property int fast: 90
     readonly property int base: 160
@@ -847,6 +929,7 @@ QtObject {
     readonly property MotionIdleTokens idle: MotionIdleTokens {}
     readonly property MotionBarTokens bar: MotionBarTokens {}
     readonly property MotionOsdTokens osd: MotionOsdTokens {}
+    readonly property MotionTitleTokens title: MotionTitleTokens {}
   }
 
   component FxChromaticAberrationTokens: QtObject {

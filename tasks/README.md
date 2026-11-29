@@ -34,7 +34,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | in progress: draft #93, branch `t09-hub-journal` |
 | T10 | Notification toasts | P0 | 2 | Normal | done (#87): `nc77.toasts`, five templates (info, message, success, critical, progress) and the stack; six toast scenes green. Follow-ups in #96 (card backing, banner text, emblems; motion not exercised) |
 | T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) in review, draft #86 |
-| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | in progress: draft #90, branch `t12-title-lock-boot`; lock screen is tokens only (authentication is off limits) |
+| T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | in progress (#90, slice 1: title splash, lock theme, boot colours) |
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | todo |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |

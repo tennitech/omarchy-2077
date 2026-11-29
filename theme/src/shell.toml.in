@@ -150,11 +150,14 @@ accent           = "{{ color.cyan }}"
 
 [lock]
 # The password field as a control field: dim cyan outline at rest, cyan while
-# typing, red on a wrong password (ADR-005).
+# typing, red on a wrong password (ADR-005). The placeholder is the prompt's
+# red, as the title screen's PRESS chip; its words and case are the lock's own.
+# Behind it the lock draws the current background blurred: the theme's first
+# background is the title art without the wordmark, darkened (backgrounds/).
 background       = "{{ color.field }}"
 background-alpha = 0.9
 text             = "{{ color.paper }}"
-placeholder      = "{{ color.redMid }}"
+placeholder      = "{{ color.red }}"
 text-error       = "{{ color.red }}"
 border           = "{{ color.cyanDim }}"
 border-active    = "hyprland.active-border"
