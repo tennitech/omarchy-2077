@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Builds the cursor themes from the SVG sources in cursors/src/.
+
+usage: cursors/build [--check]
+
+  cursors/themes/omarchy-2077/          hyprcursor (manifest.hl, hyprcursors/*.hlc)
+                                        and Xcursor (index.theme, cursors/*) in one directory
+  cursors/themes/omarchy-2077-square/   the same set with the square frame as the default
+                                        arrow; everything else links to omarchy-2077
+
+Sources are SVG on a 32x32 grid. {{ ... }} is a design/tokens.json expression
+(the syntax of tools/gen-tokens); @name@ is a per-shape parameter from SHAPES
+below (rotation, badge glyph, animation step). src/<name>@<size>.svg, drawn on
+a <size>-unit grid (one unit per pixel), replaces src/<name>.svg at that size,
+for detail that does not survive the 32 grid there. Every image is rendered with
+rsvg-convert at 4x its size and reduced to one colour per pixel: a pixel is
+opaque when at least half of it is covered, and takes the colour (one of the
+token colours the source uses) that covers most of it. So a 24 or 48 px image,
+whose 32-grid edges fall between pixels, stays hard-edged and on the tokens.
+Xcursor and hyprcursor ship the same PNG-exact images at 24, 32, 48 and 64 px.
+The build is a developer step: the themes are committed and the installer only
+copies them. --check writes nothing and exits 1 when the committed themes differ
+from what the sources produce.
+"""
+import functools
+import importlib.machinery
+import re
+import io
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import zipfile
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SRC = os.path.join(HERE, "src")
+OUT = os.path.join(HERE, "themes")
+GRID = 32
+SIZES = (24, 32, 48, 64)
+FRAMES = 8
+SUPER = 4
+MAIN, SQUARE = "omarchy-2077", "omarchy-2077-square"
+
+gen = importlib.machinery.SourceFileLoader("gen_tokens", os.path.join(ROOT, "tools", "gen-tokens")).load_module()
+TOKENS = gen.load()
+
+BADGE = {
+    "help": '<rect x="20" y="19" width="6" height="2"/><rect x="24" y="19" width="2" height="5"/>'
+            '<rect x="22" y="22" width="4" height="2"/><rect x="22" y="22" width="2" height="3"/>'
+            '<rect x="22" y="26" width="2" height="2"/>',
+    "plus": '<rect x="22" y="19" width="2" height="8"/><rect x="19" y="22" width="8" height="2"/>',
+    "link": '<path d="M21 19.5 H27.5 V26 H25.5 V23 L21 27.5 L19.5 26 L24 21.5 H21 Z"/>',
+    "menu": '<rect x="19.5" y="19.5" width="7" height="1.5"/><rect x="19.5" y="22.25" width="7" height="1.5"/>'
+            '<rect x="19.5" y="25" width="7" height="1.5"/>',
+    "zoom-in": '<rect x="11" y="8.5" width="2" height="7"/><rect x="8.5" y="11" width="7" height="2"/>',
+    "zoom-out": '<rect x="8.5" y="11" width="7" height="2"/>',
+}
+TIP, MID = (4, 4), (16, 16)
+
+# name: (source, hotspot on the grid, parameters, aliases). Names are the CSS
+# cursor names Wayland clients ask for; aliases are the X11 names.
+SHAPES = {
+    "default": ("default", TIP, {}, "left_ptr arrow top_left_arrow left_arrow"),
+    "pointer": ("pointer", MID, {}, "hand2 hand pointing_hand"),
+    "text": ("text", MID, {"angle": 0}, "xterm ibeam"),
+    "vertical-text": ("text", MID, {"angle": 90}, ""),
+    "crosshair": ("crosshair", MID, {}, "cross tcross cross_reverse diamond_cross"),
+    "cell": ("cell", MID, {}, "plus"),
+    "move": ("move", MID, {}, "fleur all-scroll size_all dnd-move"),
+    "ns-resize": ("resize-double", MID, {"angle": 0}, "sb_v_double_arrow v_double_arrow size_ver double_arrow"),
+    "ew-resize": ("resize-double", MID, {"angle": 90}, "sb_h_double_arrow h_double_arrow size_hor"),
+    "nesw-resize": ("resize-double", MID, {"angle": 45}, "size_bdiag fd_double_arrow"),
+    "nwse-resize": ("resize-double", MID, {"angle": -45}, "size_fdiag bd_double_arrow"),
+    "n-resize": ("resize-edge", MID, {"angle": 0}, "top_side"),
+    "e-resize": ("resize-edge", MID, {"angle": 90}, "right_side"),
+    "s-resize": ("resize-edge", MID, {"angle": 180}, "bottom_side"),
+    "w-resize": ("resize-edge", MID, {"angle": 270}, "left_side"),
+    "nw-resize": ("resize-corner", MID, {"angle": 0}, "top_left_corner ul_angle"),
+    "ne-resize": ("resize-corner", MID, {"angle": 90}, "top_right_corner ur_angle"),
+    "se-resize": ("resize-corner", MID, {"angle": 180}, "bottom_right_corner lr_angle"),
+    "sw-resize": ("resize-corner", MID, {"angle": 270}, "bottom_left_corner ll_angle"),
+    "col-resize": ("resize-split", MID, {"angle": 0}, "split_h"),
+    "row-resize": ("resize-split", MID, {"angle": 90}, "split_v"),
+    "grab": ("grab", MID, {}, "openhand hand1"),
+    "grabbing": ("grabbing", MID, {}, "closedhand dnd-none"),
+    "not-allowed": ("not-allowed", MID, {}, "crossed_circle forbidden circle no-drop dnd-no-drop X_cursor"),
+    "help": ("badge", TIP, {"badge": BADGE["help"]}, "question_arrow whats_this left_ptr_help dnd-ask"),
+    "copy": ("badge", TIP, {"badge": BADGE["plus"]}, "dnd-copy"),
+    "alias": ("badge", TIP, {"badge": BADGE["link"]}, "dnd-link link"),
+    "context-menu": ("badge", TIP, {"badge": BADGE["menu"]}, ""),
+    "zoom-in": ("zoom", (12, 12), {"badge": BADGE["zoom-in"]}, "zoom_in"),
+    "zoom-out": ("zoom", (12, 12), {"badge": BADGE["zoom-out"]}, "zoom_out"),
+    "progress": ("progress", TIP, "spin", "left_ptr_watch half-busy"),
+    "wait": ("wait", MID, "spin", "watch"),
+}
+# The square variant's arrow: the frame, clicked at its centre.
+SQUARE_DEFAULT = ("pointer", MID, {}, SHAPES["default"][3])
+
+
+def svg(source, params, size):
+    path = os.path.join(SRC, f"{source}@{size}.svg")
+    if not os.path.exists(path):
+        path = os.path.join(SRC, source + ".svg")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    for k, v in params.items():
+        text = text.replace(f"@{k}@", str(v))
+    if "@" in text.split("-->", 1)[-1]:
+        sys.exit(f"cursors/build: {source}.svg has a parameter the shape does not set")
+    return gen.re.sub(r"\{\{\s*(.*?)\s*\}\}", lambda m: gen.render_expr(TOKENS, m.group(1)), text)
+
+
+def frames(spec, size):
+    """[(svg text, delay ms)] for one shape at one size: one frame, or FRAMES for a spinner."""
+    source, _, params, _ = spec
+    if params != "spin":
+        return [(svg(source, params, size), 0)]
+    step = 360 // FRAMES
+    delay = int(TOKENS["motion"]["fast"])
+    return [(svg(source, {"angle": i * step, "trail": (i - 1) * step}, size), delay) for i in range(FRAMES)]
+
+
+@functools.lru_cache(maxsize=None)
+def rasterize(text, size):
+    """SVG text -> (width, height, ARGB words), one token colour or clear per pixel."""
+    big = size * SUPER
+    png = subprocess.run(["rsvg-convert", "-w", str(big), "-h", str(big), "-f", "png"],
+                         input=text.encode(), capture_output=True, check=True).stdout
+    w, h, rgba = decode_png(png)
+    palette = sorted({int(c, 16) for c in re.findall(r"#([0-9A-Fa-f]{6})\b", text)})
+    nearest = {}
+
+    def snap(rgb):
+        if rgb not in nearest:
+            r, g, b = rgb >> 16, rgb >> 8 & 255, rgb & 255
+            nearest[rgb] = min(palette, key=lambda c: ((c >> 16) - r) ** 2 + ((c >> 8 & 255) - g) ** 2 + ((c & 255) - b) ** 2)
+        return nearest[rgb]
+
+    px = []  # a tie goes to the lighter colour: the keyline gives way to the shape
+    for y in range(size):
+        for x in range(size):
+            votes = {}
+            for sy in range(y * SUPER, (y + 1) * SUPER):
+                for sx in range(x * SUPER, (x + 1) * SUPER):
+                    a = rgba[sy * w + sx]
+                    if a >> 24 >= 128:
+                        c = snap(a & 0xFFFFFF)
+                        votes[c] = votes.get(c, 0) + 1
+            if sum(votes.values()) * 2 >= SUPER * SUPER:
+                px.append(0xFF000000 | max(votes, key=lambda c: (votes[c], luma(c))))
+            else:
+                px.append(0)
+    return size, size, px
+
+
+def luma(rgb):
+    return 2 * (rgb >> 16) + 7 * (rgb >> 8 & 255) + (rgb & 255)
+
+
+def encode_png(w, h, px):
+    raw = b"".join(b"\0" + b"".join(struct.pack(">I", (p << 8 | p >> 24) & 0xFFFFFFFF)
+                                     for p in px[y * w:(y + 1) * w]) for y in range(h))
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def decode_png(data):
+    pos, idat, w = 8, b"", 0
+    while pos < len(data):
+        n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, ctype = struct.unpack(">IIBB", body[:10])
+            if (depth, ctype) != (8, 6):
+                sys.exit("cursors/build: rsvg-convert did not write 8-bit RGBA")
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + n
+    raw, stride, prev, px = zlib.decompress(idat), w * 4, bytearray(w * 4), []
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - 4] if i >= 4 else 0
+            b = prev[i]
+            c = prev[i - 4] if i >= 4 else 0
+            if f == 1:
+                line[i] = (line[i] + a) & 255
+            elif f == 2:
+                line[i] = (line[i] + b) & 255
+            elif f == 3:
+                line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        for x in range(w):
+            r, g, bl, al = line[x * 4:x * 4 + 4]
+            px.append(al << 24 | r << 16 | g << 8 | bl)
+        prev = line
+    return w, h, px
+
+
+def xcursor(spec):
+    """An Xcursor file: every size, every frame."""
+    hx, hy = spec[1]
+    images = []
+    for size in SIZES:
+        for text, delay in frames(spec, size):
+            w, h, px = rasterize(text, size)
+            hot = (min(w - 1, round(hx * size / GRID)), min(h - 1, round(hy * size / GRID)))
+            images.append((size, struct.pack("<9I", 36, 0xFFFD0002, size, 1, w, h, *hot, delay)
+                           + struct.pack(f"<{len(px)}I", *px)))
+    pos = 16 + 12 * len(images)
+    toc, body = b"", b""
+    for size, chunk in images:
+        toc += struct.pack("<3I", 0xFFFD0002, size, pos + len(body))
+        body += chunk
+    return b"Xcur" + struct.pack("<3I", 16, 0x10000, len(images)) + toc + body
+
+
+def hyprcursor(name, spec):
+    """A hyprcursor shape archive: meta.hl and the PNG frames at every size."""
+    hx, hy = spec[1]
+    meta = ["resize_algorithm = nearest", f"hotspot_x = {hx / GRID:.4f}", f"hotspot_y = {hy / GRID:.4f}"]
+    meta += [f"define_override = {a}" for a in spec[3].split()]
+    files = []
+    for size in SIZES:
+        for i, (text, delay) in enumerate(frames(spec, size)):
+            file = f"{name}_{size}.png" if not delay else f"{name}-{i}_{size}.png"
+            meta.append(f"define_size = {size}, {file}" + (f", {delay}" if delay else ""))
+            files.append((file, encode_png(*rasterize(text, size))))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for file, data in [("meta.hl", "\n".join(meta) + "\n")] + files:
+            z.writestr(zipfile.ZipInfo(file, (1980, 1, 1, 0, 0, 0)), data)
+    return buf.getvalue()
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data if isinstance(data, bytes) else data.encode())
+
+
+def link(path, target):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.symlink(target, path)
+
+
+def theme(out, name, title, shapes, base=None):
+    write(f"{out}/{name}/index.theme", f"[Icon Theme]\nName={title}\nComment={title} cursors\n")
+    write(f"{out}/{name}/manifest.hl", f"name = {name}\ndescription = {title} cursors\nversion = 1\n"
+          "cursors_directory = hyprcursors\n")
+    for shape in SHAPES:
+        spec = shapes.get(shape)
+        if spec is None:
+            link(f"{out}/{name}/hyprcursors/{shape}.hlc", f"../../{base}/hyprcursors/{shape}.hlc")
+            link(f"{out}/{name}/cursors/{shape}", f"../../{base}/cursors/{shape}")
+        else:
+            write(f"{out}/{name}/hyprcursors/{shape}.hlc", hyprcursor(shape, spec))
+            write(f"{out}/{name}/cursors/{shape}", xcursor(spec))
+        for alias in SHAPES[shape][3].split():
+            link(f"{out}/{name}/cursors/{alias}", shape)
+
+
+def build(out):
+    theme(out, MAIN, "Omarchy 2077", SHAPES)
+    theme(out, SQUARE, "Omarchy 2077 Square", {"default": SQUARE_DEFAULT}, base=MAIN)
+
+
+def same(a, b):
+    r = subprocess.run(["diff", "-r", "--no-dereference", "-q", a, b], capture_output=True, text=True)
+    return r.returncode == 0, r.stdout.strip()
+
+
+def main():
+    if not shutil.which("rsvg-convert"):
+        sys.exit("cursors/build: needs rsvg-convert (librsvg)")
+    if sys.argv[1:] == ["--check"]:
+        with tempfile.TemporaryDirectory() as tmp:
+            build(tmp)
+            ok, diff = same(tmp, OUT)
+        if not ok:
+            print(diff.replace(tmp, "(built)") + "\ncursors/build: cursors/themes is stale; run cursors/build")
+            return 1
+        return 0
+    if sys.argv[1:]:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    shutil.rmtree(OUT, ignore_errors=True)
+    build(OUT)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

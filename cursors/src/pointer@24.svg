@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+<!-- pointer.svg redrawn on the 24 px grid: 2 px frame, one ring of 1 px dots, hollow bar; centred on the hotspot pixel (12,12). -->
+<rect x="2" y="2" width="21" height="21" fill="{{ color.bgDeep }}"/>
+<path d="M3 3H22V22H3Z M5 5V20H20V5Z" fill="{{ color.cyan }}" fill-rule="evenodd"/>
+<rect x="5" y="5" width="15" height="15" fill="{{ color.bgDeep }}" fill-opacity="0.7"/>
+<path d="M6 6h1v1h-1zM6 8h1v1h-1zM6 10h1v1h-1zM6 12h1v1h-1zM6 14h1v1h-1zM6 16h1v1h-1zM6 18h1v1h-1zM8 6h1v1h-1zM8 18h1v1h-1zM10 6h1v1h-1zM10 18h1v1h-1zM12 6h1v1h-1zM12 18h1v1h-1zM14 6h1v1h-1zM14 18h1v1h-1zM16 6h1v1h-1zM16 18h1v1h-1zM18 6h1v1h-1zM18 8h1v1h-1zM18 10h1v1h-1zM18 12h1v1h-1zM18 14h1v1h-1zM18 16h1v1h-1zM18 18h1v1h-1z" fill="{{ color.cyanDim }}"/>
+<path d="M9 11H16V14H9Z M10 12V13H15V12Z" fill="{{ color.cyan }}" fill-rule="evenodd"/>
+<rect x="10" y="12" width="5" height="1" fill="{{ color.bgDeep }}"/>
+</svg>

@@ -1,0 +1,123 @@
+#!/bin/bash
+# Checks the cursor themes in the running test VM (tools/vm up; tools/vm sync).
+#
+#   cursors/test
+#
+# Hotspot: puts the pointer on a 1px target and captures the screen with the
+# cursor composited (grim -c). The click lands on the pointer position, so the
+# target is hit when the drawn cursor marks that pixel: the tip of the default
+# arrow sits on it, and the I-beam's stem covers it, centred. Checked for both
+# shapes at 24, 32, 48 and 64 px.
+# Files: in every Xcursor image of both themes, each pixel is clear or exactly
+# one of the colours in design/tokens.json, and the hotspot pixel of every
+# arrow-tipped shape (default, help, copy, alias, context-menu, progress, all
+# frames) is cyan, at 24, 32, 48 and 64 px.
+# Apps: the shape each toolkit asks for over its own window is ours: the
+# desktop (the shell's wallpaper layer), GTK (Nautilus), Qt (the shell's bar), XWayland (Chromium on
+# X11) and a Wayland terminal (foot). Crops go to out/cursor-test/.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+out=$root/out/cursor-test
+mkdir -p "$out"
+vm_sh() { "$root/tools/vm" sh "$@"; }
+fails=0
+
+# capture <name> <x> <y>: the pointer at x,y, a 96px crop with x,y at (32,32).
+capture() {
+  # Leave through the bar first: a client asks for its shape again on entry.
+  vm_sh "hyprctl dispatch 'hl.dsp.cursor.move({ x = 960, y = 12 })' >/dev/null; sleep 0.4
+    hyprctl dispatch 'hl.dsp.cursor.move({ x = $(($2 - 6)), y = $(($3 - 6)) })' >/dev/null; sleep 0.4
+    hyprctl dispatch 'hl.dsp.cursor.move({ x = $2, y = $3 })' >/dev/null; sleep 0.6
+    grim -c -g '$(($2 - 32)),$(($3 - 32)) 96x96' /tmp/nc77-cursor.png"
+  vm_sh 'cat /tmp/nc77-cursor.png' >"$out/$1.png"
+}
+
+# judge <name> <arrow|beam|ours>: prints the verdict, counts failures.
+judge() {
+  if python3 - "$out/$1.png" "$2" <<'PY'; then echo "ok    $1"; else echo "FAIL  $1"; fails=$((fails + 1)); fi
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+cyan = lambda p: p[0] < 150 and p[1] > 190 and p[2] > 190
+mask = {(x, y) for x in range(im.width) for y in range(im.height) if cyan(im.getpixel((x, y)))}
+P = (32, 32)
+if not mask:
+    print("      no cyan cursor in the capture"); sys.exit(1)
+if sys.argv[2] == "arrow":
+    tip = min(mask, key=lambda q: (q[0] + q[1], q))
+    print(f"      tip at {tip[0] - P[0]:+d},{tip[1] - P[1]:+d} from the target")
+    sys.exit(0 if tip == P else 1)
+if sys.argv[2] == "beam":
+    row = sorted(x for x, y in mask if y == P[1])
+    stem = [x for x in row if abs(x - P[0]) <= 3]
+    centre = (stem[0] + stem[-1]) / 2 if stem else None
+    print(f"      stem {stem} at the target row, centre {centre}")
+    sys.exit(0 if P in mask and abs(centre - P[0]) <= 0.5 else 1)
+print(f"      {len(mask)} cyan pixels")
+PY
+}
+
+reset() {
+  vm_sh 'hyprctl clients -j | jq -r ".[].address" | while read -r a; do hyprctl dispatch "hl.dsp.window.close({ window = \"address:$a\" })" >/dev/null 2>&1; done; sleep 1'
+}
+size() { vm_sh "hyprctl setcursor \"\$(gsettings get org.gnome.desktop.interface cursor-theme | tr -d \"'\")\" $1 >/dev/null"; }
+# centre <class regex>: x y of the middle of that window, once it is mapped.
+centre() {
+  vm_sh "for _ in \$(seq 200); do c=\$(hyprctl clients -j | jq -r --arg c '$1' 'first(.[] | select(.class | test(\$c; \"i\")) | \"\\(.at[0] + (.size[0] / 2 | floor)) \\(.at[1] + (.size[1] / 2 | floor))\")' 2>/dev/null); [[ -n \$c ]] && { sleep 2; echo \$c; exit 0; }; sleep 0.1; done; exit 1"
+}
+
+files() {
+  if python3 - "$root" <<'PY'; then echo "ok    files"; else echo "FAIL  files"; fails=$((fails + 1)); fi
+import json, os, struct, sys
+root = sys.argv[1]
+tokens = json.load(open(f"{root}/design/tokens.json"))["color"]
+colour = {int(t["value"][1:], 16): k for k, t in tokens.items() if isinstance(t, dict) and str(t.get("value", "")).startswith("#")}
+arrows = ("default", "help", "copy", "alias", "context-menu", "progress")
+bad = 0
+for theme in ("omarchy-2077", "omarchy-2077-square"):
+    d = f"{root}/cursors/themes/{theme}/cursors"
+    for name in sorted(os.listdir(d)):
+        b = open(f"{d}/{name}", "rb").read()
+        tips = []
+        for i in range(struct.unpack("<I", b[12:16])[0]):
+            _, _, pos = struct.unpack("<3I", b[16 + 12 * i:28 + 12 * i])
+            _, _, size, _, w, h, hx, hy, _ = struct.unpack("<9I", b[pos:pos + 36])
+            px = struct.unpack(f"<{w * h}I", b[pos + 36:pos + 36 + 4 * w * h])
+            off = [p for p in px if p >> 24 not in (0, 255) or p >> 24 and p & 0xFFFFFF not in colour]
+            if off:
+                print(f"      {theme}/{name} {size}px: {len(off)} pixels off the tokens"); bad += 1
+            if name in arrows and not (theme == "omarchy-2077-square" and name == "default"):
+                hot = px[hy * w + hx]
+                tips.append(colour.get(hot & 0xFFFFFF, f"#{hot & 0xFFFFFF:06X}") if hot >> 24 else "clear")
+        if tips and set(tips) != {"cyan"}:
+            print(f"      {theme}/{name}: hotspot pixel {sorted(set(tips))}"); bad += 1
+print(f"      {bad} problems" if bad else "      every image on the tokens, every arrow tip cyan")
+sys.exit(1 if bad else 0)
+PY
+}
+
+files
+reset
+# Clients started before install still hold the old theme; the shell reloads it.
+vm_sh 'omarchy-restart-shell >/dev/null 2>&1; sleep 4'
+
+vm_sh 'setsid uwsm-app -- foot >/dev/null 2>&1 &'
+read -r x y < <(centre foot)
+for s in 24 32 48 64; do size "$s"; capture "text-$s" "$x" "$y"; judge "text-$s" beam; done
+reset
+
+vm_sh 'setsid uwsm-app -- nautilus --new-window >/dev/null 2>&1 &'
+read -r x y < <(centre nautilus)
+for s in 24 32 48 64; do size "$s"; capture "default-$s" "$((x + 200))" "$((y + 150))"; judge "default-$s" arrow; done
+size 24
+reset
+
+capture desktop 960 600; judge desktop arrow
+capture qt-bar 960 12; judge qt-bar ours
+vm_sh 'setsid uwsm-app -- chromium --ozone-platform=x11 --user-data-dir=/tmp/nc77-x11 --no-first-run about:blank >/dev/null 2>&1 &'
+read -r x y < <(centre chromium)
+vm_sh 'hyprctl clients -j | jq -e "any(.[]; .xwayland)" >/dev/null' || { echo "FAIL  chromium is not on XWayland"; fails=$((fails + 1)); }
+capture xwayland "$x" "$y"; judge xwayland arrow
+reset
+
+(( fails == 0 )) && echo "all cursor checks passed" || { echo "$fails cursor checks failed"; exit 1; }

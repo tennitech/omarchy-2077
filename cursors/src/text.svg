@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
+<!-- I-beam, hotspot at the centre (16,16); @angle@ turns it for vertical text. -->
+<defs><g id="s" transform="rotate(@angle@ 16 16)"><path d="M11 6 H21 V8.5 H17.25 V23.5 H21 V26 H11 V23.5 H14.75 V8.5 H11 Z"/></g></defs>
+<use xlink:href="#s" fill="{{ color.bgDeep }}" stroke="{{ color.bgDeep }}" stroke-width="4" stroke-linejoin="round"/>
+<use xlink:href="#s" fill="{{ color.cyan }}"/>
+</svg>
