@@ -50,6 +50,11 @@ shell_log() {
 # as not enabled and refuse the summon, so it is asked again.
 summon() {
   local out i
+  # A shell.json change makes the shell reload its plugins: ask once it
+  # answers again and counts the hub as enabled.
+  shell_ready 30 || true
+  wait_for 30 "omarchy-shell shell listPlugins | jq -e '.[] | select(.id == \"nc77.hub\") | .enabled == true'" ||
+    say "the shell does not count nc77.hub as enabled: $(vm_sh 'omarchy-shell shell listPlugins 2>&1 | jq -c ".[] | select(.id == \"nc77.hub\") | {id, enabled}"'), shell.json plugins $(vm_sh 'jq -c "[.plugins[]?.id]" ~/.config/omarchy/shell.json 2>&1')"
   for i in 1 2 3; do
     out=$(vm_sh "omarchy-shell shell summon nc77.hub '{\"tab\":\"$1\"}' 2>&1") || say "summon failed: $out"
     layer_present nc77-hub 5 && break
