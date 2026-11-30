@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "nc77.power",
+  "name": "Omarchy 2077 session menu",
+  "version": "0.1.0",
+  "author": "Omarchy 2077",
+  "description": "The session menu as a pause menu: resume, lock, suspend, hibernate, log out, restart and shut down, each running what Omarchy's System menu runs. Summon with: omarchy-shell shell toggle nc77.power.",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Power.qml"
+  }
+}

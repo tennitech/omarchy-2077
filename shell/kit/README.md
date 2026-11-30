@@ -586,6 +586,31 @@ the hatched chip and a glyph block. When the list's selection lands on it
 NcMenuItem { text: strings.capture; hasCursor: ListView.isCurrentItem; onActivated: root.run(index) }
 ```
 
+## NcMenuColumn
+
+The left glass column of the main menu and the pause menu (`main-menu`,
+`pause`): the screen behind dimmed (`menuColumn.scrimAlpha`), the `NcGlass`
+pane down the full height, the brush wordmark with its `NcGlow` and its
+`NcSliceGlitch`, and the version line at the foot, all at
+`Tokens.shape.menuColumn`. `nc77.menu` and `nc77.power` both draw their column
+with it; the list and the hints are the host's. Fill the window with it.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `wordmark` | `""` | URL of the brush wordmark art the host ships; empty draws none. |
+| `version` | `""` | The version line; empty draws none. |
+| `versionBaseline` | `menuColumn.versionY` | Its baseline, canvas px. |
+| `glassWidth` | `menuColumn.glassWidth` | Width of the glass; a host with wider rows widens it. |
+| `dim` | `menuColumn.scrimAlpha` | The dim over the screen behind; 0 draws none and lets clicks outside the glass through. |
+| `glass` | | The pane (read-only), for placing things against it. |
+
+`dismissed()` is a click on the dimmed screen outside the glass; `play()`
+glitches the wordmark in.
+
+```qml
+NcMenuColumn { anchors.fill: parent; wordmark: Qt.resolvedUrl("wordmark-brush.svg"); version: "4.5.0"; onDismissed: root.close() }
+```
+
 ## NcListRow
 
 Framed list row with an edge bar, a title, a subtitle and a tag. Selected it

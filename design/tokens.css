@@ -362,6 +362,15 @@
   --nc-shape-menu-column-card-width: 515px;
   --nc-shape-menu-column-card-y: 438px;
   --nc-shape-menu-column-scrim-alpha: 0.9;
+  --nc-shape-power-item-x: 183px;
+  --nc-shape-power-item-pitch: 61.5px;
+  --nc-shape-power-info-y: 1004px;
+  --nc-shape-power-edge-x: 37px;
+  --nc-shape-power-edge-y: 664px;
+  --nc-shape-power-edge-chars: 56px;
+  --nc-shape-power-hint-right: 1830px;
+  --nc-shape-power-hint-y: 1010px;
+  --nc-shape-power-dialog-y: 299px;
   --nc-shape-launcher-grid-x: 680px;
   --nc-shape-launcher-grid-y: 236px;
   --nc-shape-launcher-pitch-x: 122px;

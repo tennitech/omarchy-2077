@@ -24,6 +24,7 @@ NcButton NcButton.qml
 NcSideButton NcSideButton.qml
 NcTabStrip NcTabStrip.qml
 NcMenuItem NcMenuItem.qml
+NcMenuColumn NcMenuColumn.qml
 NcListRow NcListRow.qml
 NcSignal NcSignal.qml
 NcCard NcCard.qml

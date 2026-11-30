@@ -1730,7 +1730,7 @@ Item {
     function onOpenedChanged() {
       if (!root.opened) return
       itemsIn.restart()
-      glitch.play()
+      column.play()
     }
   }
 
@@ -1781,7 +1781,7 @@ Item {
         opened: root.opened, shown: panel.shown, mode: root.mode, menu: root.activeMenu, filter: root.filterText,
         selected: root.cursorActive ? root.selectedIndex : -1, crumb: root.crumb, fx: root.fxLevel,
         card: root.cardShown ? { title: descCard.title, text: root.currentDescription, chord: root.currentChord } : null,
-        version: versionLine.text, code: codeLine.text, hints: hints, hintRects: hintRects,
+        version: column.version, code: codeLine.text, hints: hints, hintRects: hintRects,
         chords: Object.keys(root.chords).length, rows: rows,
         grid: root.appsGrid ? { group: root.appGroup, groups: root.appGroupList, count: root.gridIndices.length, tiles: tiles } : null
       })
@@ -1809,40 +1809,27 @@ Item {
     // The kit reads the effects switch from the nearest `fx` (Nc.fxOf).
     property bool fx: root.fx
 
-    // The desktop behind, dimmed: the menu is all that is live.
-    Rectangle {
+    // ---- the glass column: the dim behind, the glass, the wordmark and the
+    // version line, shared with nc77.power (kit NcMenuColumn) ----
+
+    NcMenuColumn {
+      id: column
+
       anchors.fill: parent
-      color: Tokens.color.bgDeep
-      opacity: Tokens.shape.menuColumn.scrimAlpha
+      glassWidth: Math.max(Nc.px(Tokens.shape.menuColumn.glassWidth), root.rowWidth + (Nc.px(Tokens.shape.menuColumn.itemX) - Nc.px(Tokens.shape.menuColumn.glassX)) * 2)
+      wordmark: Qt.resolvedUrl("wordmark-brush.svg")
+      version: root.omarchyVersion ? strings.t("version").arg(root.omarchyVersion) : ""
+      fx: root.fx
+      onDismissed: root.cancel()
     }
 
-    MouseArea {
-      anchors.fill: parent
-      onClicked: root.cancel()
-    }
-
-    // ---- the glass column ----
-
+    // Where the glass is, under the id the logic above knows it by.
     Item {
       id: card
 
-      x: Nc.px(Tokens.shape.menuColumn.glassX)
-      width: Math.max(Nc.px(Tokens.shape.menuColumn.glassWidth), root.rowWidth + (Nc.px(Tokens.shape.menuColumn.itemX) - x) * 2)
-      height: parent.height
-
-      NcGlass {
-        x: 0
-        y: -Nc.line(Tokens.shape.stroke)
-        width: parent.width
-        height: parent.height + Nc.line(Tokens.shape.stroke) * 2
-        fx: root.fx
-      }
-
-      // Clicks on the glass stay in the menu.
-      MouseArea {
-        anchors.fill: parent
-        onClicked: {}
-      }
+      x: column.glass.x
+      width: column.glass.width
+      height: column.glass.height
     }
 
     Item {
@@ -1969,36 +1956,6 @@ Item {
         bars: 12
         color: Tokens.color.redRow
       }
-    }
-
-    // ---- the brush wordmark, with its own light behind it ----
-
-    NcGlow {
-      anchors.fill: wordmark
-      target: wordmark
-      color: Tokens.color.yellow
-      active: root.fx
-    }
-
-    Image {
-      id: wordmark
-
-      x: Nc.px(Tokens.shape.menuColumn.wordmarkX)
-      y: Nc.px(Tokens.shape.menuColumn.wordmarkY)
-      width: Nc.px(Tokens.shape.menuColumn.wordmarkWidth)
-      height: Math.round(width * sourceSize.height / Math.max(1, sourceSize.width)) || Nc.px(Tokens.shape.menuColumn.wordmarkWidth / 5)
-      source: Qt.resolvedUrl("wordmark-brush.svg")
-      sourceSize.width: Math.round(width * Nc.dpr)
-      fillMode: Image.PreserveAspectFit
-      smooth: true
-    }
-
-    NcSliceGlitch {
-      id: glitch
-
-      anchors.fill: wordmark
-      source: wordmark
-      fx: root.fx
     }
 
     // ---- the filter chip under the wordmark, and the breadcrumb ----
@@ -2267,20 +2224,6 @@ Item {
         width: parent.width
         thickness: Nc.line(Tokens.shape.strokeStrong)
         color: Tokens.color.redRow
-      }
-    }
-
-    NcTilt {
-      x: Nc.px(Tokens.shape.menuColumn.versionX)
-      y: Nc.px(Tokens.shape.menuColumn.versionY) - versionLine.baselineOffset
-      lens: Tokens.shape.lens.menu
-
-      NcLabel {
-        id: versionLine
-
-        text: root.omarchyVersion ? strings.t("version").arg(root.omarchyVersion) : ""
-        style: "body"
-        color: Tokens.color.redMid
       }
     }
 

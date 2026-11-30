@@ -602,6 +602,18 @@ QtObject {
     readonly property real scrimAlpha: 0.9
   }
 
+  component ShapePowerTokens: QtObject {
+    readonly property int itemX: 183
+    readonly property real itemPitch: 61.5
+    readonly property int infoY: 1004
+    readonly property int edgeX: 37
+    readonly property int edgeY: 664
+    readonly property int edgeChars: 56
+    readonly property int hintRight: 1830
+    readonly property int hintY: 1010
+    readonly property int dialogY: 299
+  }
+
   component ShapeLauncherTokens: QtObject {
     readonly property int gridX: 680
     readonly property int gridY: 236
@@ -905,6 +917,7 @@ QtObject {
     readonly property ShapeBloomTokens bloom: ShapeBloomTokens {}
     readonly property ShapeHoloTokens holo: ShapeHoloTokens {}
     readonly property ShapeMenuColumnTokens menuColumn: ShapeMenuColumnTokens {}
+    readonly property ShapePowerTokens power: ShapePowerTokens {}
     readonly property ShapeLauncherTokens launcher: ShapeLauncherTokens {}
     readonly property ShapeDialogTokens dialog: ShapeDialogTokens {}
     readonly property ShapeOsdTokens osd: ShapeOsdTokens {}

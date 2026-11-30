@@ -65,6 +65,7 @@ plugins=(
   "nc77.hub enable"
   "nc77.menu enable"
   "nc77.osd enable"
+  "nc77.power enable"
   "nc77.title enable"
   "nc77.toasts enable"
   "nc77.hud enable"
@@ -375,8 +376,11 @@ ghostty_fx() {
   fi
 }
 
-# The settings hub's keybinding and menu entry (T07): a marked block in the
-# user's Hyprland bindings and one at the top of the Omarchy menu extension.
+# The settings hub's keybinding and menu entry (T07) and the session menu's
+# (T11): a marked block in the user's Hyprland bindings and one at the top of
+# the Omarchy menu extension. The session menu takes the keys the stock
+# System menu has (Super+Escape and the power key, default/hypr/bindings/
+# utilities.lua) with o.rebind, and is a row of the menu's System submenu.
 # A file that was not there is created and recorded as ours; in one that was,
 # only the block is ours, recorded as kind "block" and cut out at uninstall.
 block_begin="omarchy-2077 begin"
@@ -416,10 +420,14 @@ put_block() {
 
 install_hub() {
   local summon="omarchy-shell shell toggle nc77.hub '{\\\"tab\\\":\\\"sound\\\"}'"
+  local power="omarchy-shell shell toggle nc77.power"
   put_block "$HOME/.config/hypr/bindings.lua" "--" end \
-    "o.bind(\"SUPER + CTRL + ALT + S\", \"Settings hub\", \"$summon\")"
+    "o.bind(\"SUPER + CTRL + ALT + S\", \"Settings hub\", \"$summon\")
+o.rebind(\"SUPER + ESCAPE\", \"System menu\", \"$power\")
+o.rebind(\"XF86PowerOff\", \"Power menu\", \"$power\", { locked = true })"
   put_block "$config/extensions/omarchy-menu.jsonc" "//" open \
-    "  \"setup.settings-hub\": {\"icon\":\"\\uf013\",\"label\":\"Settings Hub\",\"description\":\"Sound, graphics and the other settings\",\"action\":\"$summon\"},$(menu_entries)"
+    "  \"setup.settings-hub\": {\"icon\":\"\\uf013\",\"label\":\"Settings Hub\",\"description\":\"Sound, graphics and the other settings\",\"action\":\"$summon\"},
+  \"system.session\": {\"icon\":\"\\uf011\",\"label\":\"Session Menu\",\"description\":\"Resume, lock, suspend, log out, restart or shut down\",\"action\":\"$power\"},$(menu_entries)"
 }
 
 # The Omarchy 2077 submenu (apps/menu-extension.jsonc): the lines between its
