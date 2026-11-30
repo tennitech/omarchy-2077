@@ -30,7 +30,37 @@ check() {
   shift
   if "$@"; then pass "$what"; else fail "$what"; fi
 }
-step() { printf '\n== %s\n' "$*"; }
+step() { printf '\n== %s\n' "$*"; doing "test: $*"; }
+
+# Who has shell.json at each moment: doing <label> names what runs now (one
+# of our commands, or the test's own checks between them). A watcher logs
+# every change of the file with that label, so a change made while none of
+# ours runs is told apart from one made by ours (#85).
+doing() { printf '%s\n' "$*" >/tmp/nc77-doing; }
+config_log=/tmp/nc77-shell-json.log
+watch_config() {
+  local f=$HOME/.config/omarchy/shell.json last="" cur
+  while :; do
+    cur=$(stat -c '%y %s' "$f" 2>/dev/null || echo none)
+    if [[ $cur != "$last" ]]; then
+      last=$cur
+      printf '%s [%s] mtime %s sha %s tray %s plugins %s; superwhisper usage mtime %s; running: %s\n' \
+        "$(date +%T.%N | cut -c1-12)" "$(cat /tmp/nc77-doing 2>/dev/null)" "$cur" \
+        "$(sha256sum <"$f" 2>/dev/null | cut -c1-16)" "$(jq -c '.bar.layout.tray // null' "$f" 2>/dev/null)" \
+        "$(jq -c '[.plugins[]?.id]' "$f" 2>/dev/null)" \
+        "$(stat -c %y ~/.config/superwhisper/cloud-usage.json 2>/dev/null | cut -c12-23 || echo none)" \
+        "$(pgrep -a -f 'superwhisper|omarchy-bar|omarchy-plugin|omarchy-dictation' 2>/dev/null | grep -v pgrep | cut -c1-80 | tr '\n' ';' | cut -c1-240)" >>"$config_log"
+    fi
+    sleep 0.2
+  done
+}
+# What the log says about the tray, and the last changes.
+config_changes() {
+  echo "  | each change of the tray, with the line before it:"
+  awk '{ t = $0; sub(/^.* tray /, "", t); sub(/ plugins .*$/, "", t); if (NR > 1 && t != prev) { print "  |   " last; print "  | > " $0 } prev = t; last = $0 }' "$config_log" | head -n 40
+  echo "  | the last changes ($(wc -l <"$config_log") in all):"
+  tail -n 12 "$config_log" | sed 's/^/  |   /'
+}
 
 bar_id() { omarchy-shell shell listShellConfig 2>/dev/null | jq -r '.bar.id // ""'; }
 bar_is_ours() { [[ $(bar_id) == nc77.bar ]]; }
@@ -67,8 +97,10 @@ theme_is() { [[ $(cat ~/.local/state/omarchy/current/theme.name 2>/dev/null) == 
 run() {
   local what=$1 code
   shift
+  doing "ours: omarchy-2077 $*"
   "$bin" "$@" 2>&1 | sed 's/^/  | /'
   code=${PIPESTATUS[0]}
+  doing "test: checks"
   check "$what (exit $code)" test "$code" -eq 0
 }
 
@@ -77,8 +109,10 @@ doctor_out=""
 doctor() {
   local want=$1 code
   shift
+  doing "ours: omarchy-2077 doctor $*"
   doctor_out=$("$bin" doctor "$@" 2>&1)
   code=$?
+  doing "test: checks"
   sed 's/^/  | /' <<<"$doctor_out"
   check "doctor $* exits with one of: $want (got $code)" grep -qw "$code" <<<"$want"
 }
@@ -103,8 +137,14 @@ snapshot() {
       -o -path ./.local/share/gvfs-metadata -o -path ./.config/superwhisper/cloud-usage.json \) -prune)
     {
       find . -xdev "${skip[@]}" -o -type d -printf 'd %p\n' -o -type l -printf 'l %p -> %l\n'
-      find . -xdev "${skip[@]}" -o -type f -print0 | xargs -0 -r sha256sum |
+      find . -xdev "${skip[@]}" -o -path ./.config/omarchy/shell.json -prune -o -type f -print0 | xargs -0 -r sha256sum |
         sed 's/^\([0-9a-f]\{16\}\)[0-9a-f]*  \(.*\)$/f \2 \1/'
+      # shell.json by its content: the shell writes it back in its own key
+      # order (JSON.stringify of what it holds) when the stock bar loads, with
+      # nothing changed; omarchy's commands write it sorted (jq -S). Every
+      # key and value still counts, and the file must still parse.
+      [[ -e .config/omarchy/shell.json ]] &&
+        echo "f ./.config/omarchy/shell.json $( { jq -S -c . .config/omarchy/shell.json 2>/dev/null || echo unparsable; } | sha256sum | cut -c1-16)"
     } | LC_ALL=C sort
   ) 2>/dev/null
 }
@@ -137,10 +177,19 @@ same_home() {
       diff "/tmp/nc77-before-files/$path" ~/"$path" | head -n 20 | sed 's/^/  |   /'
     fi
   done < <(sed -n 's/^[<>] f \(.*\) [0-9a-f]\{16\}$/\1/p' <<<"$d" | sort -u)
+  if grep -q 'shell\.json' <<<"$d"; then
+    echo "  | shell.json changes so far (tray or plugins), with what ran at the time:"
+    config_changes
+  fi
   return 1
 }
 
 touch "$marker"
+doing "test: start"
+: >"$config_log"
+watch_config &
+watcher=$!
+trap 'kill "$watcher" 2>/dev/null' EXIT
 shell_ready
 
 step "the synced install"
@@ -160,6 +209,7 @@ mkdir -p ~/.config/gtk-3.0
 printf '/* mine */\n' >>~/.config/gtk-3.0/gtk.css
 mkdir -p ~/.config/omarchy/extensions
 printf '{\n  "mine": {"label":"Mine","action":"true"},\n}\n' >~/.config/omarchy/extensions/omarchy-menu.jsonc
+doing "test: omarchy-bar background opaque"
 if command -v omarchy-bar >/dev/null && omarchy-bar background opaque >/dev/null 2>&1; then
   pass "set the stock bar opaque with omarchy bar background"
   check "the shell holds the change before the snapshot" eventually 10 config_held
@@ -211,23 +261,31 @@ doctor "0 1"
 check "doctor reports no failure" eval '! grep -q "^FAIL" <<<"$doctor_out"'
 
 step "the post-update hook on a good install"
+doing "ours: omarchy-hook post-update"
 omarchy-hook post-update 2>&1 | sed 's/^/  | /'
+doing "test: checks"
 check "the hook left safe mode off" no_safe_file
 check "our bar is still in use" bar_is_ours
 
 step "the post-boot hook and the title screen"
 check "the title plugin's post-boot script is installed" test -f "$plugins_dir/nc77.title/post-boot.sh"
 title_marks_clear
+doing "ours: omarchy-hook post-boot"
 omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+doing "test: checks"
 check "the post-boot hook shows the title screen" eventually 20 title_up
 title_hide
+doing "ours: omarchy-hook post-boot"
 omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+doing "test: checks"
 check "a second post-boot in the same login does not show it again" eval '! eventually 5 title_up'
 title_hide
 title_marks_clear
 run "title off" title off
 check "title off writes enabled false" eval "jq -e '.enabled == false' ~/.config/omarchy-2077/title.json >/dev/null"
+doing "ours: omarchy-hook post-boot"
 omarchy-hook post-boot 2>&1 | sed 's/^/  | /'
+doing "test: checks"
 check "with the title off the post-boot hook does not show it" eval '! eventually 5 title_up'
 title_hide
 run "title on" title on
@@ -236,7 +294,9 @@ title_marks_clear
 
 step "a plugin that does not load"
 printf '}\n' >>"$plugins_dir/nc77.bar/Bar.qml"
+doing "test: omarchy-restart-shell"
 omarchy-restart-shell 2>&1 | sed 's/^/  | /'
+doing "test: checks"
 shell_ready
 doctor "2"
 check "doctor names the bar" grep -q "nc77.bar did not load" <<<"$doctor_out"
@@ -271,11 +331,13 @@ step "installs killed part way"
 n=0
 for at in unpark theme background fonts sounds plugins apps hub hooks theme-set 2s 5s; do
   n=$((n + 1))
+  doing "ours: omarchy-2077 install, killed after $at"
   if [[ $at == *s ]]; then
     timeout -s KILL "${at%s}" "$bin" install --dev --yes >/dev/null 2>&1
   else
     NC77_TEST_KILL_AFTER=$at "$bin" install --dev --yes >/dev/null 2>&1
   fi
+  doing "test: checks"
   echo "  install killed after: $at"
   [[ $at == *s ]] || check "the kill after $at left a manifest to undo from" test -f "$state/manifest.json"
   if (( n % 2 )); then
@@ -289,8 +351,10 @@ for at in unpark theme background fonts sounds plugins apps hub hooks theme-set 
   shell_ready
   check "the home is as it was (killed after $at)" same_home
 done
+doing "ours: omarchy-2077 install, then uninstall killed after 3 s"
 "$bin" install --dev --yes >/dev/null 2>&1
 timeout -s KILL 3 "$bin" uninstall --yes >/dev/null 2>&1
+doing "test: checks"
 echo "  uninstall killed after 3 s"
 run "uninstall after a killed uninstall" uninstall --yes
 shell_ready

@@ -281,10 +281,20 @@ shell_up() { omarchy-shell shell ping >/dev/null 2>&1; }
 config_settled() {
   local file=$config/shell.json held on_disk
   [[ -s $file ]] || return 0
-  shell_up || return 0
+  # A shell that is running but not answering (restarting after a theme
+  # set, say) is waited for: one that comes up holds what it loaded, and a
+  # change made while it is not looking is the lost update this guards.
+  if ! shell_up; then
+    [[ -n $(shell_pid) ]] || return 0
+    for _ in {1..60}; do shell_up && break; sleep 0.5; done
+    shell_up || return 0
+  fi
   for _ in {1..40}; do
-    held=$(omarchy-shell shell listShellConfig 2>/dev/null | jq -S -c . 2>/dev/null) || held=""
-    on_disk=$(jq -S -c . "$file" 2>/dev/null) || on_disk=""
+    # Key order counts: a copy with the same keys in another order is an
+    # older one (a key deleted and set again moves), and writing it back
+    # rewrites the file the user had.
+    held=$(omarchy-shell shell listShellConfig 2>/dev/null | jq -c . 2>/dev/null) || held=""
+    on_disk=$(jq -c . "$file" 2>/dev/null) || on_disk=""
     [[ -n $held && $held == "$on_disk" ]] && return 0
     sleep 0.25
   done
@@ -293,11 +303,29 @@ config_settled() {
 
 # shell_config <command...>: one change to shell.json, between the waits.
 shell_config() {
-  local rc=0
+  local rc=0 before lost arg replaced=""
   config_settled
+  before=$(foreign_entries)
   "$@" >/dev/null 2>&1 || rc=$?
   config_settled
+  # A change of ours touches our own entries and bar.id only, and a plugin
+  # of ours that stands in for a stock one (clonedFrom) takes that one's
+  # place. Say so if anything else went missing: a lost write is never silent.
+  for arg; do
+    [[ $arg == nc77.* && -f $root/shell/plugins/$arg/manifest.json ]] &&
+      replaced=$(jq -r '.omarchy.clonedFrom // empty' "$root/shell/plugins/$arg/manifest.json" 2>/dev/null)
+  done
+  lost=$(LC_ALL=C comm -23 <(printf '%s\n' "$before") <(foreign_entries) | grep -vxF -- "${replaced:-nc77.none}" | tr '\n' ' ')
+  [[ -z ${lost// /} ]] || log "warning: shell.json lost ${lost% } during: $*"
   return "$rc"
+}
+
+# The bar layout and plugin entries in shell.json that are not ours, one id
+# per line, sorted.
+foreign_entries() {
+  jq -r '[(.bar.layout // {} | to_entries[] | .value | if type == "array" then .[] else empty end | if type == "object" then .id else . end),
+    ((.plugins // [])[] | if type == "object" then .id else . end)]
+    | map(select(type == "string" and (startswith("nc77.") | not))) | sort | .[]' "$config/shell.json" 2>/dev/null || true
 }
 shell_pid() { pgrep -u "$(id -u)" -x quickshell -n 2>/dev/null || true; }
 

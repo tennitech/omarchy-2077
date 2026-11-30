@@ -7,6 +7,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.Commons as Commons
 import "kit"
@@ -15,8 +16,15 @@ HubTab {
   id: tab
 
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
-  readonly property var sink: Pipewire.defaultAudioSink
-  readonly property var source: Pipewire.defaultAudioSource
+  // The shell's default output and input. Its tracker can miss PipeWire's
+  // default and stay empty although PipeWire has one (#85): the tab would
+  // show a dead Volume 0. Then the node PipeWire's "default" metadata names
+  // stands in, until the tracker reports one.
+  readonly property var sink: Pipewire.defaultAudioSink || nodeNamed(pwDefaults.sink, true)
+  readonly property var source: Pipewire.defaultAudioSource || nodeNamed(pwDefaults.source, false)
+  // default.audio.sink / .source as PipeWire's metadata has them, read only
+  // while the tracker has none.
+  property var pwDefaults: ({ sink: "", source: "" })
 
   // The devices and playing applications, as plain rows ({ id, name }):
   // PipeWire deletes nodes outright, and a list built from the nodes
@@ -39,6 +47,32 @@ HubTab {
   // 0..100; -1 while the file does not set it.
   readonly property int sfxVolume: typeof sfx.content.volume === "number" ? Math.max(0, Math.min(100, Math.round(sfx.content.volume))) : -1
   readonly property int sfxDefault: Math.round(Tokens.sound.defaultVolume * 100)
+
+  function nodeNamed(name, sinkSide) {
+    if (!name) return null
+    for (let i = 0; i < nodes.length; i++) {
+      let n = nodes[i]
+      if (n && n.audio && !n.isStream && n.isSink === sinkSide && String(n.name || "") === name) return n
+    }
+    return null
+  }
+
+  function readDefaults() {
+    if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSource) return
+    if (!defaultsReader.running) defaultsReader.running = true
+  }
+
+  function parseDefaults(text) {
+    let next = { sink: "", source: "" }
+    String(text).split("\n").forEach(function(line) {
+      let m = /key:'default\.audio\.(sink|source)' value:'([^']*)'/.exec(line)
+      if (!m) return
+      try {
+        next[m[1]] = String((JSON.parse(m[2]) || {}).name || "")
+      } catch (e) {}
+    })
+    if (next.sink !== pwDefaults.sink || next.source !== pwDefaults.source) pwDefaults = next
+  }
 
   function pick(test) {
     let out = []
@@ -131,7 +165,30 @@ HubTab {
   onLiveSinksChanged: Qt.callLater(snapshot)
   onLiveSourcesChanged: Qt.callLater(snapshot)
   onLiveStreamsChanged: Qt.callLater(snapshot)
-  Component.onCompleted: snapshot()
+  Component.onCompleted: {
+    snapshot()
+    readDefaults()
+  }
+
+  // Read again when the tracker or the node list changes while it has none.
+  onNodesChanged: readDefaults()
+  Connections {
+    target: Pipewire
+
+    function onDefaultAudioSinkChanged() { tab.readDefaults() }
+    function onDefaultAudioSourceChanged() { tab.readDefaults() }
+  }
+
+  Process {
+    id: defaultsReader
+
+    command: ["pw-metadata", "0"]
+    stdout: StdioCollector {
+      id: defaultsOut
+
+      onStreamFinished: tab.parseDefaults(defaultsOut.text)
+    }
+  }
 
   PwObjectTracker { objects: tab.liveSinks }
   PwObjectTracker { objects: tab.liveSources }
@@ -150,6 +207,10 @@ HubTab {
   info: ({
     sink: sink ? String(sink.name) : null, sinkBound: !!(sink && sink.ready),
     source: source ? String(source.name) : null, nodes: nodes.length,
+    // "shell" when the shell's tracker gives it, "metadata" when PipeWire's
+    // metadata stands in for a tracker that has none.
+    sinkFrom: Pipewire.defaultAudioSink ? "shell" : sink ? "metadata" : null,
+    sourceFrom: Pipewire.defaultAudioSource ? "shell" : source ? "metadata" : null,
     sinks: sinkRows.length, sources: sourceRows.length,
     streams: streamRows.map(function(row) {
       const n = tab.nodeFor(row)
