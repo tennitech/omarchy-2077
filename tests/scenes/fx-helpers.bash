@@ -13,7 +13,6 @@
 #     Hyprland (decoration:screen_shader), and again after `hyprctl reload`;
 #   - where each dot of tests/fixtures/fx-grid.qml shows on screen against
 #     where it was drawn: the pointer offset (out/fx/<name>-grid*.png);
-#   - Hyprland's debug overlay, for the frame time at the level (out/fx/<name>-overlay.png);
 #   - 300% crops of ours next to the reference (out/fx/<name>-zoom-*.png) and
 #     the row brightness folded by the scanline period.
 # The test VM renders on the CPU, where Omarchy turns animations off and with
@@ -36,9 +35,26 @@ expect() { # expect <what> <got> <wanted>
   if [[ $2 == "$3" ]]; then say "ok      $1 ($2)"; else say "FAILED  $1: got '$2', wanted '$3'"; fx_failures=$((fx_failures + 1)); fi
 }
 park_pointer() { vm_sh 'hyprctl dispatch "hl.dsp.cursor.move({ x = 100000, y = 100000 })" >/dev/null 2>&1 || true'; }
-# Every guest command is bounded, so a stuck one shows in the log as a gap
-# and a timeout instead of eating the scenes job's time limit.
-vm_sh() { timeout "${FX_TIMEOUT:-90}" "$NC77_ROOT/tools/vm" sh "$@"; }
+# Every guest command is bounded, and the setup as a whole has FX_BOUND
+# seconds: past that each guest command fails at once, so a slow or stuck
+# scene fails with a message in minutes and the teardown (tools/shots runs it
+# on any exit) puts the session back. The teardown sets fx_deadline to 0.
+FX_BOUND=${FX_BOUND:-240}
+fx_deadline=0
+vm_sh() {
+  local t=${FX_TIMEOUT:-90}
+  if (( fx_deadline > 0 )); then
+    if (( SECONDS >= fx_deadline )); then
+      if [[ -z ${fx_over:-} ]]; then
+        fx_over=1; say "FAILED  over the scene's time bound of $FX_BOUND s; the rest of the setup is skipped"
+        fx_failures=$((fx_failures + 1))
+      fi
+      return 124
+    fi
+    (( fx_deadline - SECONDS < t )) && t=$(( fx_deadline - SECONDS ))
+  fi
+  timeout "$t" "$NC77_ROOT/tools/vm" sh "$@"
+}
 # Hyprland's animations:enabled, "true" or "false" (Omarchy's toggle and a
 # CPU-rendered session both clear it).
 animations() { vm_sh 'hyprctl -j getoption animations:enabled | jq -r "if has(\"bool\") then .bool else (.int != 0) end"'; }
@@ -76,13 +92,16 @@ shader_log() {
 fx_setup() {
   local level=$1 want
   fx_name=fx-$level
+  fx_deadline=$(( SECONDS + FX_BOUND ))
   mkdir -p "$fx_dir"
-  reset_desktop
-  park_pointer
-  # Put back in teardown: fx.json, and Omarchy's animations switch.
+  # Put back in teardown: fx.json, our FX state (the shader the theme's Lua
+  # sets on a reload) and Omarchy's animations switch.
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f $f ]]; then cp "$f" /tmp/nc77-fx-saved.json; else rm -f /tmp/nc77-fx-saved.json; fi
+    rm -f /tmp/nc77-fx-state.tar; d=~/.local/state/omarchy-2077; [[ -d $d/fx ]] && tar -cf /tmp/nc77-fx-state.tar -C "$d" fx
     true'
   [[ $(animations) == true ]] && vm_sh 'echo on >/tmp/nc77-fx-anim' || vm_sh 'echo off >/tmp/nc77-fx-anim'
+  reset_desktop
+  park_pointer
   # Level off needs no animations; the others are held off without them.
   if [[ $level != off ]]; then
     if [[ $(animations) != true ]]; then
@@ -148,18 +167,9 @@ fx_setup() {
   park_pointer
   sleep 2
 
-  say "overlay"
-  # Frame time: Hyprland's overlay for a few seconds. Run inside the guest,
-  # since at level full on the CPU renderer Hyprland answers slowly.
-  vm_sh 'systemctl --user stop nc77-fx-overlay >/dev/null 2>&1
-    systemd-run --user --quiet --collect --unit nc77-fx-overlay bash -c "hyprctl eval \"hl.config({ debug = { overlay = true } })\"; sleep 7; hyprctl eval \"hl.config({ debug = { overlay = false } })\""'
-  sleep 6
-  screendump "$fx_dir/$fx_name-overlay-full.png" &&
-    measure crop "$fx_dir/$fx_name-overlay-full.png" "$fx_dir/$fx_name-overlay.png" 0,0,400,160 3
-  FX_TIMEOUT=200 wait_for 180 '! systemctl --user is-active -q nc77-fx-overlay' || say "the overlay is still on"
-  say "applying again"
-  FX_TIMEOUT=200 vm_sh "$fx_cli apply"
-  sleep 2
+  # No frame time here: Hyprland's debug overlay reports 0 FPS and 0.00 ms
+  # on the VM's CPU renderer (seen in run 46282479900), and keeping it on at
+  # level full redraws the whole output through the shader every frame.
 
   say "capture"
   screendump "$fx_dir/$fx_name-screen.png"
@@ -179,14 +189,36 @@ fx_teardown() {
     "$NC77_ROOT/tools/sxs" "$NC77_ROOT/reference/screenshots/$REF.png" "$out/scenes/$fx_name.png" "$out/sxs/$fx_name.png" \
       --zoom 1150,495,400,120 --labels "REFERENCE  $REF" "OURS  $fx_name (screendump)" || true
   fi
-  vm_sh 'systemctl --user stop nc77-fx-grid >/dev/null 2>&1 || true
-    omarchy-shell shell hide nc77.hub >/dev/null 2>&1 || true'
+  # Whatever happened above: the session goes back to how the scene found it,
+  # first of all with no screen shader, per-region damage and no overlay, so
+  # no later scene renders through a full-screen pass on the CPU.
+  fx_deadline=0
+  vm_sh 'hyprctl eval "hl.config({ decoration = { screen_shader = \"\" }, debug = { damage_tracking = 2, overlay = false } })" >/dev/null 2>&1
+    systemctl --user stop nc77-fx-grid nc77-fx-overlay >/dev/null 2>&1
+    omarchy-shell shell hide nc77.hub >/dev/null 2>&1; true' || say "FAILED  clearing the screen shader"
   layer_absent nc77-hub || true
   vm_sh 'f=~/.config/omarchy-2077/fx.json; if [[ -f /tmp/nc77-fx-saved.json ]]; then cp /tmp/nc77-fx-saved.json "$f"; else rm -f "$f"; fi
-    ~/omarchy-2077/bin/omarchy-2077 fx apply >/dev/null 2>&1 || true
-    if [[ $(cat /tmp/nc77-fx-anim 2>/dev/null) == off ]]; then timeout 60 omarchy-toggle-animations off >/dev/null 2>&1 || true; fi
-    true'
-  sleep 2
+    d=~/.local/state/omarchy-2077; rm -rf "$d/fx"; if [[ -f /tmp/nc77-fx-state.tar ]]; then tar -xf /tmp/nc77-fx-state.tar -C "$d"; fi
+    true' || true
+  if [[ $(vm_sh 'cat /tmp/nc77-fx-anim 2>/dev/null') == off && $(animations) == true ]]; then
+    vm_sh 'timeout 60 omarchy-toggle-animations off >/dev/null 2>&1; true' || true
+    sleep 2
+    # The toggle reloads Hyprland; if that did not happen, switch them off directly.
+    [[ $(animations) == true ]] && vm_sh 'hyprctl eval "hl.config({ animations = { enabled = false } })" >/dev/null 2>&1; true'
+  fi
+  # A reload may have brought a shader back from the theme's Lua.
+  vm_sh '"$HOME/omarchy-2077/bin/omarchy-2077" fx apply >/dev/null 2>&1; true' || true
+  # With animations off (the VM) no shader may stay loaded; with them on, the
+  # restored fx.json decides.
+  local after want
+  after="shader $(readback), animations $(animations), damage tracking $(vm_sh 'hyprctl -j getoption debug:damage_tracking | jq -r .int')"
+  if [[ $(vm_sh 'cat /tmp/nc77-fx-anim') == on ]]; then want="animations true"; else want="shader none, animations false, damage tracking 2"; fi
+  if [[ $after == *"$want"* ]]; then
+    say "session restored ($after)"
+  else
+    say "FAILED  session not restored: $after"; fx_failures=$((fx_failures + 1))
+    vm_sh 'hyprctl eval "hl.config({ decoration = { screen_shader = \"\" }, debug = { damage_tracking = 2 } })" >/dev/null 2>&1; true' || true
+  fi
   vm_sh 'omarchy-shell notifications dismissAll >/dev/null 2>&1 || true'
   reset_desktop
   (( fx_failures == 0 )) || exit 1
