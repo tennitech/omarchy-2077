@@ -86,8 +86,9 @@ die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
 # The manifest: { version, mode, source, previous_theme, previous_bar, entries:
-# [ { path, kind, backup } ] }, plus cursor and previous_cursor (the cursor-theme
-# setting before install). previous_bar is shell.json's bar.id before the
+# [ { path, kind, backup } ] }, plus cursor, previous_cursor (the cursor-theme
+# setting before install) and previous_cursor_unset (the cursor settings that
+# had no value then). previous_bar is shell.json's bar.id before the
 # first install ("" for the built-in bar). kind is theme, background, fonts, sounds, plugin, app, cursor or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
 # Each change is written to the manifest before it is made, so an interrupted
@@ -325,12 +326,24 @@ install_cursors() {
       (cd "$root/cursors/themes/$name" && tar cf - .) | tar xf - -C "$target"
     fi
   done
-  edit_manifest --arg c "$(cursor_setting)" 'if has("previous_cursor") then . else .previous_cursor = $c end'
+  edit_manifest --arg c "$(cursor_setting)" --arg unset "$(cursor_unset_keys)" \
+    'if has("previous_cursor") then . else .previous_cursor = $c | .previous_cursor_unset = ($unset | split(" ") | map(select(. != ""))) end'
   selected=$(jq -r '.cursor // ""' "$manifest")
   set_cursor "${selected:-${cursor_themes[0]}}"
 }
 
 cursor_setting() { gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'" || true; }
+
+# Which of cursor-theme and cursor-size the user has never set (gsettings get
+# shows the default for those). Hyprland writes both when it loads a cursor, so
+# uninstall resets the ones named here. Empty without dconf: nothing is reset.
+cursor_unset_keys() {
+  local key
+  command -v dconf >/dev/null || return 0
+  for key in cursor-theme cursor-size; do
+    [[ -n $(dconf read "/org/gnome/desktop/interface/$key" 2>/dev/null) ]] || printf '%s ' "$key"
+  done
+}
 
 # Hyprland's own cursor, now; a new session reads the default theme above.
 live_cursor() {
@@ -677,8 +690,13 @@ uninstall() {
   if jq -e 'has("cursor")' "$manifest" >/dev/null; then
     live_cursor "${cursor_prev:-${XCURSOR_THEME:-default}}"
   fi
-  if [[ -n $cursor_prev ]]; then
+  if jq -e '(.previous_cursor_unset // []) | index("cursor-theme")' "$manifest" >/dev/null; then
+    gsettings reset org.gnome.desktop.interface cursor-theme 2>/dev/null || true
+  elif [[ -n $cursor_prev ]]; then
     gsettings set org.gnome.desktop.interface cursor-theme "$cursor_prev" 2>/dev/null || true
+  fi
+  if jq -e '(.previous_cursor_unset // []) | index("cursor-size")' "$manifest" >/dev/null; then
+    gsettings reset org.gnome.desktop.interface cursor-size 2>/dev/null || true
   fi
 
   rm -f "$sfx_config" "$title_config"
