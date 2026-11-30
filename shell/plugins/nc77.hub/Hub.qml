@@ -44,6 +44,21 @@ Item {
   readonly property HubTab page: loader.item as HubTab
   readonly property var pageRows: page ? page.rows : []
   readonly property var pageSide: page ? page.side : []
+  // A tab that draws its own screen (HubTab.body): no column, side buttons
+  // or DEFAULTS, and its keys and hints first.
+  readonly property bool custom: page !== null && page.body !== null
+  readonly property var pageHints: page ? page.hints || [] : []
+  // The hint bar, left to right: the row's or the tab's own, Close, Restore
+  // Defaults (a settings tab), Select.
+  readonly property var hintEntries: {
+    let out = []
+    let own = rowActions.concat(pageHints)
+    for (let i = 0; i < own.length; i++) out.push({ key: String(own[i].key || ""), icon: own[i].icon, label: String(own[i].label), run: own[i].run })
+    out.push({ key: "ESC", label: t("hint.close", "Close"), run: function() { root.dismiss() } })
+    if (!custom) out.push({ key: "F1", label: t("hint.restore", "Restore Defaults"), run: function() { root.restoreDefaults() } })
+    out.push({ icon: Qt.resolvedUrl("kit/icons/mouse.svg"), label: t("hint.select", "Select"), run: null })
+    return out
+  }
   readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
   // Sample rows for hardware the machine lacks, from a test
   // (omarchy-shell nc77.hub preview '{"wifi":[...],"bluetooth":[...]}');
@@ -261,7 +276,7 @@ Item {
     return {
       opened: opened, tab: tabs[current].id, cursor: cursorShown ? cursor : null,
       fx: fxLevel, info: page ? page.info : null, rows: out, side: pageSide.map(function(s) { return String(s.label) }),
-      hints: rowActions.map(function(a) { return String(a.key) + " " + String(a.label) }),
+      hints: rowActions.concat(pageHints).map(function(a) { return (a.key ? String(a.key) : "ENTER") + " " + String(a.label) }),
       asking: asker.shown ? { text: asker.text, input: asker.input, focus: asker.current === 0 ? "confirm" : "cancel" } : null,
       preview: Object.keys(preview).length > 0
     }
@@ -329,7 +344,8 @@ Item {
         if (k === Qt.Key_Escape) root.dismiss()
         else if (k === Qt.Key_1) root.step(-1)
         else if (k === Qt.Key_3) root.step(1)
-        else if (k === Qt.Key_F1) root.restoreDefaults()
+        else if (root.custom && typeof root.page.keyHandler === "function" && root.page.keyHandler(k) === true) root.cursorShown = true
+        else if (k === Qt.Key_F1) { if (!root.custom) root.restoreDefaults() }
         else if (root.cursor >= 0 && shown && root.runRowAction(k)) root.cursorShown = true
         else if (k === Qt.Key_Z) root.runSide(0)
         else if (k === Qt.Key_X) root.runSide(1)
@@ -423,9 +439,17 @@ Item {
         }
       }
 
+      // A tab's own screen (JOURNAL), where the column would be.
+      Loader {
+        anchors.fill: parent
+        active: root.custom
+        sourceComponent: root.page ? root.page.body : null
+      }
+
       SettingsColumn {
         id: column
 
+        visible: !root.custom
         x: Nc.px(keys.settings.bandX)
         y: Nc.px(keys.settings.columnTop)
         width: Nc.px(keys.settings.bandW)
@@ -439,6 +463,7 @@ Item {
       }
 
       NcScrollbar {
+        visible: !root.custom
         x: Nc.px(keys.settings.scrollbarX)
         y: Nc.px(keys.settings.scrollbarY)
         height: Nc.px(keys.settings.scrollbarH)
@@ -447,7 +472,7 @@ Item {
       }
 
       Repeater {
-        model: root.pageSide
+        model: root.custom ? [] : root.pageSide
 
         NcTilt {
           id: side
@@ -471,6 +496,7 @@ Item {
       }
 
       NcButton {
+        visible: !root.custom
         x: Math.round((parent.width - width) / 2)
         y: Nc.px(keys.settings.defaultsY)
         width: Nc.px(keys.settings.defaultsW)
@@ -487,18 +513,12 @@ Item {
         lens: Tokens.shape.lens.menu
         x: Nc.px(keys.settings.hintsRight) - width
         y: Nc.px(keys.settings.hintsY) - height / 2
-        model: root.rowActions.map(function(a) { return { key: String(a.key), label: String(a.label) } }).concat([
-          { key: "ESC", label: root.t("hint.close", "Close") },
-          { key: "F1", label: root.t("hint.restore", "Restore Defaults") },
-          { icon: Qt.resolvedUrl("kit/icons/mouse.svg"), label: root.t("hint.select", "Select") }
-        ])
+        model: root.hintEntries.map(function(h) { return h.icon ? { icon: h.icon, label: h.label } : { key: h.key, label: h.label } })
         onTriggered: function(index) {
-          let acts = root.rowActions
-          if (index < acts.length) {
-            root.sfx("select")
-            acts[index].run()
-          } else if (index === acts.length) root.dismiss()
-          else if (index === acts.length + 1) root.restoreDefaults()
+          let h = root.hintEntries[index]
+          if (!h || typeof h.run !== "function") return
+          if (h.key !== "ESC" && h.key !== "F1") root.sfx("select")
+          h.run()
         }
       }
 

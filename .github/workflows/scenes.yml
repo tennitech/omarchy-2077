@@ -28,7 +28,8 @@ jobs:
   scenes:
     # Same runner as upstream's test.yml: its /dev/shm holds the 4 GB image.
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    # About 50 scenes, the gallery and two motion passes: 18 to 30 minutes.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -127,20 +128,37 @@ jobs:
             git config --global user.name "github-actions[bot]"
             git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
             work=$(mktemp -d)
-            if git ls-remote --exit-code --heads origin ci-evidence >/dev/null; then
-              git clone -q --depth 1 --branch ci-evidence "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$work"
+            git init -q -b ci-evidence "$work"
+            git -C "$work" remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY"
+            # Two runs finishing together race for the branch: the loser
+            # fetches the new tip, puts its commit on it again and retries.
+            # The commit only adds files under its own pr-N/sha directory, so
+            # it is made afresh on the tip rather than rebased (a shallow clone
+            # and a binary file cannot conflict that way).
+            pushed=0
+            for attempt in 1 2 3 4 5; do
+              if git -C "$work" fetch -q --depth 1 origin ci-evidence 2>/dev/null; then
+                git -C "$work" checkout -q -B ci-evidence FETCH_HEAD
+              fi
+              mkdir -p "$work/$dir"
+              cp out/contact-sheet.png "$work/$dir/"
+              [[ -d out/motion ]] && cp out/motion/*-strip.png "$work/$dir/" 2>/dev/null || true
+              git -C "$work" add -A
+              git -C "$work" commit -qm "Evidence for PR #$PR at ${SHA::7}" || true
+              if git -C "$work" push -q origin ci-evidence; then pushed=1; break; fi
+              echo "Push $attempt lost the race for ci-evidence; retrying on the new tip"
+              sleep $(( attempt * 3 ))
+            done
+            if (( pushed )); then
+              img="https://github.com/$GITHUB_REPOSITORY/blob/ci-evidence/$dir/contact-sheet.png?raw=true"
+              sheet="![contact sheet]($img)"
             else
-              git init -q -b ci-evidence "$work"
-              git -C "$work" remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY"
+              # The artifact is the record; the scenes' own result decides the job.
+              echo "::warning::Could not push the contact sheet to ci-evidence; it is in the run's artifact"
+              sheet="Contact sheet: in the run's \`scenes-out\` artifact (out/contact-sheet.png); the evidence branch could not be updated."
             fi
-            mkdir -p "$work/$dir"
-            cp out/contact-sheet.png "$work/$dir/"
-            [[ -d out/motion ]] && cp out/motion/*-strip.png "$work/$dir/" 2>/dev/null || true
-            git -C "$work" add -A && git -C "$work" commit -qm "Evidence for PR #$PR at ${SHA::7}"
-            git -C "$work" push -q origin ci-evidence
-            img="https://github.com/$GITHUB_REPOSITORY/blob/ci-evidence/$dir/contact-sheet.png?raw=true"
-            body=$(printf '<!-- nc77-scenes -->\n### Scenes at %s\n\n%s\n\n![contact sheet](%s)\n\n[Run and full `out/` artifact](%s)\n' \
-              "${SHA::7}" "$(sed -n 's/^- \([^:]*\):.*/- \1/p' out/scenes.md 2>/dev/null || true)" "$img" "$RUN_URL")
+            body=$(printf '<!-- nc77-scenes -->\n### Scenes at %s\n\n%s\n\n%s\n\n[Run and full `out/` artifact](%s)\n' \
+              "${SHA::7}" "$(sed -n 's/^- \([^:]*\):.*/- \1/p' out/scenes.md 2>/dev/null || true)" "$sheet" "$RUN_URL")
           else
             body=$(printf '<!-- nc77-scenes -->\n### Scenes at %s\n\nNo contact sheet: the run failed before capturing. [Run](%s)\n' "${SHA::7}" "$RUN_URL")
           fi

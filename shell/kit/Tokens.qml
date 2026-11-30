@@ -780,6 +780,32 @@ QtObject {
     readonly property int codeArrow: 27
   }
 
+  component ShapeJournalTokens: QtObject {
+    readonly property int headingX: 110
+    readonly property int headingBaseline: 178
+    readonly property int listX: 165
+    readonly property int listTop: 212
+    readonly property int listW: 595
+    readonly property int listBottom: 900
+    readonly property int itemH: 54
+    readonly property int groupGap: 21
+    readonly property int childGap: 11
+    readonly property int childIndent: 35
+    readonly property int chevronRight: 40
+    readonly property int paneX: 857
+    readonly property int paneW: 953
+    readonly property int titleBaseline: 250
+    readonly property int ruleY: 270
+    readonly property int metaBaseline: 296
+    readonly property int bubbleY: 318
+    readonly property int bubbleW: 545
+    readonly property int bubblePad: 30
+    readonly property int bubbleLine: 31
+    readonly property int bubbleTail: 22
+    readonly property int actionsGap: 26
+    readonly property int actionGap: 16
+  }
+
   component ShapeToastTokens: QtObject {
     readonly property int w: 460
     readonly property int gap: 12
@@ -886,6 +912,7 @@ QtObject {
     readonly property ShapeThumbTokens thumb: ShapeThumbTokens {}
     readonly property ShapeStrengthTokens strength: ShapeStrengthTokens {}
     readonly property ShapeSettingsTokens settings: ShapeSettingsTokens {}
+    readonly property ShapeJournalTokens journal: ShapeJournalTokens {}
     readonly property ShapeToastTokens toast: ShapeToastTokens {}
     readonly property ShapeTitleTokens title: ShapeTitleTokens {}
   }

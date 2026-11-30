@@ -31,7 +31,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T06 | Menu and launcher | P0 | 2 | Normal | done (#74): nc77.menu clone of omarchy.menu with the main-menu view, and the launcher grid; scenes menu-root, menu-sub, menu-filter, menu-mouse, menu-extension, launcher green. Follow-ups in #83 (glass, scrollbar, wordmark size, launcher slots) |
 | T07 | Settings hub: frame, SOUND, GRAPHICS | P0 | 2 | Normal | done (#71): frame, SOUND and GRAPHICS; scenes hub-sound and hub-graphics green with their state checks. Follow-ups in #75 |
 | T08 | Settings hub: NETWORK, DISPLAY, POWER, INTERFACE, KEY BINDINGS | P0 | 2 | Fusion | done (#77, #79): all five tabs. Follow-ups in #80 (POWER, INTERFACE, KEY BINDINGS) and #88 (NETWORK, DISPLAY; Wi-Fi and Bluetooth rows are only shown through the preview hook, the test VM has neither) |
-| T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | in progress: draft #93, branch `t09-hub-journal` |
+| T09 | Hub JOURNAL: notification history | P1 | 2 | Fusion | done (#93): JOURNAL tab on the hub, notification history kept by `nc77.toasts`, dismiss and clear. Follow-ups in #101 |
 | T10 | Notification toasts | P0 | 2 | Normal | done (#87): `nc77.toasts`, five templates (info, message, success, critical, progress) and the stack; six toast scenes green. Follow-ups in #96 (card backing, banner text, emblems; motion not exercised) |
 | T11 | OSD, session menu, confirm dialog | P0 | 2 | Fusion | partial: slices 1 (`NcConfirm`) and 2 (`nc77.osd`) done (#76), follow-ups in #78; slice 3 (session menu, `nc77.power`) in review, draft #86 |
 | T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | done (#90, #106): `nc77.title` splash and boot strip, shown once per login through the post-boot hook, `omarchy-2077 title on|off`, a Title Screen row on GRAPHICS; lock and boot by theme tokens only (ADR-009). Follow-ups in #104 (lock-failed scene, art haze, parallax, large PNGs) |
@@ -39,7 +39,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | partial: slice 1 done (#97): `nc77.hud` minimap, tracker, tickers, identity mark; scenes hud-empty, hud-with-windows. Window ornaments and later slices in #112 |
 | T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
 | T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a done (terminal); b, c todo |
-| T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | in review: #44, fix list in #45 |
+| T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | done (#44): three wallpapers, neon-bars intro and loop, branding text |
 | T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27); UI glyphs in `shell/kit/icons/` to come after the kit |
 | T18 | Cursor theme | P1 | 3 | Fusion | in review: #30, fix list in #31 |
 | T19 | Sound pack and SFX service | P1 | 3 | Fusion | partial: pack, service and CLI merged (#29); kit and surface wiring to follow |

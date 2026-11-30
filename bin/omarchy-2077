@@ -210,6 +210,17 @@ reload_shell() {
   omarchy-restart-shell >/dev/null || log "warning: could not restart the shell; run: omarchy restart shell"
 }
 
+# The screensaver and About art (Omarchy's branding files); the user's own are backed up.
+install_branding() {
+  local file target
+  for file in "$root"/apps/branding/*.txt; do
+    [[ -f $file ]] || continue
+    target=$config/branding/$(basename "$file")
+    claim "$target" branding
+    cp -- "$file" "$target"
+  done
+}
+
 install_plugins() {
   local line id enable target
   for line in "${plugins[@]}"; do
@@ -243,7 +254,7 @@ enable_plugin() {
   done
   # For a bar, enabling it makes it the bar in use (bar.id in shell.json).
   for _ in 1 2 3; do
-    omarchy-plugin-enable "$id" >/dev/null 2>&1 && return 0
+    shell_config omarchy-plugin-enable "$id" && return 0
     sleep 2
   done
   log "warning: could not enable $id; run: omarchy plugin enable $id"
@@ -262,12 +273,40 @@ our_bar() {
 # Makes <id> the bar in use, with Omarchy's own command where there is one.
 use_bar() {
   if command -v omarchy-bar >/dev/null; then
-    omarchy-bar use "$1" >/dev/null 2>&1 && return 0
+    shell_config omarchy-bar use "$1" && return 0
   fi
-  omarchy-plugin-enable "$1" >/dev/null 2>&1 || log "warning: could not switch the bar to $1; run: omarchy bar use $1"
+  shell_config omarchy-plugin-enable "$1" || log "warning: could not switch the bar to $1; run: omarchy bar use $1"
 }
 
 shell_up() { omarchy-shell shell ping >/dev/null 2>&1; }
+
+# shell.json has two writers that do not see each other: Omarchy's commands
+# (omarchy bar ...) rewrite the file and ask the shell to reload it, which it
+# does later; the shell's own IPC (plugin enable/disable) writes the copy it
+# holds in memory. A change made through one while the other's has not landed
+# is lost (the shell writes back what it held). So each change waits until the
+# shell holds what the file says, is made, and is waited for in the same way.
+config_settled() {
+  local file=$config/shell.json held on_disk
+  [[ -s $file ]] || return 0
+  shell_up || return 0
+  for _ in {1..40}; do
+    held=$(omarchy-shell shell listShellConfig 2>/dev/null | jq -S -c . 2>/dev/null) || held=""
+    on_disk=$(jq -S -c . "$file" 2>/dev/null) || on_disk=""
+    [[ -n $held && $held == "$on_disk" ]] && return 0
+    sleep 0.25
+  done
+  log "warning: the shell's shell.json and the file still differ after 10 s"
+}
+
+# shell_config <command...>: one change to shell.json, between the waits.
+shell_config() {
+  local rc=0
+  config_settled
+  "$@" >/dev/null 2>&1 || rc=$?
+  config_settled
+  return "$rc"
+}
 shell_pid() { pgrep -u "$(id -u)" -x quickshell -n 2>/dev/null || true; }
 
 # The bar in use, as shell.json's bar.id: "" for the built-in omarchy.bar.
@@ -294,9 +333,9 @@ restore_bar() {
   [[ -z $prev || -d $config/plugins/$prev || $prev == omarchy.* ]] || prev=""
   [[ -n $prev ]] || prev=omarchy.bar
   if command -v omarchy-bar >/dev/null; then
-    omarchy-bar use "$prev" >/dev/null 2>&1 && return 0
+    shell_config omarchy-bar use "$prev" && return 0
   fi
-  omarchy-plugin-enable "$prev" >/dev/null 2>&1 || log "warning: could not switch the bar back to $prev; run: omarchy bar use $prev"
+  shell_config omarchy-plugin-enable "$prev" || log "warning: could not switch the bar back to $prev; run: omarchy bar use $prev"
 }
 
 # The generated pack from sounds/default; packs the user imports sit beside it
@@ -608,6 +647,7 @@ install() {
   install_theme "$mode"; stopped_after theme
   keep_background; stopped_after background
   install_fonts; stopped_after fonts
+  install_branding; stopped_after branding
   install_sounds; stopped_after sounds
   install_plugins; stopped_after plugins
   install_cursors "$mode"; stopped_after cursors
@@ -652,7 +692,7 @@ uninstall() {
   for line in "${plugins[@]}"; do
     read -r id enable <<<"$line"
     case $enable in
-      enable) omarchy-plugin-disable "$id" >/dev/null 2>&1 || true ;;
+      enable) shell_config omarchy-plugin-disable "$id" || true ;;
       bar) restore_bar ;;
     esac
   done
@@ -768,7 +808,7 @@ safe_on() {
   [[ -n $(our_bar) && $bar == "$(our_bar)" ]] && use_bar omarchy.bar
   for line in "${plugins[@]}"; do
     read -r id enable <<<"$line"
-    [[ $enable == enable ]] && { omarchy-plugin-disable "$id" >/dev/null 2>&1 || true; }
+    [[ $enable == enable ]] && { shell_config omarchy-plugin-disable "$id" || true; }
     if recorded "$config/plugins/$id" && [[ -e $config/plugins/$id ]]; then
       mkdir -p "$parked"
       rm -rf "${parked:?}/$id"
@@ -926,13 +966,26 @@ doctor() {
 
   if (( wait )); then
     for _ in {1..120}; do shell_up && break; sleep 0.5; done
+  elif [[ -n $(shell_pid) ]]; then
+    # A shell that is running but starting (after login, or omarchy restart
+    # shell) answers within seconds: give it that before calling it down.
+    for _ in {1..30}; do shell_up && break; sleep 0.5; done
   fi
   if [[ -f $safe_file ]]; then
     say warn safe "safe mode is on since $(jq -r '"\(.since): \(.reason)"' "$safe_file"); leave it with: omarchy-2077 safe off"
   elif ! shell_up; then
     say fail shell "the shell does not answer; plugins not checked. Try: omarchy restart shell"
   else
-    listed=$(omarchy-shell shell listPlugins 2>/dev/null || echo '[]')
+    # A shell still loading its plugins can drop a call it answered a
+    # moment ago; an empty list would read as every plugin failing to load.
+    listed=""
+    for _ in {1..10}; do
+      if listed=$(omarchy-shell shell listPlugins 2>/dev/null) && jq -e 'type == "array"' <<<"$listed" >/dev/null 2>&1; then break; fi
+      listed=""
+      sleep 0.5
+    done
+    [[ -n $listed ]] || listed='[]'
+
     pid=$(shell_pid)
     if [[ -z $pid ]] || [[ -z $(journalctl -q --no-pager -o cat -n 1 _PID="$pid" 2>/dev/null) ]]; then
       say warn log "the shell's log is not readable in the journal; load errors not checked"
