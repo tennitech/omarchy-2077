@@ -39,6 +39,12 @@
 //
 // side: up to two buttons right of the column, [{ label, key, run }]; the
 // key works from the keyboard too.
+//
+// A tab that is not a column of settings (JOURNAL: a list and a pane) sets
+// `body` instead of rows: the frame draws it under the tab strip in place of
+// the column, the side buttons and DEFAULTS, gives every key but Esc, 1 and 3
+// to `keyHandler(key)` first (true: taken), and puts `hints`
+// ([{ key, label, run }]) on the hint bar before Close.
 import QtQuick
 
 Item {
@@ -47,6 +53,9 @@ Item {
   property var hub: null
   property var rows: []
   property var side: []
+  property Component body: null
+  property var keyHandler: null
+  property var hints: []
   // Anything the tab wants the frame's IPC state to carry (scene checks).
   property var info: ({})
 
