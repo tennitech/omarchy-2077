@@ -12,6 +12,8 @@
 #   omarchy-2077 sfx [on|off|volume <0-100>|pack <name>|import <dir> [name]]
 #                                  interface sounds: switch, level, pick or import a pack
 #   omarchy-2077 title [on|off]    the title screen once per login (nc77.title), on or off
+#   omarchy-2077 fx [off|subtle|full|apply]
+#                                  screen effects: show, set or re-apply the level (fx/omarchy-2077-fx)
 #
 # Writes only under ~/.config, ~/.local/share and ~/.local/state/omarchy-2077
 # (docs/ARCHITECTURE.md). Every change is recorded in
@@ -1096,6 +1098,7 @@ case $cmd in
   safe) safe "$@" ;;
   hook) run_hook "$@" ;;
   sfx) sfx "$@" ;;
+  fx) exec "$root/fx/omarchy-2077-fx" "$@" ;;
   title) title "$@" ;;
-  *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  *) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

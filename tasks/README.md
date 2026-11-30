@@ -37,7 +37,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T12 | Title splash, lock, boot logo | P0/P1 | 2 | Normal | done (#90, #106): `nc77.title` splash and boot strip, shown once per login through the post-boot hook, `omarchy-2077 title on|off`, a Title Screen row on GRAPHICS; lock and boot by theme tokens only (ADR-009). Follow-ups in #104 (lock-failed scene, art haze, parallax, large PNGs) |
 | — | **Gate B: scenes review** | | | human | pending |
 | T13 | Desktop HUD widgets and window ornaments | P2 | 3 | Normal | partial: slice 1 done (#97): `nc77.hud` minimap, tracker, tickers, identity mark; scenes hud-empty, hud-with-windows. Window ornaments and later slices in #112 |
-| T14 | Screen FX and shaders | P1 | 3 | Normal | todo |
+| T14 | Screen FX and shaders | P1 | 3 | Normal | in review: draft #98, branch `t14-screen-fx` (screen shaders, `omarchy-2077 fx`, scenes fx-off/subtle/full); bloom.frag, live power-saver drop and capture exclusion left |
 | T15 | App themes (terminal, GTK, Qt, editors, tools) | P0/P1 | 3 | Fusion (Lite for the bulk config files) | a done (terminal); b, c todo |
 | T16 | Wallpapers, intro video, loop, branding text | P1 | 3 | Normal | in review: #44, fix list in #45 |
 | T17 | Icon set | P1 | 3 | Fusion | partial: app icons merged (#27); UI glyphs in `shell/kit/icons/` to come after the kit |

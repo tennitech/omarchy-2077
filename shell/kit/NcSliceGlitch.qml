@@ -13,7 +13,6 @@
 // (fx) or animations off it does not play.
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import qs.Commons as Commons
 
 Item {
@@ -27,6 +26,8 @@ Item {
   property int steps: Tokens.motion.glitchIn.steps
   property real maxOffset: Nc.px(Tokens.motion.glitchIn.maxOffsetPx)
   property real split: Nc.px(Tokens.motion.glitchIn.rgbSplitPx)
+  // Another fixed pattern of offsets for another number.
+  property real seed: 0
 
   readonly property bool running: glitch.running
   // Which step it is on; the offsets shrink to nothing over the steps.
@@ -47,13 +48,6 @@ Item {
     track.t = 1
   }
 
-  // A fixed pseudo-random value in -1..1 for a band at a step, so the same
-  // glitch plays every time.
-  function jitter(band: int, at: int): real {
-    const v = Math.sin((band + 1) * 12.9898 + (at + 1) * 78.233) * 43758.5453
-    return (v - Math.floor(v)) * 2 - 1
-  }
-
   QtObject {
     id: track
 
@@ -71,53 +65,27 @@ Item {
     visible: false
   }
 
-  // Colour split: red parted one way, cyan the other, under the bands, at
-  // the glow strength (the reference fringe was not measured).
-  MultiEffect {
-    x: -root.split * root.remain
+  // One pass (shaders/glitch.frag): the bands, and under them red parted
+  // one way and cyan the other, at the glow strength (the reference fringe
+  // was not measured).
+  ShaderEffect {
     width: root.width
     height: root.height
     visible: root.running
-    source: capture
-    colorization: 1
-    colorizationColor: Tokens.color.red
-    opacity: Tokens.shape.glow.alpha
-  }
 
-  MultiEffect {
-    x: root.split * root.remain
-    width: root.width
-    height: root.height
-    visible: root.running
-    source: capture
-    colorization: 1
-    colorizationColor: Tokens.color.cyan
-    opacity: Tokens.shape.glow.alpha
-  }
+    property Item source: capture
+    readonly property real pixelWidth: width * Nc.dpr
+    readonly property real bands: Math.max(1, root.bands)
+    readonly property real at: root.step
+    readonly property real remain: root.remain
+    readonly property real seed: root.seed
+    readonly property real maxOffset: root.maxOffset * Nc.dpr
+    readonly property real split: root.split * Nc.dpr
+    readonly property real splitAlpha: Tokens.shape.glow.alpha
+    readonly property color red: Tokens.color.red
+    readonly property color cyan: Tokens.color.cyan
 
-  Repeater {
-    model: root.running ? root.bands : 0
-
-    Item {
-      id: slice
-
-      required property int index
-
-      y: Nc.snap(root.height * index / root.bands)
-      width: root.width
-      height: Nc.snap(root.height * (index + 1) / root.bands) - y
-      clip: true
-
-      ShaderEffect {
-        // The default shaders draw `source` as it is.
-        property Item source: capture
-
-        x: Nc.snap(root.maxOffset * root.remain * root.jitter(slice.index, root.step))
-        y: -slice.y
-        width: root.width
-        height: root.height
-      }
-    }
+    fragmentShader: Qt.resolvedUrl("shaders/glitch.frag.qsb")
   }
 
   SequentialAnimation {
