@@ -665,7 +665,7 @@ install() {
 }
 
 uninstall() {
-  local prev active=0 path kind backup line id enable cursor_prev arg yes=0
+  local prev active=0 path kind backup line id enable cursor_prev size_now arg yes=0
   for arg; do
     case $arg in
       --yes | -y) yes=1 ;;
@@ -727,6 +727,7 @@ uninstall() {
   # Live cursor first: Hyprland may write the name it loads to the GTK setting.
   # The restored theme's own name, since default/ is Hyprland's cached ours.
   cursor_prev=$(jq -r '.previous_cursor // ""' "$manifest")
+  size_now=$(dconf read /org/gnome/desktop/interface/cursor-size 2>/dev/null || true)
   if jq -e 'has("cursor")' "$manifest" >/dev/null; then
     live_cursor "${cursor_prev:-${XCURSOR_THEME:-default}}"
   fi
@@ -735,7 +736,9 @@ uninstall() {
   elif [[ -n $cursor_prev ]]; then
     gsettings set org.gnome.desktop.interface cursor-theme "$cursor_prev" 2>/dev/null || true
   fi
-  if jq -e '(.previous_cursor_unset // []) | index("cursor-size")' "$manifest" >/dev/null; then
+  # A size other than the one Hyprland writes was set by the user after install.
+  if jq -e '(.previous_cursor_unset // []) | index("cursor-size")' "$manifest" >/dev/null \
+    && [[ -z $size_now || $size_now == "${XCURSOR_SIZE:-24}" ]]; then
     gsettings reset org.gnome.desktop.interface cursor-size 2>/dev/null || true
   fi
 
