@@ -16,5 +16,5 @@ var list = [
   { id: "power", title: "Power", file: "PowerTab.qml" },
   { id: "interface", title: "Interface", file: "InterfaceTab.qml" },
   { id: "keybindings", title: "Key Bindings", file: "KeyBindingsTab.qml" },
-  { id: "journal", title: "Journal", file: "StubTab.qml" }
+  { id: "journal", title: "Journal", file: "JournalTab.qml" }
 ]
