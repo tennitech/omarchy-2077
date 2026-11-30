@@ -281,7 +281,14 @@ shell_up() { omarchy-shell shell ping >/dev/null 2>&1; }
 config_settled() {
   local file=$config/shell.json held on_disk
   [[ -s $file ]] || return 0
-  shell_up || return 0
+  # A shell that is running but not answering (restarting after a theme
+  # set, say) is waited for: one that comes up holds what it loaded, and a
+  # change made while it is not looking is the lost update this guards.
+  if ! shell_up; then
+    [[ -n $(shell_pid) ]] || return 0
+    for _ in {1..60}; do shell_up && break; sleep 0.5; done
+    shell_up || return 0
+  fi
   for _ in {1..40}; do
     # Key order counts: a copy with the same keys in another order is an
     # older one (a key deleted and set again moves), and writing it back

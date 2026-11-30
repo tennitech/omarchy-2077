@@ -137,8 +137,14 @@ snapshot() {
       -o -path ./.local/share/gvfs-metadata -o -path ./.config/superwhisper/cloud-usage.json \) -prune)
     {
       find . -xdev "${skip[@]}" -o -type d -printf 'd %p\n' -o -type l -printf 'l %p -> %l\n'
-      find . -xdev "${skip[@]}" -o -type f -print0 | xargs -0 -r sha256sum |
+      find . -xdev "${skip[@]}" -o -path ./.config/omarchy/shell.json -prune -o -type f -print0 | xargs -0 -r sha256sum |
         sed 's/^\([0-9a-f]\{16\}\)[0-9a-f]*  \(.*\)$/f \2 \1/'
+      # shell.json by its content: the shell writes it back in its own key
+      # order (JSON.stringify of what it holds) when the stock bar loads, with
+      # nothing changed; omarchy's commands write it sorted (jq -S). Every
+      # key and value still counts, and the file must still parse.
+      [[ -e .config/omarchy/shell.json ]] &&
+        echo "f ./.config/omarchy/shell.json $( { jq -S -c . .config/omarchy/shell.json 2>/dev/null || echo unparsable; } | sha256sum | cut -c1-16)"
     } | LC_ALL=C sort
   ) 2>/dev/null
 }
