@@ -204,6 +204,17 @@ reload_shell() {
   omarchy-restart-shell >/dev/null || log "warning: could not restart the shell; run: omarchy restart shell"
 }
 
+# The screensaver and About art (Omarchy's branding files); the user's own are backed up.
+install_branding() {
+  local file target
+  for file in "$root"/apps/branding/*.txt; do
+    [[ -f $file ]] || continue
+    target=$config/branding/$(basename "$file")
+    claim "$target" branding
+    cp -- "$file" "$target"
+  done
+}
+
 install_plugins() {
   local line id enable target
   for line in "${plugins[@]}"; do
@@ -562,6 +573,7 @@ install() {
   install_theme "$mode"; stopped_after theme
   keep_background; stopped_after background
   install_fonts; stopped_after fonts
+  install_branding; stopped_after branding
   install_sounds; stopped_after sounds
   install_plugins; stopped_after plugins
   install_apps; stopped_after apps

@@ -1,0 +1,39 @@
+#!/bin/bash
+# Render the three wallpapers (art/wallpapers/scene.py) as stills.
+#
+#   art/wallpapers/render            all three at 3840x2160 into theme/backgrounds/ and at
+#                                    5120x2880 into art/wallpapers/5k/
+#   art/wallpapers/render NAME...    only those (1-neon-bars 2-wire-city 3-data-wall)
+#
+# The neon-bars still is the first frame of its loop (art/wallpapers/motion.py), so the
+# intro and loop from art/wallpapers/render-video land on it. Same input, same pixels.
+# Needs python3 with numpy and Pillow, and Chromium/Chrome (ships with Omarchy).
+set -euo pipefail
+case ${1:-} in -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
+
+want=("$@")
+(( ${#want[@]} )) || want=("${names[@]}")
+
+# still <name> <WxH> <out.webp>
+still() {
+  local name=$1 size=$2 dest=$3 scene=${1#*-} png=$tmp/$1-$2.png
+  if [[ $scene == neon-bars ]]; then
+    local d=$tmp/neon-$size part
+    mkdir -p "$d"
+    for part in emit detail grime calm; do shot "$d/$part.png" "$size" neon-bars --part "$part"; done
+    python3 "$here/motion.py" still "$d" "$png"
+  else
+    shot "$png" "$size" "$scene"
+  fi
+  mkdir -p "$(dirname "$dest")"
+  python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=92, method=6)' "$png" "$dest"
+  echo "$dest"
+}
+
+for name in "${want[@]}"; do
+  [[ " ${names[*]} " == *" $name "* ]] || { echo "art/wallpapers/render: unknown wallpaper $name" >&2; exit 2; }
+  still "$name" 3840x2160 "$root/theme/backgrounds/$name.webp"
+  still "$name" 5120x2880 "$here/5k/$name.webp"
+done
