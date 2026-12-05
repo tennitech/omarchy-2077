@@ -390,6 +390,12 @@ Item {
       volatile: true,
       actionFor: function(value) { return "omarchy-kernel set " + Util.shellQuote(value) }
     },
+    "snapshots": {
+      script: "[[ $(omarchy-boot-backend) == systemd-boot ]] || exit 0; omarchy-snapshot list 2>/dev/null | while IFS=$'\\t' read -r n title; do [[ -z $n ]] && continue; printf '%s\\t%s\\t\\n' \"$title\" \"$n\"; done",
+      icon: "\udb80\udc6f",
+      volatile: true,
+      actionFor: function(value) { return "omarchy-launch-floating-terminal-with-presentation omarchy-snapshot boot " + Util.shellQuote(value) }
+    },
     // Rows carry a fourth field (the English name) so searching "danish"
     // finds the row labeled with its native name; mergeProviderRows turns
     // it into an alias.
@@ -481,7 +487,9 @@ Item {
       if (!line) continue
       let parts = line.split("\t")
       let rawLabel = parts[0] || ""
-      let label = spec.labelFor ? spec.labelFor(rawLabel) : rawLabel
+      let snapshot = providerKey === "snapshots"
+      let titleParts = snapshot ? MenuModel.snapshotTitleParts(rawLabel) : [rawLabel, ""]
+      let label = spec.labelFor ? spec.labelFor(titleParts[0]) : titleParts[0]
       let value = parts[1] || parts[0] || ""
       let current = parts[2] || ""
       if (!label) continue
@@ -500,7 +508,8 @@ Item {
         label: label,
         title: "",
         target: "",
-        description: "",
+        description: titleParts[1],
+        snapshotTitle: snapshot ? rawLabel : "",
         action: spec.actionFor(value),
         provider: "",
         aliases: [],
@@ -564,6 +573,7 @@ Item {
       let entry = root.item(root.itemOrder[i])
       if (!entry || !entry.provider || root.providersLoaded[entry.id]) continue
       if (active !== "root" && entry.id !== active && !root.isDescendantOf(entry.id, active)) continue
+      if (!root.isVisible(entry)) continue
 
       root.loadProviderForMenu(entry.id)
     }

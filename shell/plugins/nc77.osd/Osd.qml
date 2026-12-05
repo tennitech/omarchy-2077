@@ -18,7 +18,6 @@
 // (Tokens.motion.osd.exitMs). With animations off it simply goes.
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons as Commons
 import qs.Ui

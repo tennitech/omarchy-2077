@@ -4,21 +4,9 @@
 // the one owner of org.freedesktop.Notifications, and the "notifications" IPC
 // target, every keybinding and omarchy-notification-* keep working.
 //
-// Down to the "nc77: the view" marker this is upstream's
-// shell/plugins/notifications/Service.qml at compat/pin, statement for
-// statement: admission, replaces_id and duplicates, Do Not Disturb, the
-// lifetime, click routing, actions and codes, persistence and history replay,
-// the keyboard mode and the IPC. The edits are for tools/check (marked
-// "nc77:" where they are more than that): every `var` is a `let`, functions
-// that return a value say so (": var"), the literal timer intervals carry a
-// lint note, the bar's size is read through a var, the layout's revision is
-// read as a condition rather than a bare statement, and ShellIpc is named as
-// Commons.ShellIpc. Three lines are the
-// view's: the stack is ours (Layout.js: newest on top, max four, then +N),
-// cards do not drop in from above (travel 0), and a report() for the scenes.
-// Delivery.js, Security.js, Markup.js, Store.js, Detect.js and Icons.js are
-// byte-identical. Below the marker: one layer per output, as upstream's, with
-// our stack in it; Toast.qml draws the cards.
+// The notification engine follows shell/plugins/notifications/Service.qml.
+// Layout.js keeps the Omarchy 2077 stack at four cards plus the overflow chip,
+// and Toast.qml draws its fixed-width cards. report() exposes them to scenes.
 //
 // Upstream's header:
 // The notification daemon: Quickshell's NotificationServer owns
@@ -106,7 +94,7 @@ Item {
   //
   // Hyprland refuses direct scanout while any overlay-layer surface exists on
   // a monitor, so an idle canvas makes fullscreen games composite each frame.
-  // It steps aside under a fullscreen window until a card arrives.
+  // It steps aside under fullscreen. Only cards that bypass quiet are shown there.
   // Bumped after Hyprland's window snapshot refreshes, so fullscreenOn() re-evaluates.
   property int hyprRevision: 0
 
@@ -129,7 +117,20 @@ Item {
     for (let s = 0; s < Quickshell.screens.length; s++)
       if (String(Quickshell.screens[s].name) === name) screen = Quickshell.screens[s]
     let monitor = screen ? Hyprland.monitorFor(screen) : null
-    let workspace = monitor ? monitor.activeWorkspace : null
+    if (!monitor) return false
+    // A visible special workspace covers the normal workspace on this monitor.
+    let special = monitor.lastIpcObject ? monitor.lastIpcObject.specialWorkspace : null
+    let specialName = special && special.name ? String(special.name) : ""
+    if (specialName) {
+      let windows = Hyprland.toplevels ? Hyprland.toplevels.values : []
+      for (let i = 0; i < windows.length; i++) {
+        let window = windows[i]
+        if (!window || !window.workspace || window.workspace.name !== specialName) continue
+        if ((Number((window.lastIpcObject || {}).fullscreen) & 2) !== 0) return true
+      }
+      return false
+    }
+    let workspace = monitor.activeWorkspace
     if (!workspace || !workspace.hasFullscreen) return false
     let windows = workspace.toplevels ? workspace.toplevels.values : []
     for (let i = 0; i < windows.length; i++) {
@@ -147,6 +148,7 @@ Item {
       switch (event.name) {
       case "fullscreen": case "openwindow": case "closewindow": case "movewindowv2":
       case "activewindowv2": case "workspacev2": case "focusedmonv2": case "changefloatingmode":
+      case "activespecial": case "activespecialv2":
         hyprRefresh.restart()
       }
     }
@@ -155,7 +157,12 @@ Item {
   Timer {
     id: hyprRefresh
     interval: 100 // nc77-lint: allow upstream's value
-    onTriggered: { Hyprland.refreshToplevels(); hyprSettle.restart() }
+    onTriggered: {
+      Hyprland.refreshMonitors()
+      Hyprland.refreshWorkspaces()
+      Hyprland.refreshToplevels()
+      hyprSettle.restart()
+    }
   }
   Timer {
     id: hyprSettle
@@ -649,10 +656,13 @@ Item {
       try { previous.tracked = false } catch (e) {}
     }
 
-    // Quiet still records it (unless ephemeral), straight to history.
-    let muted = Delivery.quietReason(row, doNotDisturb)
+    let muted = Delivery.quietReason(row, doNotDisturb, fullscreenOn(targetDisplayName))
     if (muted) {
-      if (!Delivery.isEphemeral(row)) storeRecord(row, muted)
+      if (!Delivery.isEphemeral(row)) {
+        storeRecord(row, muted)
+        // A still-visible older card must not replace the newer history entry.
+        storeDrop(key)
+      }
       release(key)
       // A replacement for a card already on screen leaves that card as it was;
       // one still waiting to be shown is gone, and so is its saved row.
@@ -1485,8 +1495,8 @@ Item {
 
     // Press button n (from 1) on the newest card.
     function invokeAction(n: int): string {
-      if (toasts.count === 0) return "none"
-      return service.runDeed(String(toasts.get(0).key), n - 1) ? "ok" : "none"
+      let key = service.newestLive()
+      return key && service.runDeed(key, n - 1) ? "ok" : "none"
     }
 
     // Hand the keyboard to the notifications until Escape or a choice.
@@ -1551,9 +1561,7 @@ Item {
   }
 
   // ==================================================================
-  // nc77: the view. Everything above this line is upstream's Service.qml
-  // with the edits the header lists. Everything below replaces upstream's
-  // surface: the same layer per output (namespace omarchy-notifications,
+  // nc77: the view. One layer per output (namespace omarchy-notifications,
   // overlay, input-masked to the stack, keyboard only in keyboard mode,
   // stepping aside for a fullscreen window), holding our stack top-right
   // under the bar (marginsFor, which reads the bar's barSizeFor), the cards
