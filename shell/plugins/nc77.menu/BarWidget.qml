@@ -1,5 +1,5 @@
-// Upstream's stock-bar menu button. Access the host through a var because
-// qmllint sees BarWidget.bar as a plain QObject.
+// Upstream's stock-bar menu button. BarWidget.bar is declared as QObject,
+// so use a var to access the host's menu methods.
 import QtQuick
 import qs.Ui
 
