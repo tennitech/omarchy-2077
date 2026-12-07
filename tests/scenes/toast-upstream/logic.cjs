@@ -1,7 +1,7 @@
 // Upstream's test/shell.d/notifications/logic.cjs at compat/pin (MIT,
 // basecamp/omarchy), run against our clone by the toast-info scene. One
 // block is skipped (marked nc77:): it checks upstream's deck layout, which
-// we replace. Everything else is as upstream wrote it.
+// we replace. The fullscreen tests also cover admission on the target output.
 // The notification plugin's pure JS modules, plus the service's own functions
 // lifted out of Service.qml and run against a fake ListModel and fake senders.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm')
@@ -395,6 +395,9 @@ function newCapacityScope() {
   }
   // Bare QML properties and service-qualified accesses are the same object.
   s.service = s
+  Object.defineProperty(s, 'targetDisplayName', {
+    get: () => s.displayNames.includes(s.deckDisplayName) ? s.deckDisplayName : s.focusedDisplayName,
+  })
   runIn(s, ...capacityFunctions)
   s.drainCallLater = () => { while (later.length) later.shift()() }
   // Each fake says something of its own: word for word the same, two arriving
@@ -446,6 +449,27 @@ const summaries = rows => Array.from(rows, row => row.summary)
   assert.equal(s.fullscreenOn('game'), false)
   game.lastIpcObject.fullscreen = 2
   assert.equal(s.fullscreenOn('game'), true)
+}
+
+{ // A fullscreen replacement goes to history while the older card is still visible.
+  const s = newCapacityScope()
+  const window = { lastIpcObject: { fullscreen: 2 } }
+  const monitor = { activeWorkspace: { hasFullscreen: false, toplevels: { values: [window] } } }
+  s.Quickshell.screens = [{ name: 'fixture-display', monitor }]
+  const note = s.fakeNotification(1, 'Original')
+  s.admit(note)
+  const key = s.keyForOriginal(1)
+  monitor.activeWorkspace.hasFullscreen = true
+  note.replace({ summary: 'Updated in fullscreen' })
+  s.drainCallLater()
+  assert.equal(s.toasts.get(0).summary, 'Original')
+  s.finishClose(key, 'expired')
+  assert.deepEqual(summaries(s.historyEntries), ['Updated in fullscreen'])
+  assert.equal(s.historyEntries[0].closed_reason, 'fullscreen')
+  const critical = s.fakeNotification(2, 'Critical', 2)
+  critical.appName = 'notify-send'
+  s.admit(critical)
+  assert.equal(s.toasts.get(0).summary, 'Critical')
 }
 
 { // Rapid single dismissals must skip rows that are leaving but not yet removed.
@@ -587,7 +611,7 @@ if (false) { // The keyboard only selects cards that fit on screen: the deck doe
   const other = s.fakeNotification(9, 'Other app')
   other.appName = 'Other'
   s.admit(other, ...[1, 2, 3, 4, 5].map(id => s.fakeNotification(id, 'Card ' + id)))
-  Object.assign(s, { Layout, gap: 6, targetDisplayName: 'fixture-display', marginsFor: () => ({ top: 10, right: 10 }),
+  Object.assign(s, { Layout, gap: 6, marginsFor: () => ({ top: 10, right: 10 }),
     Quickshell: { screens: [{ name: 'fixture-display', height: 300 }] }, keyboardMode: true, keyboardRejected: {} })
   runIn(s, 'layoutWith', 'reachable', 'moveSelection', 'keepSelectionInReach', 'keyboardOrder')
   for (const row of s.toasts.rows) s.heights[row.key] = 100

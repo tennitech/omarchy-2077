@@ -4,7 +4,7 @@ How to keep the mod working as upstream Omarchy moves. Read `AGENTS.md` first; i
 
 ## What watches upstream
 
-- `compat/pin`: the upstream commit (`basecamp/omarchy`, branch `quattro`) we last passed against. `compat/range`: the Omarchy release line we support.
+- `compat/pin` records the upstream commit we last passed against. `compat/range` records the installer’s minimum version. The official repository now lives at `omacom/omarchy` and its default branch is `quattro`.
 - `compat/watch.txt`: every upstream path whose contract we rely on, with the reason. A path ending in `/` covers the whole directory.
 - `tools/upstream-watch`: compares an upstream checkout between `compat/pin` and its HEAD and prints a markdown report: changed watched files with short diffs, plugin manifest fields added or removed, new `shell.toml.tpl` keys our `theme/shell.toml` does not set and removed keys it does set, built-in plugins added or removed, and a three-way merge of every plugin we clone (`omarchy.clonedFrom`). Exit 0 means nothing we depend on changed, 1 drift, 2 error. `tools/upstream-watch --help` has the options.
 - `.github/workflows/upstream-watch.yml`: runs the tool daily and by hand. It opens one issue titled `Upstream drift` (label `drift`), updates it when the report changes, and closes it when there is no drift any more. It does not boot a VM, run scenes, commit, open PRs or change `compat/pin`; those are the fixer's job. Manual inputs: `base` (compare from another upstream commit, for testing) and `dry_run` (report to the job summary only).
@@ -12,7 +12,7 @@ How to keep the mod working as upstream Omarchy moves. Read `AGENTS.md` first; i
 Run it locally:
 
 ```sh
-git clone --filter=blob:none -b quattro https://github.com/basecamp/omarchy.git /tmp/omarchy
+git clone --filter=blob:none -b quattro https://github.com/omacom/omarchy.git /tmp/omarchy
 tools/upstream-watch --upstream /tmp/omarchy --merge-dir /tmp/merge     # pin -> quattro HEAD
 tools/upstream-watch --upstream /tmp/omarchy --base <older-sha> --head "$(cat compat/pin)"  # simulate drift
 tools/upstream-watch --upstream /path/to/unpacked-tree --base-dir /path/to/tree-at-pin       # two plain directories
@@ -34,6 +34,19 @@ The issue body is a complete work order; an agent can be given it as its prompt 
 5. Link the issue (`Fixes #N`). After merge the next watch run closes it if no new drift appeared.
 
 If upstream moved but nothing we watch changed, the job summary says so and the pin can be bumped in a one-line PR.
+
+## Omarchy 4.6.0 hardware test
+
+The Intel MacBook test uses the stable release `v4.6.0` (`1b37ae97a9c2`). Compare against the release and then against the default branch to distinguish what ships from changes still on `quattro`.
+
+```sh
+tools/upstream-watch --upstream /tmp/omarchy --head v4.6.0
+tools/upstream-watch --upstream /tmp/omarchy --base v4.6.0 --head origin/quattro
+```
+
+The candidate carries over the stable menu’s snapshot provider, app search ranking and dock guards, plus fullscreen notification delivery and the history replacement fix. The mod uses its own menu and toast layouts. The new camera and MV7+ panels use stock styling, and fingerprint setup stays first-party. Boot and greeter colors continue to use the theme’s `splash_*` keys through Omarchy’s theme command. [4.6.0 release](https://github.com/omacom/omarchy/releases/tag/v4.6.0) · [Upstream boot splash source](https://github.com/omacom/omarchy/blob/v4.6.0/docs/boot-splash.md#colors)
+
+Record the exact Omarchy image tested in the PR. Advance `compat/pin` after the stable VM checks pass. Use the [hardware test checklist](USER-GUIDE.md) for the remaining MacBook-specific validation.
 
 ## Re-cloning a built-in plugin and reapplying our view
 

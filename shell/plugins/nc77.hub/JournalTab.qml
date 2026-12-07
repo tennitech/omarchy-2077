@@ -155,7 +155,7 @@ HubTab {
     let app = String(row.app || "")
     let source = String(row.source || "")
     let name = source || app || t("journal.unknown", "Unknown")
-    let fresh = live || row.closed_reason === "silenced"
+    let fresh = live || row.closed_reason === "silenced" || row.closed_reason === "fullscreen"
     return {
       key: row.key, live: live, ts: ts,
       group: name.toLowerCase(), groupName: name,

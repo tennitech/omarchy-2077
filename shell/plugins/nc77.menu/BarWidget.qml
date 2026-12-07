@@ -1,7 +1,5 @@
-// Upstream's menu button for the stock bar (shell/plugins/menu/BarWidget.qml
-// at compat/pin), kept so the clone carries every kind of its source. The
-// only change: the bar is called through an untyped reference, because the
-// host types BarWidget.bar as QObject and qmllint cannot see its run().
+// Upstream's stock-bar menu button. BarWidget.bar is declared as QObject,
+// so use a var to access the host's menu methods.
 import QtQuick
 import qs.Ui
 
@@ -23,7 +21,9 @@ BarWidget {
     onPressed: function(button) {
       if (!root.host) return
       if (button === Qt.RightButton) root.host.run("xdg-terminal-exec")
-      else root.host.run("omarchy-shell shell toggle omarchy.menu '{\"menu\":\"root\"}'")
+      else if (!root.host.shell || typeof root.host.shell.toggle !== "function"
+               || !root.host.shell.toggle("omarchy.menu", JSON.stringify({ menu: "root" })))
+        root.host.run("omarchy-shell shell toggle omarchy.menu '{\"menu\":\"root\"}'")
     }
   }
 }

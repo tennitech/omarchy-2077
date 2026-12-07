@@ -176,7 +176,7 @@ HubTab {
       run: function() {
         if (!tab.hub) return
         // Run first: hiding the hub unloads it.
-        tab.hub.run(["omarchy-launch-config-editor", tab.userFile])
+        tab.hub.run(["omarchy-launch-editor", tab.userFile])
         tab.hub.dismiss()
       }
     }

@@ -8,7 +8,7 @@ SETTLE=2
 
 setup() {
   reset_desktop
-  vm_sh 'setsid uwsm-app -- nautilus --new-window >/dev/null 2>&1 &'
+  vm_sh 'omarchy-launch-files >/dev/null 2>&1 &'
   wait_for 20 'hyprctl clients -j | jq -e "length == 1"'
   vm_sh 'a=$(hyprctl clients -j | jq -r ".[0].address")
     hyprctl dispatch "hl.dsp.window.set_prop({ window = \"address:$a\", prop = \"opaque\", value = \"true\" })"'

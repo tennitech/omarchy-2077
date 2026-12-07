@@ -11,7 +11,7 @@ var SLOTS = 10
 var KINDS = [
   ["terminal", /ghostty|alacritty|kitty|foot|wezterm|xterm|konsole|terminal|tmux/],
   ["browser", /chrom|firefox|brave|zen|vivaldi|qutebrowser|librewolf|browser|epiphany/],
-  ["files", /nautilus|thunar|dolphin|nemo|pcmanfm|files|yazi/],
+  ["files", /\bfolio\b|nautilus|thunar|dolphin|nemo|pcmanfm|files|yazi/],
   ["editor", /code|codium|nvim|neovide|zed|vim|cursor|sublime|typora|obsidian|libreoffice|editor|writer/],
   ["media", /mpv|vlc|spotify|imv|celluloid|player|music|video|obs|kdenlive|pinta/],
   ["chat", /signal|discord|slack|telegram|whatsapp|element|vesktop|teams|zoom|chat|hey/]
