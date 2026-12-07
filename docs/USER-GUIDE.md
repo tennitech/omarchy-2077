@@ -54,7 +54,7 @@ git rev-parse --short HEAD
 |---|---|
 | Bar and menus | Change workspaces, use the trackpad to click and scroll, open the menu with Super+Space, and use the dock and launcher. |
 | Settings and media | Open the hub from the bar. Adjust volume and brightness, verify the OSD and try the Network and Display tabs. |
-| Notifications | Send a notification with `notify-send "Omarchy 2077 test" "Checking the notification popup"` and check the toast and journal. With a fullscreen app on the target display, check that a normal notification goes to the journal. |
+| Notifications | Run `notify-send -a "Omarchy 2077 test" "Checking the notification popup"`. Check for a toast, then dismiss it or let it expire and look for the entry in the journal. Run the same command in a fullscreen terminal and check that it goes straight to the journal. |
 | Login and session | Lock and unlock, open the power menu with Super+Esc and dismiss it with Esc, then reboot and check the post-login title. |
 | Update and rollback | After the first pass works, run `omarchy update` from the desktop, reboot if requested and run `./bin/omarchy-2077 doctor` again. Exercise safe mode and uninstall, then compare the desktop with your stock baseline. |
 

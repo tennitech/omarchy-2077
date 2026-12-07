@@ -140,6 +140,13 @@ same_home() {
   return 1
 }
 
+# Chrome's prewarm service updates the profile while the VM is idle. Stop it
+# for the test so the home comparison still includes every Chrome profile file.
+if systemctl --user is-active --quiet omarchy-browser-prewarm.service; then
+  systemctl --user stop omarchy-browser-prewarm.service || exit 1
+  trap 'systemctl --user start omarchy-browser-prewarm.service' EXIT
+fi
+
 touch "$marker"
 shell_ready
 
