@@ -8,11 +8,9 @@
 //   - scale: omarchy-hyprland-monitor-scaling <scale> (on the focused
 //     monitor, so another monitor is focused first), from upstream's presets
 //     that divide the mode cleanly (its Model.js availableScales, ported);
-//   - resolution and orientation: omarchy-hyprland-monitor-resolution /
-//     -rotate where Omarchy has them (after 4.5), else hl.monitor through
-//     hyprctl eval, as those commands and 4.5's scaling do. A change asks
-//     "Keep this display mode?" and goes back to the old mode on Revert, Esc
-//     or no answer within Tokens.motion.keepMode.ms;
+//   - resolution and orientation: preview with hl.monitor through hyprctl
+//     eval. Keep applies and saves through omarchy-hyprland-monitor-resolution
+//     or -rotate. Revert, Esc and timeout restore the previous live mode;
 //   - brightness: omarchy-brightness-display [--no-osd] --monitor <name>;
 //   - Night Light: omarchy-toggle-nightlight (--status to read), the warmth
 //     with hyprctl hyprsunset temperature, after which the shell's night
@@ -187,14 +185,12 @@ HubTab {
     actor.running = true
   }
 
-  function hlMonitor(name, mode, scale, transform): var {
-    return ["hyprctl", "eval", "hl.monitor({ output = \"" + name + "\", mode = \"" + mode + "\", position = \"auto\", scale = " + scale + ", transform = " + transform + " })"]
+  function hlMonitor(name, mode, scale, transform, position): var {
+    return ["hyprctl", "eval", "hl.monitor({ output = \"" + name + "\", mode = \"" + mode + "\", position = \"" + position + "\", scale = " + scale + ", transform = " + transform + " })"]
   }
 
-  // Applies a mode or turn, then asks to keep it; Revert, Esc or silence
-  // puts the old one back.
-  function guarded(apply, revert) {
-    act(apply)
+  function guarded(preview, revert, command) {
+    act(preview)
     if (!hub) return
     hub.ask({
       kind: "destructive", icon: "display-panel",
@@ -202,7 +198,12 @@ HubTab {
       detail: t("display.keep.detail", "The old one comes back in %1 seconds.").replace("%1", Math.round(Tokens.motion.keepMode.ms / 1000)),
       confirmText: t("display.keep.yes", "Keep"), cancelText: t("display.keep.no", "Revert"),
       timeout: Tokens.motion.keepMode.ms
-    }, null, function() { tab.act(revert) })
+    }, function() {
+      // The stock command reads the previous layout to move adjacent monitors.
+      // Put it back first so the command can apply and save the change itself.
+      const keep = "if command -v \"$2\" >/dev/null; then hyprctl eval \"$1\" >/dev/null && \"$2\" --monitor \"$3\" \"$4\"; fi"
+      tab.act(["sh", "-c", keep, "sh", revert[2]].concat(command))
+    }, function() { tab.act(revert) })
   }
 
   function setMode(name, p) {
@@ -212,18 +213,22 @@ HubTab {
     let oldMode = m.width + "x" + m.height + "@" + m.refreshRate
     let newMode = p.w + "x" + p.h + "@" + p.r
     let turn = m.transform || 0
+    let position = Number(m.x) + "x" + Number(m.y)
     guarded(
-      ["sh", "-c", "n=$1 m=$2; shift 2; if command -v omarchy-hyprland-monitor-resolution >/dev/null; then omarchy-hyprland-monitor-resolution --monitor \"$n\" \"$m\"; else \"$@\"; fi", "sh", name, newMode].concat(hlMonitor(name, newMode, cleanScale(m.scale, p.w, p.h), turn)),
-      hlMonitor(name, oldMode, m.scale, turn))
+      hlMonitor(name, newMode, cleanScale(m.scale, p.w, p.h), turn, position),
+      hlMonitor(name, oldMode, m.scale, turn, position),
+      ["omarchy-hyprland-monitor-resolution", name, newMode])
   }
 
   function setTurn(name, index) {
     let m = monitorOf(name)
     if (!m || !safe(name) || index === (m.transform || 0) % 4) return
     let mode = m.width + "x" + m.height + "@" + m.refreshRate
+    let position = Number(m.x) + "x" + Number(m.y)
     guarded(
-      ["sh", "-c", "n=$1 d=$2; shift 2; if command -v omarchy-hyprland-monitor-rotate >/dev/null; then omarchy-hyprland-monitor-rotate --monitor \"$n\" \"$d\"; else \"$@\"; fi", "sh", name, String(index * 90)].concat(hlMonitor(name, mode, m.scale, index)),
-      hlMonitor(name, mode, m.scale, m.transform || 0))
+      hlMonitor(name, mode, m.scale, index, position),
+      hlMonitor(name, mode, m.scale, m.transform || 0, position),
+      ["omarchy-hyprland-monitor-rotate", name, String(index * 90)])
   }
 
   function setScale(name, index) {

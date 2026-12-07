@@ -13,7 +13,7 @@
 #     Left turns it off; a change made with the toggle elsewhere shows when
 #     the hub is opened again. Skipped if hyprsunset cannot run.
 # Everything changed is put back in teardown (mode, scale, turn,
-# ~/.config/hypr/monitors.lua, night light). Every check prints
+# monitor settings, monitors.lua and night light). Every check prints
 # "hub-display: ok|FAILED|skipped ..." to stderr; any FAILED fails the scene
 # after the capture.
 # shellcheck shell=bash disable=SC2034
@@ -52,12 +52,19 @@ summon() {
 }
 mon() { vm_sh "hyprctl monitors -j | jq -r '.[0] | $1'"; }
 mode() { vm_sh "hyprctl monitors -j | jq -r '.[0] | \"\\(.width)x\\(.height)@\\(.refreshRate)\"'" | awk -F@ '{ printf "%s@%.2f\n", $1, $2 }'; }
+saved_monitor_settings() { vm_sh 'f=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/settings; [[ ! -f $f ]] || sha256sum "$f"'; }
 night() { vm_sh 'omarchy-toggle-nightlight --status 2>/dev/null | jq -r .enabled'; }
 
 setup() {
   reset_desktop
   park_pointer
-  vm_sh 'f=~/.config/hypr/monitors.lua; [[ -f $f ]] && cp "$(readlink -f "$f")" /tmp/nc77-monitors.lua; hyprctl monitors -j | jq -c ".[0]" > /tmp/nc77-monitor.json; omarchy-toggle-nightlight --status > /tmp/nc77-night.json 2>/dev/null; true'
+  vm_sh '
+    f=~/.config/hypr/monitors.lua; [[ ! -f $f ]] || cp "$(readlink -f "$f")" /tmp/nc77-monitors.lua
+    f=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/settings
+    rm -f /tmp/nc77-monitor-settings
+    [[ ! -f $f ]] || cp "$f" /tmp/nc77-monitor-settings
+    hyprctl monitors -j | jq -c ".[0]" > /tmp/nc77-monitor.json
+    omarchy-toggle-nightlight --status > /tmp/nc77-night.json 2>/dev/null; true'
   local name m0 s0 t0
   name=$(mon .name) m0=$(mode) s0=$(mon .scale) t0=$(mon .transform)
   say "monitor: $name $m0 scale $s0 transform $t0; modes $(mon '.availableModes | join(" ")')"
@@ -120,12 +127,16 @@ setup() {
   fi
 
   # Orientation: asked, Esc reverts.
+  local saved_settings
+  saved_settings=$(saved_monitor_settings)
   to_stop "$(stop_of Orientation)"
   key right; sleep 1.5
   expect "Right on Orientation turns the output" "$(mon .transform)" 1
   expect "and asks to keep it" "$(hub_state | jq -r '.asking.text // "none"')" "Keep this display mode?"
+  expect "the rotation preview leaves saved settings alone" "$(saved_monitor_settings)" "$saved_settings"
   key esc; sleep 1.5
   expect "Esc turns it back" "$(mon .transform)" "$t0"
+  expect "Esc leaves saved settings alone" "$(saved_monitor_settings)" "$saved_settings"
 
   # Night light, through upstream's toggle.
   local n0
@@ -170,12 +181,19 @@ teardown() {
   layer_absent nc77-hub || true
   vm_sh '
     if [[ -s /tmp/nc77-monitor.json ]]; then
+      f=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/settings
+      if [[ -f /tmp/nc77-monitor-settings ]]; then
+        cp /tmp/nc77-monitor-settings "$f"
+      else
+        rm -f "$f"
+      fi
       m=$(cat /tmp/nc77-monitor.json)
       n=$(jq -r .name <<<"$m"); mode=$(jq -r "\"\(.width)x\(.height)@\(.refreshRate)\"" <<<"$m")
       s=$(jq -r .scale <<<"$m"); t=$(jq -r .transform <<<"$m")
-      now=$(hyprctl monitors -j | jq -c ".[] | select(.name == \"$n\") | [.width, .height, .refreshRate, .scale, .transform]")
-      want=$(jq -c "[.width, .height, .refreshRate, .scale, .transform]" <<<"$m")
-      [[ $now == "$want" ]] || hyprctl eval "hl.monitor({ output = \"$n\", mode = \"$mode\", position = \"auto\", scale = $s, transform = $t })" >/dev/null
+      pos=$(jq -r "\"\(.x)x\(.y)\"" <<<"$m")
+      now=$(hyprctl monitors -j | jq -c ".[] | select(.name == \"$n\") | [.width, .height, .refreshRate, .scale, .transform, .x, .y]")
+      want=$(jq -c "[.width, .height, .refreshRate, .scale, .transform, .x, .y]" <<<"$m")
+      [[ $now == "$want" ]] || hyprctl eval "hl.monitor({ output = \"$n\", mode = \"$mode\", position = \"$pos\", scale = $s, transform = $t })" >/dev/null
     fi
     f=~/.config/hypr/monitors.lua
     [[ -s /tmp/nc77-monitors.lua ]] && ! cmp -s /tmp/nc77-monitors.lua "$(readlink -f "$f")" && cp /tmp/nc77-monitors.lua "$(readlink -f "$f")"

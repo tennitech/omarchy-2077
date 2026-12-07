@@ -93,8 +93,8 @@ HubTab {
 
   // One network's state, from the preview or the live object.
   function wifiOf(ssid): var {
-    if (wifiPreview) {
-      let list = preview.wifi
+    let list = preview.wifi
+    if (Array.isArray(list)) {
       for (let i = 0; i < list.length; i++)
         if (list[i] && String(list[i].ssid) === ssid) {
           let p = list[i]
