@@ -42,18 +42,14 @@ bar_report() {
   vm_sh "$shell_log_fn"' shell_log | grep -E "nc77\.bar|plugins/nc77\.bar|nc77-bar" | tail -n 40' >&2 || true
 }
 
-# open_on <workspace> <clients after> <command...>: opens an app on a
+# open_on <workspace> <clients after> <class pattern> <command...>: opens an app on a
 # workspace. Waits for that app's window, by class, on that workspace, then
 # for the count.
 open_on() {
-  local ws=$1 count=$2 class
-  shift 2
-  case $1 in
-    nautilus) class=nautilus ;;
-    *) class='alacritty|ghostty|kitty|foot' ;;
-  esac
+  local ws=$1 count=$2 class=$3
+  shift 3
   vm_sh "hyprctl dispatch 'hl.dsp.focus({ workspace = $ws })' >/dev/null"
-  vm_sh "setsid uwsm-app -- $* >/dev/null 2>&1 &"
+  vm_sh "$* >/dev/null 2>&1 &"
   if ! wait_for 60 "hyprctl clients -j | jq -e --arg c '$class' 'any(.[]; .workspace.id == $ws and (.class | test(\$c; \"i\")))'" ||
     ! wait_for 10 "hyprctl clients -j | jq -e 'length == $count'"; then
     bar_log "windows: $(vm_sh 'hyprctl clients -j | jq -c "[.[] | {class, workspace: .workspace.id}]"')"
@@ -63,9 +59,9 @@ open_on() {
 
 # Terminal on 1, file manager on 2, terminal on 3: three workspaces occupied.
 three_workspaces() {
-  open_on 1 1 xdg-terminal-exec
-  open_on 2 2 nautilus --new-window
-  open_on 3 3 xdg-terminal-exec
+  open_on 1 1 'alacritty|ghostty|kitty|foot' setsid uwsm-app -- xdg-terminal-exec
+  open_on 2 2 'folio|nautilus' omarchy-launch-files
+  open_on 3 3 'alacritty|ghostty|kitty|foot' setsid uwsm-app -- xdg-terminal-exec
   sleep 0.5
 }
 

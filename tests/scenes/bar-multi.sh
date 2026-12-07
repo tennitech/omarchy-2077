@@ -25,7 +25,7 @@ setup() {
     hyprctl eval \"hl.monitor({ output = \\\"\$out\\\", mode = \\\"1920x1080@60\\\", position = \\\"1920x0\\\", scale = 1 })\" >/dev/null 2>&1 || true"
   sleep 1
   vm_sh 'hyprctl monitors -j | jq -c "[.[] | {name, width, height, x, ws: .activeWorkspace.id}]"' >&2
-  open_on 1 1 xdg-terminal-exec
+  open_on 1 1 'alacritty|ghostty|kitty|foot' setsid uwsm-app -- xdg-terminal-exec
   vm_sh "hyprctl dispatch 'hl.dsp.focus({ monitor = \"NC77-2\" })' >/dev/null 2>&1 || true"
   check "each output has its bar" bars_on_outputs
   park_pointer

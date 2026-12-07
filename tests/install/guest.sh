@@ -88,12 +88,15 @@ doctor() {
 # removes), and files that Omarchy and the session keep rewriting whatever we
 # do: the agent usage the stock bar polls (agents/usage), the live
 # notification list, and theme.generation, which every omarchy theme set
-# bumps (switching to our theme and back must change it). Also gvfsd-metadata's
+# bumps (switching to our theme and back must change it). For icons.revision,
+# normalize the draw timestamp while comparing the rest of the file and the
+# actual rendered icons and links. Also gvfsd-metadata's
 # journal (~/.local/share/gvfs-metadata), which that daemon rewrites on its
 # own (nothing of ours sets file metadata), and the dictation usage file the
 # stock session fetches into ~/.config/superwhisper some time after login.
 snapshot() {
   (
+    local icon_revision=./.local/state/omarchy/current/icons.revision revision_hash
     cd ~ || exit 1
     skip=(\( -path ./.cache -o -path ./omarchy-2077 -o -path ./.local/state/omarchy-2077
       -o -path ./.local/state/wireplumber -o -path ./.local/share/recently-used.xbel
@@ -103,8 +106,12 @@ snapshot() {
       -o -path ./.local/share/gvfs-metadata -o -path ./.config/superwhisper/cloud-usage.json \) -prune)
     {
       find . -xdev "${skip[@]}" -o -type d -printf 'd %p\n' -o -type l -printf 'l %p -> %l\n'
-      find . -xdev "${skip[@]}" -o -type f -print0 | xargs -0 -r sha256sum |
+      find . -xdev "${skip[@]}" -o -type f ! -path "$icon_revision" -print0 | xargs -0 -r sha256sum |
         sed 's/^\([0-9a-f]\{16\}\)[0-9a-f]*  \(.*\)$/f \2 \1/'
+      if [[ -f $icon_revision && ! -L $icon_revision ]]; then
+        revision_hash=$(sed -E '1s/^[0-9]+($|[[:blank:]])/0\1/' "$icon_revision" | sha256sum)
+        printf 'f %s %s\n' "$icon_revision" "${revision_hash:0:16}"
+      fi
     } | LC_ALL=C sort
   ) 2>/dev/null
 }

@@ -6,7 +6,7 @@ SETTLE=2
 
 setup() {
   reset_desktop
-  vm_sh 'setsid uwsm-app -- nautilus --new-window >/dev/null 2>&1 &'
+  vm_sh 'omarchy-launch-files >/dev/null 2>&1 &'
   wait_for 20 'hyprctl clients -j | jq -e "length == 1"'
   vm_sh 'setsid uwsm-app -- xdg-terminal-exec >/dev/null 2>&1 &'
   wait_for 20 'hyprctl clients -j | jq -e "length == 2"'
