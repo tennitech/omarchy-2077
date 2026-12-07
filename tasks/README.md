@@ -46,7 +46,7 @@ Wave 4 (serial)      T21 -> T22 -> T23 -> [Gate C] -> v1.0
 | T20 | Motion pass | P1 | 3 | Normal | partial: measured index (#64), timing tokens and kit motion parts (#69) merged; frame timing not verified (the test VM delivers about 2 distinct frames a second), surfaces adopt the parts as they are built |
 | T21 | Installer, doctor, safe mode, hooks | P0 | 4 | Fusion | done (#94): doctor, safe mode, hooks, preflight, `update`, `install.sh`; `install` workflow with 117 checks (uninstall leaves the home byte-identical, kill at every step converges). Follow-ups in #103 (real machine, trace of writes) |
 | T22 | Upstream watch | P0 | 4 | Fusion | done (#91): `tools/upstream-watch` and a daily report-only workflow that keeps one `Upstream drift` issue; no VM and no pin-bump PR on schedule by design. Opening and closing the issue is verified only after the first run on main |
-| T23 | Polish, docs, public export, release | P0 | 4 | Normal | partial: [Intel MacBook hardware test guide](../docs/USER-GUIDE.md) and 4.6.0 compatibility candidate. Release checks and Gate C pending |
+| T23 | Polish, docs, public export, release | P0 | 4 | Normal | partial: documented install, desktop tests, and uninstall. Install and doctor pass on a 2019 Intel MacBook Pro with Omarchy 4.6.0-1. Remaining hardware checks and Gate C pending |
 | — | **Gate C: real machine** | | | human | pending |
 
 Modes are suggestions based on Cognition's own guidance (Fusion for most work, Lite for high-volume simple work, Ultra for the hardest tasks). Visual tasks get a frontier-led mode because judging a screenshot against a reference is the part cheaper models are worst at.

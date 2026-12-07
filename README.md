@@ -2,9 +2,9 @@
 
 A mod that turns stock [Omarchy](https://omarchy.org) 4 into a daily-use desktop that looks, moves and sounds like the interface of a certain cyberpunk game: the hub bar, the menus, the settings screens, the notifications, the dialogs, the type, the scanlines and the curve.
 
-**Status: development build.** The mod has an installer, a theme and working desktop plugins. See the [task list](tasks/README.md) for the remaining work. The current hardware test targets stock Omarchy 4.6.0 on a 2019 16-inch Intel MacBook Pro.
+**Development preview.** The installer and `doctor` have passed on a 2019 16-inch Intel MacBook Pro running Omarchy 4.6.0-1. The [task list](tasks/README.md) tracks the remaining desktop and hardware checks.
 
-It is a mod, not a fork: it installs into your home directory through Omarchy's own theme and shell-plugin system, survives `omarchy update`, and uninstalls cleanly.
+The mod installs into your home directory through Omarchy’s theme and shell-plugin system. The installer records its changes so uninstall can restore your previous desktop settings.
 
 ## Start here
 
@@ -34,16 +34,31 @@ Install Omarchy first. The 2019 Intel MacBook Pro uses the official x86 USB inst
 
 ## Install Omarchy 2077
 
-Run these in a terminal on the stock Omarchy desktop as your normal user.
+On the stock Omarchy desktop, open a terminal and run each line in order as your regular user. Review the installer summary before confirming.
 
 ```bash
-git clone https://github.com/tennitech/omarchy-2077.git ~/.local/share/omarchy-2077/source
+git clone --depth 1 https://github.com/tennitech/omarchy-2077.git ~/.local/share/omarchy-2077/source
 cd ~/.local/share/omarchy-2077/source
 ./install.sh
 ./bin/omarchy-2077 doctor
 ```
 
-For the 4.6.0 hardware test, check out the test revision before running the installer. The [user guide](docs/USER-GUIDE.md#install-and-test-the-mod) covers testing and rollback.
+## Test the desktop
+
+1. Open the menu with **Super + Space** and check that you can navigate it with the keyboard and trackpad.
+2. Open the power menu with **Super + Esc**, then press **Esc** to close it.
+3. Run `notify-send "Omarchy 2077 test" "Checking the notification popup"` and check for a toast.
+4. On your next reboot, check whether the post-login title screen appears and you can dismiss it.
+
+Record your Omarchy version, the mod commit from `git rev-parse --short HEAD`, and the step that failed if you report a problem. The [user guide](docs/USER-GUIDE.md#install-and-test-the-mod) has the full checklist.
+
+## Uninstall
+
+Run the following from the checkout you installed from. The uninstaller restores your previous theme and desktop settings.
+
+```bash
+./uninstall.sh
+```
 
 ## Notice
 
