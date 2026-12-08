@@ -283,7 +283,7 @@ step "installs killed part way"
 # the middle of one. Every other one is finished by running install again,
 # the rest by uninstall; each ends uninstalled with the home as it was.
 n=0
-for at in unpark theme background fonts sounds plugins apps hub hooks theme-set 2s 5s; do
+for at in unpark theme background fonts sounds plugins cursors apps hub hooks theme-set 2s 5s; do
   n=$((n + 1))
   if [[ $at == *s ]]; then
     timeout -s KILL "${at%s}" "$bin" install --dev --yes >/dev/null 2>&1

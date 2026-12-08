@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
+<!-- Wait: ring of eight segments; @angle@ steps the bright one, hotspot (16,16). -->
+<defs><rect id="seg" x="14.5" y="3" width="3" height="7"/>
+<g id="s"><use xlink:href="#seg"/><use xlink:href="#seg" transform="rotate(45 16 16)"/><use xlink:href="#seg" transform="rotate(90 16 16)"/><use xlink:href="#seg" transform="rotate(135 16 16)"/><use xlink:href="#seg" transform="rotate(180 16 16)"/><use xlink:href="#seg" transform="rotate(225 16 16)"/><use xlink:href="#seg" transform="rotate(270 16 16)"/><use xlink:href="#seg" transform="rotate(315 16 16)"/></g></defs>
+<use xlink:href="#s" fill="{{ color.bgDeep }}" stroke="{{ color.bgDeep }}" stroke-width="3" stroke-linejoin="round"/>
+<use xlink:href="#s" fill="{{ color.cyanDim }}"/>
+<use xlink:href="#seg" fill="{{ color.cyan }}" transform="rotate(@trail@ 16 16)"/>
+<use xlink:href="#seg" fill="{{ color.cyanHot }}" transform="rotate(@angle@ 16 16)"/>
+</svg>

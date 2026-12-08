@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
+<!-- Move: four-way arrow, hotspot (16,16). -->
+<defs><g id="s"><rect x="15" y="8" width="2" height="16"/><rect x="8" y="15" width="16" height="2"/><path d="M16 3 L21 8.5 H11 Z"/><path d="M16 29 L21 23.5 H11 Z"/><path d="M3 16 L8.5 11 V21 Z"/><path d="M29 16 L23.5 11 V21 Z"/></g></defs>
+<use xlink:href="#s" fill="{{ color.bgDeep }}" stroke="{{ color.bgDeep }}" stroke-width="4" stroke-linejoin="round"/>
+<use xlink:href="#s" fill="{{ color.cyan }}"/>
+</svg>

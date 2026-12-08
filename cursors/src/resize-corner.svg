@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
+<!-- One-way resize toward a corner, top-left at angle 0, hotspot (16,16). -->
+<defs><g id="s" transform="rotate(@angle@ 16 16)"><path d="M4 4 H17 V6 H6 V17 H4 Z"/><path d="M8.5 8.5 H17 L8.5 17 Z"/><path d="M12.5 14 L14 12.5 L26 24.5 L24.5 26 Z"/></g></defs>
+<use xlink:href="#s" fill="{{ color.bgDeep }}" stroke="{{ color.bgDeep }}" stroke-width="4" stroke-linejoin="round"/>
+<use xlink:href="#s" fill="{{ color.cyan }}"/>
+</svg>

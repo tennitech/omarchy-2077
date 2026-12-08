@@ -6,6 +6,7 @@
 #   omarchy-2077 uninstall [--yes] undo every recorded change and go back to the previous theme
 #   omarchy-2077 update            git pull this copy, install again, then doctor --fix
 #   omarchy-2077 status            what is installed, and whether it still matches the record
+#   omarchy-2077 cursor [<name>]   show or pick the cursor theme: omarchy-2077 or omarchy-2077-square
 #   omarchy-2077 doctor [--quiet] [--fix]
 #                                  check the install; only reads, unless --fix (safe mode on a failed plugin)
 #   omarchy-2077 safe [on|off]     safe mode: the stock bar and menu, none of our plugins, the theme kept
@@ -33,6 +34,8 @@ theme=omarchy-2077
 config=$HOME/.config/omarchy
 omarchy_state=$HOME/.local/state/omarchy
 data=${XDG_DATA_HOME:-$HOME/.local/share}
+# Cursors go where Omarchy's XCURSOR_PATH and hyprcursor look, whatever XDG_DATA_HOME says.
+icons=$HOME/.local/share/icons
 state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-2077
 manifest=$state/manifest.json
 backups=$state/backup
@@ -77,12 +80,17 @@ noncritical=(
   "nc77.gallery"
 )
 
+# Cursor themes built by cursors/build; the first is the one install selects.
+cursor_themes=(omarchy-2077 omarchy-2077-square)
+
 die() { echo "omarchy-2077: $*" >&2; exit 1; }
 log() { echo "omarchy-2077: $*" >&2; }
 
 # The manifest: { version, mode, source, previous_theme, previous_bar, entries:
-# [ { path, kind, backup } ] }. previous_bar is shell.json's bar.id before the
-# first install ("" for the built-in bar). kind is theme, background, fonts, sounds, plugin or dir (a parent directory
+# [ { path, kind, backup } ] }, plus cursor, previous_cursor (the cursor-theme
+# setting before install) and previous_cursor_unset (the cursor settings that
+# had no value then). previous_bar is shell.json's bar.id before the
+# first install ("" for the built-in bar). kind is theme, background, fonts, sounds, plugin, app, cursor or dir (a parent directory
 # we had to create); backup names what was moved out of the way, if anything.
 # Each change is written to the manifest before it is made, so an interrupted
 # install or uninstall can be run again without losing a backup.
@@ -339,6 +347,74 @@ install_sounds() {
   cp -- "$root"/sounds/default/*.wav "$root/sounds/default/pack.json" "$sounds/default/"
 }
 
+# Themes go to ~/.local/share/icons. The selected one becomes the user's
+# "default" cursor theme: Omarchy's session starts with XCURSOR_THEME=default
+# and hands that name to hyprctl setcursor (default/hypr/startup-cursor.lua),
+# and XWayland, GTK and Qt read it too. default/ carries the Xcursor Inherits
+# line and a hyprcursor manifest pointing at the selected theme's shapes. The
+# GTK setting and Hyprland's live cursor are switched as well.
+install_cursors() {
+  local name target selected
+  for name in "${cursor_themes[@]}"; do
+    [[ -d $root/cursors/themes/$name ]] || die "$root/cursors/themes/$name is missing; run cursors/build"
+    target=$icons/$name
+    claim "$target" cursor
+    if [[ $1 == dev ]]; then
+      ln -s "$root/cursors/themes/$name" "$target"
+    else
+      mkdir "$target"
+      (cd "$root/cursors/themes/$name" && tar cf - .) | tar xf - -C "$target"
+    fi
+  done
+  edit_manifest --arg c "$(cursor_setting)" --arg unset "$(cursor_unset_keys)" \
+    'if has("previous_cursor") then . else .previous_cursor = $c | .previous_cursor_unset = ($unset | split(" ") | map(select(. != ""))) end'
+  selected=$(jq -r '.cursor // ""' "$manifest")
+  set_cursor "${selected:-${cursor_themes[0]}}"
+}
+
+cursor_setting() { gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'" || true; }
+
+# Which of cursor-theme and cursor-size the user has never set (gsettings get
+# shows the default for those). Hyprland writes both when it loads a cursor, so
+# uninstall resets the ones named here. Empty without dconf: nothing is reset.
+cursor_unset_keys() {
+  local key
+  command -v dconf >/dev/null || return 0
+  for key in cursor-theme cursor-size; do
+    [[ -n $(dconf read "/org/gnome/desktop/interface/$key" 2>/dev/null) ]] || printf '%s ' "$key"
+  done
+}
+
+# Hyprland's own cursor, now; a new session reads the default theme above.
+live_cursor() {
+  hyprctl version >/dev/null 2>&1 || return 0
+  hyprctl setcursor "$1" "${XCURSOR_SIZE:-24}" >/dev/null 2>&1 || log "warning: hyprctl setcursor $1 failed"
+}
+
+set_cursor() {
+  local name=$1 target=$icons/default known
+  for known in "${cursor_themes[@]}"; do [[ $name == "$known" ]] && break; done
+  [[ $name == "$known" ]] || die "no cursor theme $name (choose: ${cursor_themes[*]})"
+  [[ -f $icons/$name/manifest.hl ]] || die "$icons/$name is not installed; run omarchy-2077 install"
+  claim "$target" cursor
+  mkdir "$target"
+  printf '[Icon Theme]\nName=Default\nInherits=%s\n' "$name" >"$target/index.theme"
+  sed "s/^name = .*/name = default/" "$icons/$name/manifest.hl" >"$target/manifest.hl"
+  ln -s "../$name/hyprcursors" "$target/hyprcursors"
+  gsettings set org.gnome.desktop.interface cursor-theme "$name" 2>/dev/null || true
+  live_cursor "$name"
+  edit_manifest --arg c "$name" '.cursor = $c'
+}
+
+cursor() {
+  [[ -f $manifest ]] || die "not installed"
+  if [[ -z ${1:-} ]]; then
+    jq -r '.cursor // "none"' "$manifest"
+  else
+    set_cursor "$1"
+  fi
+}
+
 # App configs that live outside the theme directory (apps/, T15): the Starship
 # prompt and the fastfetch layout replace the user's files, which are kept and
 # put back at uninstall; the tmux snippet and the Ghostty shader go in our own
@@ -582,6 +658,7 @@ install() {
   install_branding; stopped_after branding
   install_sounds; stopped_after sounds
   install_plugins; stopped_after plugins
+  install_cursors "$mode"; stopped_after cursors
   install_apps; stopped_after apps
   install_hub; stopped_after hub
   install_hooks; stopped_after hooks
@@ -596,7 +673,7 @@ install() {
 }
 
 uninstall() {
-  local prev active=0 path kind backup line id enable arg yes=0
+  local prev active=0 path kind backup line id enable cursor_prev size_now arg yes=0
   for arg; do
     case $arg in
       --yes | -y) yes=1 ;;
@@ -655,6 +732,24 @@ uninstall() {
     rmdir "$omarchy_state/theme-backgrounds" 2>/dev/null || true
   fi
 
+  # Live cursor first: Hyprland may write the name it loads to the GTK setting.
+  # The restored theme's own name, since default/ is Hyprland's cached ours.
+  cursor_prev=$(jq -r '.previous_cursor // ""' "$manifest")
+  size_now=$(dconf read /org/gnome/desktop/interface/cursor-size 2>/dev/null || true)
+  if jq -e 'has("cursor")' "$manifest" >/dev/null; then
+    live_cursor "${cursor_prev:-${XCURSOR_THEME:-default}}"
+  fi
+  if jq -e '(.previous_cursor_unset // []) | index("cursor-theme")' "$manifest" >/dev/null; then
+    gsettings reset org.gnome.desktop.interface cursor-theme 2>/dev/null || true
+  elif [[ -n $cursor_prev ]]; then
+    gsettings set org.gnome.desktop.interface cursor-theme "$cursor_prev" 2>/dev/null || true
+  fi
+  # A size other than the one Hyprland writes was set by the user after install.
+  if jq -e '(.previous_cursor_unset // []) | index("cursor-size")' "$manifest" >/dev/null \
+    && [[ -z $size_now || $size_now == "${XCURSOR_SIZE:-24}" ]]; then
+    gsettings reset org.gnome.desktop.interface cursor-size 2>/dev/null || true
+  fi
+
   rm -f "$sfx_config" "$title_config"
   rmdir "$(dirname "$sfx_config")" 2>/dev/null || true
   local own=("$sounds"/*/)
@@ -701,6 +796,7 @@ status() {
     elif [[ $kind == plugin && -e $parked/${path##*/} ]]; then echo "parked   $kind  $path (safe mode)"
     else echo "missing  $kind  $path"; bad=1; fi
   done < <(jq -r '.entries[] | [.path, .kind] | @tsv' "$manifest")
+  echo "cursor: $(jq -r '.cursor // "none"' "$manifest") (setting: $(cursor_setting))"
   if [[ $(current_theme) != "$theme" ]]; then echo "the current theme is not $theme"; bad=1; fi
   (( bad == 0 )) || return 2
 }
@@ -1100,10 +1196,11 @@ case $cmd in
   uninstall) uninstall "$@" ;;
   update) update ;;
   status) status ;;
+  cursor) cursor "$@" ;;
   doctor) doctor "$@" ;;
   safe) safe "$@" ;;
   hook) run_hook "$@" ;;
   sfx) sfx "$@" ;;
   title) title "$@" ;;
-  *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+  *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

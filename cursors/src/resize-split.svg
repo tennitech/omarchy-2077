@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
+<!-- Column split: two bars with arrows out, horizontal at angle 0, hotspot (16,16). -->
+<defs><g id="s" transform="rotate(@angle@ 16 16)"><rect x="12.5" y="5" width="2" height="22"/><rect x="17.5" y="5" width="2" height="22"/><rect x="7" y="15" width="4" height="2"/><rect x="21" y="15" width="4" height="2"/><path d="M2.5 16 L8 10.5 V21.5 Z"/><path d="M29.5 16 L24 10.5 V21.5 Z"/></g></defs>
+<use xlink:href="#s" fill="{{ color.bgDeep }}" stroke="{{ color.bgDeep }}" stroke-width="4" stroke-linejoin="round"/>
+<use xlink:href="#s" fill="{{ color.cyan }}"/>
+</svg>
