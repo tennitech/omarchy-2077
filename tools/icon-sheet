@@ -45,6 +45,8 @@ else
   bg="$(jq -r '.color.bg.value' "$ROOT/design/tokens.json")"
 fi
 label="$(jq -r '.color.muted.value // "#808080"' "$ROOT/design/tokens.json")"
+# Any sans the machine has: the Omarchy image carries no DejaVu.
+font="$(fc-match -f '%{file}' sans)"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -83,7 +85,7 @@ for size in 32 48 96; do
     geometry="+8+8"
   fi
   montage "${args[@]}" -tile "${columns}x" -geometry "$geometry" -background "$bg" \
-    -fill "$label" -font DejaVu-Sans -pointsize 10 "$work/row-$size.png"
+    -fill "$label" -font "$font" -pointsize 10 "$work/row-$size.png"
   rows+=("$work/row-$size.png")
 done
 
