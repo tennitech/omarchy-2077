@@ -208,7 +208,10 @@ NcCutRect { fill: Tokens.color.redFaint; NcScan { active: root.fx } }
 
 The shader source is `shaders/scan.frag`; the shipped `scan.frag.qsb` is baked
 from it with `qsb --qt6 -o shaders/scan.frag.qsb shaders/scan.frag`. Rebake
-after editing the source.
+after editing the source. Without a local `qsb`, push the source: the `qsb`
+workflow bakes every shader here with the Qt that Omarchy ships at
+`compat/pin`, uploads them as the artifact `qsb`, and fails while a committed
+`.qsb` differs from its source's bake (the bake is repeatable byte for byte).
 
 ## NcGlass
 
@@ -863,7 +866,7 @@ in `Tokens.motion`. Rules every one of them keeps:
 | `NcPreviewFlash` | Finished state for one frame before a build (8a, 10a) | `play()`, `stop()`, `frames`; read-only `on`, `running`; `finished()` (start the build there). |
 | `NcBlockReveal` | Toast label revealed by a block cursor (10a) | `text`, `style`, `color`, `blockColor`, `fx`, `duration`; `play()`, `stop()`, `running`, `finished()`. One line. |
 | `NcBlink` | Toast label off for 2 frames (10a) | `play()`, `stop()`, `frames`; read-only `off`, `running`; `finished()`. Toasts only. |
-| `NcSliceGlitch` | **Logo or wordmark only** (1b) | `source` (sibling it covers), `fx`, `bands`, `steps`, `maxOffset`, `split`; `play()`, `stop()`, `running`, `finished()`. Colour split appears nowhere else in the reference: never use it for rows, tabs, dialogs or toasts. |
+| `NcSliceGlitch` | **Logo or wordmark only** (1b) | `source` (sibling it covers), `fx`, `bands`, `steps`, `maxOffset`, `split`, `seed` (another fixed pattern); `play()`, `stop()`, `running`, `finished()`. Drawn in one pass by `shaders/glitch.frag`. Colour split appears nowhere else in the reference: never use it for rows, tabs, dialogs or toasts. |
 
 ```qml
 NcBracketMove { anchors.fill: parent; target: rows.itemAt(current) }

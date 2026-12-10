@@ -81,3 +81,49 @@ hl.animation({ leaf = "layersIn", enabled = true, speed = {{ ms motion.base }}, 
 hl.animation({ leaf = "layersOut", enabled = true, speed = {{ ms motion.fast }}, bezier = "nc77", style = "fade" })
 hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = {{ ms motion.base }}, bezier = "nc77" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = {{ ms motion.fast }}, bezier = "nc77" })
+
+-- Screen effects (T14, ADR-006): the screen shader for the FX level in
+-- ~/.config/omarchy-2077/fx.json, set on every load so it survives reloads
+-- and goes away with another theme. `omarchy-2077 fx` writes the shader with
+-- the switches of fx.json applied and records it in
+-- ~/.local/state/omarchy-2077/fx/current (the level, then the path); before
+-- that has run, the level's own shader in the installed tree is used. Level
+-- off, safe mode, or Omarchy's animations off (its toggle, or a session that renders on
+-- the CPU), loads none.
+do
+  local home = os.getenv("HOME") or ""
+  local config = (os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")) .. "/omarchy-2077/fx.json"
+  local state = (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/omarchy-2077"
+
+  local function read(path)
+    local file = io.open(path, "r")
+    if not file then return nil end
+    local text = file:read("*a")
+    file:close()
+    return text
+  end
+
+  local level = (read(config) or ""):match('"level"%s*:%s*"(%a+)"')
+  if level ~= "off" and level ~= "subtle" and level ~= "full" then level = "{{ fx.default }}" end
+
+  local shader = ""
+  local applied_level, applied = (read(state .. "/fx/current") or ""):match("^(%a*)\n([^\n]*)")
+  if applied_level == level then
+    shader = applied
+  elseif level ~= "off" then
+    local source = (read(state .. "/manifest.json") or ""):match('"source"%s*:%s*"([^"]+)"')
+    if source then shader = source .. "/fx/" .. level .. ".frag" end
+  end
+
+  -- Safe mode (T21) turns every effect off.
+  local safe = read(state .. "/safe.json") ~= nil
+  local held = safe or read(home .. "/.local/state/omarchy/toggles/hypr/no-animations.lua") ~= nil
+    or (o ~= nil and o.software_rendering_defaults ~= nil and o.software_rendering_defaults())
+  if held or (shader ~= "" and read(shader) == nil) then shader = "" end
+
+  local fx = { decoration = { screen_shader = shader } }
+  -- A pixel of the curved picture shows what is drawn elsewhere: damage is
+  -- tracked per monitor instead of per region.
+  if shader ~= "" and level == "full" then fx.debug = { damage_tracking = 1 } end
+  hl.config(fx)
+end
